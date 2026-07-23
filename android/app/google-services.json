@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "735764717369",
+    "project_id": "fit-player-man",
+    "storage_bucket": "fit-player-man.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:735764717369:android:e2ec625957faa6a55852e8",
+        "android_client_info": {
+          "package_name": "com.example.fitplayer_flutter"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBIzmrM1RAaB0nEZk1-SnrgU0QVwZMeYUo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
