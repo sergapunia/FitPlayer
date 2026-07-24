@@ -10,7 +10,7 @@ class PlaylistWidget extends ConsumerStatefulWidget {
   final int index;
   final PlaylistModel play;
   @override
-  ConsumerState<ConsumerStatefulWidget> createState() => _PlaylistWidgetState();
+  ConsumerState<PlaylistWidget> createState() => _PlaylistWidgetState();
 }
 
 class _PlaylistWidgetState extends ConsumerState<PlaylistWidget> {
@@ -19,16 +19,42 @@ class _PlaylistWidgetState extends ConsumerState<PlaylistWidget> {
     toOnlyPlaylistScreen(context);
   }
 
+  Future<void> _togglePublic(bool makePublic) async {
+    try {
+      await ref
+          .read(playlistProvider.notifier)
+          .setPlaylistPublic(widget.play.id, makePublic);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            makePublic
+                ? 'Плейлист опубликован'
+                : 'Плейлист скрыт из публичных',
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString().replaceFirst('Bad state: ', ''))),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final localCount =
+        (ref.watch(playlistProvider).localFilesForPlay[widget.play.id] ?? [])
+            .length;
+
     return Padding(
-      padding: EdgeInsetsGeometry.only(bottom: 12),
+      padding: const EdgeInsets.only(bottom: 12),
       child: InkWell(
-        onTap: () {
-          toPlaylist();
-        },
+        onTap: toPlaylist,
+        borderRadius: BorderRadius.circular(18),
         child: Container(
-          padding: EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(18),
             color: Colors.grey.withAlpha(50),
@@ -37,40 +63,62 @@ class _PlaylistWidgetState extends ConsumerState<PlaylistWidget> {
             children: [
               Row(
                 children: [
+                  if (widget.play.isPublic) ...[
+                    const Icon(Icons.public, color: Colors.blueGrey, size: 22),
+                    const SizedBox(width: 6),
+                  ],
                   Expanded(
-                    child: Center(
-                      child: Text(
-                        widget.play.name,
-                        style: TextStyle(
-                          fontSize: 26,
-                          color: Colors.black,
-                          fontWeight: FontWeight.bold,
-                        ),
+                    child: Text(
+                      widget.play.name,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 26,
+                        color: Colors.black,
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
                   ),
-                  PopupMenuButton(
-                    child: Icon(Icons.more_vert),
-                    itemBuilder:
-                        (context) => [
-                          PopupMenuItem(
-                            child: Text("Удалить"),
-                            onTap: () {
-                              ref
-                                  .read(playlistProvider.notifier)
-                                  .removePlaylist(widget.play.id);
-                            },
-                          ),
-                        ],
+                  PopupMenuButton<String>(
+                    onSelected: (value) {
+                      if (value == 'delete') {
+                        ref
+                            .read(playlistProvider.notifier)
+                            .removePlaylist(widget.play.id);
+                      } else if (value == 'public_on') {
+                        _togglePublic(true);
+                      } else if (value == 'public_off') {
+                        _togglePublic(false);
+                      }
+                    },
+                    itemBuilder: (context) => [
+                      if (!widget.play.isPublic)
+                        const PopupMenuItem(
+                          value: 'public_on',
+                          child: Text('Сделать публичным'),
+                        ),
+                      if (widget.play.isPublic)
+                        const PopupMenuItem(
+                          value: 'public_off',
+                          child: Text('Скрыть из публичных'),
+                        ),
+                      const PopupMenuItem(
+                        value: 'delete',
+                        child: Text('Удалить'),
+                      ),
+                    ],
                   ),
                 ],
               ),
               Row(
                 children: [
-                  Icon(Icons.list),
-                  Text(
-                    "${(ref.read(playlistProvider).localFilesForPlay[widget.play.id] ?? []).length}",
-                  ),
+                  const Icon(Icons.list),
+                  Text('$localCount'),
+                  if (widget.play.isPublic) ...[
+                    const SizedBox(width: 16),
+                    const Icon(Icons.favorite_border, size: 18),
+                    const SizedBox(width: 4),
+                    Text('${widget.play.likesCount}'),
+                  ],
                 ],
               ),
             ],

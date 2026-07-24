@@ -1,8 +1,6 @@
 class AppConfig {
-  // Замените на реальный адрес вашего бэкенда
-  // Для Android-эмулятора: http://10.0.2.2:PORT
-  // Для iOS-симулятора: http://localhost:PORT
-  static const String backendBaseUrl = 'https://your-backend.example.com';
+  /// Прод FastAPI (должен совпадать с [ApiConfig]).
+  static const String backendBaseUrl = 'http://83.222.26.36:8000';
 
   // Схема возврата из оплаты (должна быть настроена и в приложении, и в ЛК банка)
   static const String paymentReturnUrl = 'fitplayer://payment-return';

@@ -1,13 +1,16 @@
 import 'dart:convert';
-import 'dart:developer';
+import 'package:fitplayer_flutter/core/domain/services/dev_log.dart';
 
 import 'package:fitplayer_flutter/core/domain/models/disk_resource.dart';
 import 'package:fitplayer_flutter/core/domain/services/path_service.dart';
 import 'package:fitplayer_flutter/core/domain/services/shared_service.dart';
+import 'package:fitplayer_flutter/modules/auth/riverpod/uid_state.dart';
+import 'package:fitplayer_flutter/modules/auth/riverpod/user_info_provider.dart';
 import 'package:fitplayer_flutter/modules/media_service/domain/models/local_file_model.dart';
 import 'package:fitplayer_flutter/modules/media_service/riverpod/downloads_state.dart';
 import 'package:fitplayer_flutter/modules/media_service/riverpod/local_files_stat.dart';
 import 'package:fitplayer_flutter/modules/play_lists/domain/models/track_in_playlist.dart';
+import 'package:fitplayer_flutter/modules/play_lists/domain/repository/public_playlist_repo.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
@@ -23,15 +26,45 @@ class PlaylistNotifier extends StateNotifier<PlaylistsState> {
   Ref ref;
   Map<String, List<LocalFileInfo>> localFiles = {};
   final String keyShared = "playlists";
+  final PublicPlaylistRepo _publicRepo = PublicPlaylistRepo();
+
   PlaylistNotifier({required this.ref})
     : super(
         PlaylistsState(isLoad: false, playlists: [], localFilesForPlay: {}),
       ) {
     init();
   }
+
   Future<void> init() async {
     List<PlaylistModel> plays = _getPlaylistsFromShared();
     await _getFilesForPlaylists(plays);
+    await _syncPublicMeta(plays);
+  }
+
+  /// Подтягивает likesCount с Firebase для публичных плейлистов пользователя.
+  Future<void> _syncPublicMeta(List<PlaylistModel> plays) async {
+    final publicOnes = plays.where((p) => p.isPublic).toList();
+    if (publicOnes.isEmpty) return;
+    var updated = [...plays];
+    var changed = false;
+    for (final p in publicOnes) {
+      try {
+        final remote = await _publicRepo.getRemoteLikesCount(p.id);
+        if (remote != null && remote != p.likesCount) {
+          final i = updated.indexWhere((e) => e.id == p.id);
+          if (i >= 0) {
+            updated[i] = updated[i].copyWith(likesCount: remote);
+            changed = true;
+          }
+        }
+      } catch (e) {
+        log('sync likes for ${p.id}: $e');
+      }
+    }
+    if (changed) {
+      state = state.copyWith(playlists: updated);
+      await _setPlaylistsToShared(updated);
+    }
   }
 
   Future<void> _getFilesForPlaylists(List<PlaylistModel> plays) async {
@@ -95,10 +128,74 @@ class PlaylistNotifier extends StateNotifier<PlaylistsState> {
   }
 
   Future<void> removePlaylist(String id) async {
+    final target = _getPlaylistWithId(id);
+    if (target?.isPublic == true) {
+      try {
+        await _publicRepo.unpublish(id);
+      } catch (e) {
+        log('unpublish on delete: $e');
+      }
+    }
     List<PlaylistModel> plays =
         state.playlists.where((e) => e.id != id).toList();
     state = state.copyWith(playlists: plays);
     await _setPlaylistsToShared(plays);
+  }
+
+  Future<void> setPlaylistPublic(String id, bool makePublic) async {
+    final uid = ref.read(uidUserFirebase);
+    if (uid == null) return;
+    final play = _getPlaylistWithId(id);
+    if (play == null) return;
+
+    if (makePublic && play.tracks.isEmpty) {
+      throw StateError('Добавьте хотя бы один трек перед публикацией');
+    }
+
+    final ownerName = ref.read(userDataProvider)?.email ?? uid;
+    final updated = play.copyWith(
+      isPublic: makePublic,
+      ownerId: uid,
+      ownerName: ownerName,
+      updatedAtMs: DateTime.now().millisecondsSinceEpoch,
+    );
+
+    if (makePublic) {
+      await _publicRepo.publish(
+        updated,
+        ownerId: uid,
+        ownerName: ownerName,
+      );
+    } else {
+      await _publicRepo.unpublish(id);
+    }
+
+    await _replacePlaylist(updated);
+  }
+
+  Future<void> _replacePlaylist(PlaylistModel updated) async {
+    final old = [...state.playlists];
+    final i = old.indexWhere((e) => e.id == updated.id);
+    if (i < 0) return;
+    old[i] = updated;
+    state = state.copyWith(playlists: old);
+    await _setPlaylistsToShared(old);
+  }
+
+  Future<void> _syncIfPublic(PlaylistModel play) async {
+    if (!play.isPublic) return;
+    final uid = ref.read(uidUserFirebase);
+    if (uid == null) return;
+    final ownerName = ref.read(userDataProvider)?.email ?? uid;
+    try {
+      await _publicRepo.publish(
+        play,
+        ownerId: uid,
+        ownerName: ownerName,
+      );
+    } catch (e) {
+      log('sync public playlist: $e');
+    }
   }
 
   bool _chekValidTrackToPlaylistAdd(String idPlaylist, TrackInPlaylist track) {
@@ -172,6 +269,8 @@ class PlaylistNotifier extends StateNotifier<PlaylistsState> {
       }
       state = state.copyWith(playlists: old);
       await _setPlaylistsToShared(old);
+      final updated = old.firstWhere((e) => e.id == id);
+      await _syncIfPublic(updated);
     }
   }
 
@@ -187,6 +286,27 @@ class PlaylistNotifier extends StateNotifier<PlaylistsState> {
     }
     state = state.copyWith(playlists: old);
     await _setPlaylistsToShared(old);
+    final updated = old.firstWhere((e) => e.id == id);
+    await _syncIfPublic(updated);
+  }
+
+  /// Копия публичного плейлиста в локальные «Мои».
+  Future<PlaylistModel> importPublicPlaylist(PlaylistModel public) async {
+    final uuid = const Uuid();
+    final local = PlaylistModel(
+      id: uuid.v4(),
+      name: public.name,
+      tracks: List.from(public.tracks),
+      isPublic: false,
+      likesCount: 0,
+      ownerId: ref.read(uidUserFirebase),
+      ownerName: ref.read(userDataProvider)?.email,
+    );
+    final old = [...state.playlists, local];
+    state = state.copyWith(playlists: old);
+    await _setPlaylistsToShared(old);
+    await _getFilesForPlaylists(old);
+    return local;
   }
 }
 

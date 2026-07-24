@@ -1,7 +1,5 @@
-import 'dart:developer';
+import 'package:fitplayer_flutter/core/domain/services/dev_log.dart';
 
-import 'package:fitplayer_flutter/modules/payment/domain/models/status_pay_model.dart';
-import 'package:fitplayer_flutter/modules/payment/domain/repository/tinkof_payment_repo.dart';
 import 'package:fitplayer_flutter/modules/payment/riverpod/payment_tinkof_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,12 +13,6 @@ class DialogInfoPayment extends ConsumerStatefulWidget {
 }
 
 class _DialogInfoPaymentState extends ConsumerState<DialogInfoPayment> {
-  void test() async {
-    String id = "7136387768";
-    StatusPayModel? status = await TinkofPaymentRepo().checkPaymentStatus(id);
-    log("STATUS TEST: $status");
-  }
-
   @override
   void initState() {
     init();
@@ -42,20 +34,8 @@ class _DialogInfoPaymentState extends ConsumerState<DialogInfoPayment> {
           state.isLoad || state.currentPayStatus?.status == "AUTHORIZED"
               ? loadBody()
               : state.currentPayStatus?.status == "CONFIRMED"
-              ? succesBody(state)
+              ? succesBody()
               : errorBody(state.currentPayStatus?.status ?? ""),
-    );
-  }
-
-  Widget canselPayButton(PaymentTinkofState state) {
-    return TextButton(
-      onPressed: () {
-        TinkofPaymentRepo().cancelPayment(
-          paymentId: state.currentPayStatus!.paymentId,
-          amount: state.currentPayStatus!.amount,
-        );
-      },
-      child: Text("Отменить платёж."),
     );
   }
 
@@ -76,7 +56,7 @@ class _DialogInfoPaymentState extends ConsumerState<DialogInfoPayment> {
     );
   }
 
-  Widget succesBody(PaymentTinkofState state) {
+  Widget succesBody() {
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -87,7 +67,6 @@ class _DialogInfoPaymentState extends ConsumerState<DialogInfoPayment> {
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
         ),
-        // canselPayButton(state),
       ],
     );
   }
@@ -101,7 +80,6 @@ class _DialogInfoPaymentState extends ConsumerState<DialogInfoPayment> {
         Text(
           "Проверяем платёж...",
           textAlign: TextAlign.center,
-
           style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
         ),
       ],

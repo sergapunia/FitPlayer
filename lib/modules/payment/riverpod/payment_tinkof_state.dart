@@ -1,23 +1,20 @@
 // ignore_for_file: public_member_api_docs, sort_constructors_first
 
-import 'dart:developer';
+import 'package:fitplayer_flutter/core/domain/services/dev_log.dart';
 
 import 'package:fitplayer_flutter/modules/auth/domain/models/user_model.dart';
 import 'package:fitplayer_flutter/modules/auth/domain/repository/auth_repo.dart';
 import 'package:fitplayer_flutter/modules/auth/riverpod/uid_state.dart';
 import 'package:fitplayer_flutter/modules/auth/riverpod/user_info_provider.dart';
+import 'package:fitplayer_flutter/modules/payment/domain/models/payment_data_model.dart';
+import 'package:fitplayer_flutter/modules/payment/domain/models/premium_item.dart';
 import 'package:fitplayer_flutter/modules/payment/domain/models/status_pay_model.dart';
-import 'package:fitplayer_flutter/modules/payment/domain/models/subscription_user_model.dart';
+import 'package:fitplayer_flutter/modules/payment/domain/repository/payment_api_repo.dart';
 import 'package:fitplayer_flutter/modules/payment/riverpod/premium_state.dart';
+import 'package:fitplayer_flutter/modules/webview/domain/use_case/web_view_use_case.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
-import 'package:uuid/uuid.dart';
-
-import 'package:fitplayer_flutter/modules/payment/domain/models/payment_data_model.dart';
-import 'package:fitplayer_flutter/modules/payment/domain/models/premium_item.dart';
-import 'package:fitplayer_flutter/modules/payment/domain/repository/tinkof_payment_repo.dart';
-import 'package:fitplayer_flutter/modules/webview/domain/use_case/web_view_use_case.dart';
 
 final currentItemSubscription = StateProvider<PremiumItem?>((ref) => null);
 
@@ -28,6 +25,8 @@ final paymentTinkofProvider =
 
 class PaymentTinkNotif extends StateNotifier<PaymentTinkofState> {
   Ref ref;
+  final PaymentApiRepo _api = PaymentApiRepo();
+
   PaymentTinkNotif({required this.ref})
     : super(
         PaymentTinkofState(
@@ -36,119 +35,132 @@ class PaymentTinkNotif extends StateNotifier<PaymentTinkofState> {
           isLoad: false,
         ),
       );
+
   Future<void> initPayment(BuildContext context, PremiumItem item) async {
-    PaymentDataModel? payData = await TinkofPaymentRepo().createPayment(
-      amount: item.amount,
-      orderId: Uuid().v4(),
-      description: "Подписка на ${item.name}",
-      customerKey: null,
-      email: ref.read(userDataProvider)!.email,
+    final userId = ref.read(uidUserFirebase);
+    if (userId == null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Пользователь не авторизован')));
+      return;
+    }
+
+    ref.read(currentItemSubscription.notifier).state = item;
+    final initResult = await _api.initPayment(
+      userId: userId,
+      subscriptionId: item.id,
+      email: ref.read(userDataProvider)?.email,
     );
+    final payData = initResult.payData;
     state = state.copyWith(payData: payData, currentPayStatus: null);
+    if (!context.mounted) return;
     openPayData(context);
   }
 
   void openPayData(BuildContext context) async {
-    if (state.payData == null) {
+    final pay = state.payData;
+    if (pay == null || pay.success != true) {
+      final message = (pay?.errorCode.isNotEmpty ?? false)
+          ? 'Ошибка создания платежа: ${pay!.errorCode}'
+          : 'Ошибка создания платежа';
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    } else if (pay.paymentURL.isEmpty) {
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text('Ошибка создания платежа')));
-    } else if (state.payData!.paymentURL.isEmpty) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('URL оплаты не найден')));
+      ).showSnackBar(const SnackBar(content: Text('URL оплаты не найден')));
     } else {
-      await WebViewUseCase.toWebViewPage(
-        context,
-        ref,
-        state.payData!.paymentURL,
-      );
+      await WebViewUseCase.toWebViewPage(context, ref, pay.paymentURL);
     }
   }
 
-  Future<void> chekCurrentPayment() async {
-    if (state.payData != null && ref.read(currentItemSubscription) != null) {
-      state = state.copyWith(isLoad: true);
-      StatusPayModel? status = await TinkofPaymentRepo().checkPaymentStatus(
-        state.payData!.paymentId,
-      );
-      if (status == null || status.status == "AUTHORIZED") {
-        log("Status pay is null or load...");
-        await Future.delayed(Duration(seconds: 2));
-        chekCurrentPayment();
-      } else {
-        log("Current status payment $status");
-        state = state.copyWith(currentPayStatus: status, isLoad: false);
-        await setStatusSubscriptionToUser();
+  Future<void> chekCurrentPayment({int attempt = 0}) async {
+    const maxAttempts = 30;
+    final userId = ref.read(uidUserFirebase);
+    if (state.payData == null || userId == null) return;
+
+    state = state.copyWith(isLoad: true);
+    final result = await _api.confirmPayment(
+      userId: userId,
+      paymentId: state.payData!.paymentId,
+    );
+
+    if (result == null) {
+      if (attempt >= maxAttempts) {
+        state = state.copyWith(
+          isLoad: false,
+          currentPayStatus: StatusPayModel(
+            succes: false,
+            errorCode: 'TIMEOUT',
+            message: 'Не удалось подтвердить платёж',
+            terminalKey: '',
+            status: 'FAILED',
+            paymentId: state.payData!.paymentId,
+            orderId: state.payData!.orderId,
+            params: const [],
+            amount: state.payData!.amount,
+          ),
+        );
+        return;
       }
+      await Future.delayed(const Duration(seconds: 2));
+      await chekCurrentPayment(attempt: attempt + 1);
+      return;
     }
-  }
 
-  Future<void> setStatusSubscriptionToUser() async {
-    if (state.currentPayStatus?.status == "CONFIRMED" &&
-        ref.read(userDataProvider) != null) {
-      DateTime now = DateTime.now();
-      PremiumItem itemSub = ref.read(currentItemSubscription)!;
+    final status = result.status;
+    if (status.status == 'AUTHORIZED' ||
+        status.status == 'CONFIRMING' ||
+        status.status == 'NEW' ||
+        status.status == 'FORM_SHOWED' ||
+        status.status.isEmpty) {
+      if (attempt >= maxAttempts) {
+        state = state.copyWith(currentPayStatus: status, isLoad: false);
+        return;
+      }
+      log('Status pay is pending: ${status.status}');
+      await Future.delayed(const Duration(seconds: 2));
+      await chekCurrentPayment(attempt: attempt + 1);
+      return;
+    }
 
-      DateTime oneMonthLater = DateTime(
-        now.year,
-        now.month,
-        now.day + itemSub.durationDays,
-        now.hour,
-        now.minute,
-        now.second,
-        now.millisecond,
-        now.microsecond,
-      );
-      int time = oneMonthLater.millisecondsSinceEpoch;
-      String id = state.currentPayStatus!.paymentId;
-      UserModel updatedUser = await AuthRepo.updateUser(
-        ref.read(uidUserFirebase)!,
-        ref
-            .read(userDataProvider)!
-            .copyWith(
-              subscription: SubscriptionUserModel(
-                idSubscription: itemSub.id,
-                idUser: ref.read(uidUserFirebase)!,
-                paymentId: id,
-                dateStart: DateTime.now().millisecondsSinceEpoch,
-                dateEnd: time,
-                amount: itemSub.amount.toInt(),
-                name: itemSub.name,
-              ),
-            ),
-      );
-      ref.read(userDataProvider.notifier).update((o) => updatedUser);
-      ref.read(premiumProvider.notifier).init();
+    log('Current status payment $status');
+    state = state.copyWith(currentPayStatus: status, isLoad: false);
+
+    if (status.status == 'CONFIRMED' && result.subscriptionApplied) {
+      if (result.subscription != null) {
+        final current = ref.read(userDataProvider);
+        if (current != null) {
+          ref.read(userDataProvider.notifier).update(
+            (_) => current.copyWith(subscription: result.subscription),
+          );
+        }
+      }
+      await _reloadUserAfterServerUpdate();
     }
   }
 
   Future<void> canselSubscription() async {
-    UserModel? user = ref.read(userDataProvider);
-    if (user != null && user.subscription != null) {
-      int remaining =
-          ref
-              .read(premiumProvider.notifier)
-              .calculateRemainingAmountForCancel();
-      if (remaining > 0) {
-        await TinkofPaymentRepo().cancelPayment(
-          paymentId: user.subscription!.paymentId,
-          amount: remaining,
-        );
-        UserModel newUserToData = UserModel(
-          email: user.email,
-          createDate: user.createDate,
-          subscription: null,
-        );
-        await AuthRepo.updateUser(ref.read(uidUserFirebase)!, newUserToData);
-        ref.read(userDataProvider.notifier).update((o) => newUserToData);
-        ref.read(premiumProvider.notifier).init();
-      }
+    final userId = ref.read(uidUserFirebase);
+    if (userId == null) return;
+
+    final result = await _api.cancelSubscription(userId: userId);
+    if (!result.success) {
+      log('Cancel subscription failed: ${result.message}');
+      return;
     }
+    await _reloadUserAfterServerUpdate();
+  }
+
+  Future<void> _reloadUserAfterServerUpdate() async {
+    final userId = ref.read(uidUserFirebase);
+    if (userId == null) return;
+    final UserModel? updated = await AuthRepo.userExist('Users', userId);
+    ref.read(userDataProvider.notifier).update((_) => updated);
+    await ref.read(premiumProvider.notifier).init();
   }
 
   int daysRemainingSubscription() {
-    int? dataMilsSub = ref.read(userDataProvider)?.subscription!.dateEnd;
+    final dataMilsSub = ref.read(userDataProvider)?.subscription?.dateEnd;
     if (dataMilsSub != null) {
       final difference =
           DateTime.fromMillisecondsSinceEpoch(
@@ -160,31 +172,19 @@ class PaymentTinkNotif extends StateNotifier<PaymentTinkofState> {
   }
 
   int allDaysInSubscription() {
-    UserModel? user = ref.read(userDataProvider);
-    int? milsEnd = user?.subscription!.dateEnd;
-    int? milsStart = user?.subscription!.dateStart;
+    final user = ref.read(userDataProvider);
+    final milsEnd = user?.subscription?.dateEnd;
+    final milsStart = user?.subscription?.dateStart;
     if (milsStart != null && milsEnd != null) {
-      final totalDays =
-          DateTime.fromMillisecondsSinceEpoch(
-            milsEnd,
-          ).difference(DateTime.fromMillisecondsSinceEpoch(milsStart)).inDays;
-      return totalDays;
+      return DateTime.fromMillisecondsSinceEpoch(milsEnd)
+          .difference(DateTime.fromMillisecondsSinceEpoch(milsStart))
+          .inDays;
     }
     return 0;
   }
 
   int? remainingAmount() {
-    UserModel? user = ref.read(userDataProvider);
-    int? totalAmount = user?.subscription!.amount;
-    int? totalDays = allDaysInSubscription();
-    int? daysLeft = daysRemainingSubscription();
-    if (totalAmount != null) {
-      if (daysLeft <= 0) return 0;
-      if (daysLeft >= totalDays) return totalAmount;
-
-      return ((totalAmount / totalDays) * daysLeft).round();
-    }
-    return null;
+    return ref.read(premiumProvider.notifier).calculateRemainingAmountForCancel();
   }
 }
 
@@ -192,6 +192,7 @@ class PaymentTinkofState {
   final PaymentDataModel? payData;
   final StatusPayModel? currentPayStatus;
   final bool isLoad;
+
   PaymentTinkofState({
     required this.payData,
     required this.currentPayStatus,
@@ -212,6 +213,6 @@ class PaymentTinkofState {
 
   @override
   String toString() {
-    return "paymentData: $payData, currentPayStatus: $currentPayStatus, isLoad: $isLoad";
+    return 'paymentData: $payData, currentPayStatus: $currentPayStatus, isLoad: $isLoad';
   }
 }

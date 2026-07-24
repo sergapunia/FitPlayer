@@ -1,5 +1,5 @@
 import 'dart:io';
-import 'dart:developer';
+import 'package:fitplayer_flutter/core/domain/services/dev_log.dart';
 
 import 'package:fitplayer_flutter/main.dart';
 import 'package:fitplayer_flutter/modules/media_service/domain/repository/downloader_repository.dart';

@@ -2,7 +2,7 @@ name: fitplayer_flutter
 description: "A new Flutter project."
 publish_to: 'none'
 
-version: 1.0.2+2
+version: 1.0.3+3
 
 environment:
   sdk: ^3.7.2
@@ -34,6 +34,7 @@ dependencies:
   country_ip: ^3.0.0
   ip_country_lookup: ^1.0.3
   url_launcher: ^6.3.2
+  share_plus: ^12.0.2
 
 dev_dependencies:
   flutter_test:

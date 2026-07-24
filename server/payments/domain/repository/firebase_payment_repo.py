@@ -1,0 +1,237 @@
+from __future__ import annotations
+
+import logging
+import time
+from typing import Any, Optional
+
+from payments.domain.models.schemas import PendingPayment, SubscriptionData
+from payments.domain.services.firebase_client import get_firestore
+
+logger = logging.getLogger(__name__)
+
+USERS = "Users"
+SUBSCRIPTIONS = "Subscriptions"
+PENDING_PAYMENTS = "PendingPayments"
+
+
+def _as_int(value: Any, default: int = 0) -> int:
+    if value is None:
+        return default
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return default
+
+
+def _as_str(value: Any, default: str = "") -> str:
+    if value is None:
+        return default
+    return str(value)
+
+
+def _as_bool(value: Any, default: bool = False) -> bool:
+    if value is None:
+        return default
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, str):
+        return value.strip().lower() in {"1", "true", "yes", "y"}
+    return bool(value)
+
+
+class FirebasePaymentRepository:
+    def user_exists(self, user_id: str) -> bool:
+        return get_firestore().collection(USERS).document(user_id).get().exists
+
+    def get_subscription_plan(self, subscription_id: str) -> Optional[dict[str, Any]]:
+        db = get_firestore()
+        doc = db.collection(SUBSCRIPTIONS).document(subscription_id).get()
+        if doc.exists:
+            data = doc.to_dict() or {}
+            data.setdefault("id", subscription_id)
+            return data
+
+        for snap in db.collection(SUBSCRIPTIONS).stream():
+            data = snap.to_dict() or {}
+            if _as_str(data.get("id", snap.id)) == subscription_id:
+                data.setdefault("id", snap.id)
+                return data
+        return None
+
+    def save_pending_payment(self, pending: PendingPayment) -> None:
+        get_firestore().collection(PENDING_PAYMENTS).document(pending.payment_id).set(
+            pending.to_firestore()
+        )
+
+    def get_pending_payment(self, payment_id: str) -> Optional[PendingPayment]:
+        doc = get_firestore().collection(PENDING_PAYMENTS).document(str(payment_id)).get()
+        if not doc.exists:
+            return None
+        return PendingPayment.from_firestore(doc.to_dict() or {})
+
+    def delete_pending_payment(self, payment_id: str) -> None:
+        get_firestore().collection(PENDING_PAYMENTS).document(str(payment_id)).delete()
+
+    def get_user(self, user_id: str) -> Optional[dict[str, Any]]:
+        doc = get_firestore().collection(USERS).document(user_id).get()
+        if not doc.exists:
+            return None
+        return doc.to_dict() or {}
+
+    def set_user_subscription(self, user_id: str, subscription: SubscriptionData) -> None:
+        now = int(time.time() * 1000)
+        payload = subscription.model_copy(
+            update={
+                "is_active": True,
+                "updated_at_ms": now,
+            }
+        )
+        get_firestore().collection(USERS).document(user_id).set(
+            {
+                "subscription": payload.model_dump(by_alias=True),
+                "subscriptionActive": True,
+                "subscriptionDateEnd": payload.date_end,
+                "subscriptionAutoRenew": payload.auto_renew,
+            },
+            merge=True,
+        )
+        logger.info(
+            "Subscription set user=%s end=%s payment=%s autoRenew=%s rebill=%s",
+            user_id,
+            payload.date_end,
+            payload.payment_id,
+            payload.auto_renew,
+            bool(payload.rebill_id),
+        )
+
+    def clear_user_subscription(self, user_id: str) -> None:
+        get_firestore().collection(USERS).document(user_id).set(
+            {
+                "subscription": None,
+                "subscriptionActive": False,
+                "subscriptionDateEnd": 0,
+                "subscriptionAutoRenew": False,
+            },
+            merge=True,
+        )
+        logger.info("Subscription cleared for user %s", user_id)
+
+    def list_users_with_subscription(self) -> list[tuple[str, dict[str, Any]]]:
+        result: list[tuple[str, dict[str, Any]]] = []
+        for snap in get_firestore().collection(USERS).stream():
+            data = snap.to_dict() or {}
+            sub = data.get("subscription")
+            if isinstance(sub, dict) and sub:
+                result.append((snap.id, data))
+            elif data.get("subscriptionActive") is True:
+                result.append((snap.id, data))
+        return result
+
+    @classmethod
+    def parse_subscription(
+        cls,
+        data: dict[str, Any],
+        *,
+        fallback_user_id: str = "",
+    ) -> Optional[SubscriptionData]:
+        sub = data.get("subscription")
+        if not isinstance(sub, dict) or not sub:
+            return None
+
+        date_start = _as_int(sub.get("dateStart"))
+        date_end = _as_int(sub.get("dateEnd"))
+        if date_end <= 0:
+            return None
+
+        duration_days = _as_int(sub.get("durationDays"))
+        if duration_days <= 0 and date_start > 0 and date_end > date_start:
+            duration_days = max((date_end - date_start) // (24 * 60 * 60 * 1000), 1)
+
+        is_active = sub.get("isActive")
+        if is_active is None:
+            is_active = date_end > int(time.time() * 1000)
+        else:
+            is_active = bool(is_active)
+
+        # Legacy без autoRenew: считаем автопродление включённым, если есть/будет rebill
+        auto_renew = sub.get("autoRenew")
+        if auto_renew is None:
+            auto_renew = True
+        else:
+            auto_renew = _as_bool(auto_renew, True)
+
+        customer_key = _as_str(sub.get("customerKey") or fallback_user_id or sub.get("idUser"))
+
+        return SubscriptionData(
+            idSubscription=_as_str(sub.get("idSubscription")),
+            idUser=_as_str(sub.get("idUser") or fallback_user_id),
+            paymentId=_as_str(sub.get("paymentId")),
+            dateStart=date_start,
+            dateEnd=date_end,
+            amount=_as_int(sub.get("amount")),
+            name=_as_str(sub.get("name"), "Подписка"),
+            durationDays=duration_days,
+            isActive=is_active,
+            updatedAtMs=_as_int(sub.get("updatedAtMs")),
+            rebillId=_as_str(sub.get("rebillId")),
+            autoRenew=auto_renew,
+            customerKey=customer_key,
+            lastChargeAtMs=_as_int(sub.get("lastChargeAtMs")),
+            lastChargeStatus=_as_str(sub.get("lastChargeStatus")),
+            renewAttempts=_as_int(sub.get("renewAttempts")),
+            isDebug=_as_bool(sub.get("isDebug"), False),
+            durationMs=_as_int(sub.get("durationMs")),
+        )
+
+    @staticmethod
+    def subscription_from_user_data(data: dict[str, Any]) -> Optional[SubscriptionData]:
+        return FirebasePaymentRepository.parse_subscription(data)
+
+    @staticmethod
+    def build_subscription(
+        *,
+        pending: PendingPayment,
+        payment_id: str,
+        rebill_id: str = "",
+        now_ms: Optional[int] = None,
+    ) -> SubscriptionData:
+        now = now_ms or int(time.time() * 1000)
+        if pending.duration_ms > 0:
+            end = now + pending.duration_ms
+        else:
+            end = now + pending.duration_days * 24 * 60 * 60 * 1000
+        return SubscriptionData(
+            idSubscription=pending.subscription_id,
+            idUser=pending.user_id,
+            paymentId=str(payment_id),
+            dateStart=now,
+            dateEnd=end,
+            amount=pending.amount,
+            name=pending.name,
+            durationDays=pending.duration_days,
+            isActive=True,
+            updatedAtMs=now,
+            rebillId=rebill_id,
+            autoRenew=True,
+            customerKey=pending.user_id,
+            lastChargeAtMs=now,
+            lastChargeStatus="CONFIRMED",
+            renewAttempts=0,
+            isDebug=pending.is_debug,
+            durationMs=pending.duration_ms,
+        )
+
+    def needs_migration(self, subscription: SubscriptionData, raw_user: dict[str, Any]) -> bool:
+        sub = raw_user.get("subscription")
+        if not isinstance(sub, dict):
+            return True
+        missing_fields = (
+            "isActive" not in sub
+            or "durationDays" not in sub
+            or "updatedAtMs" not in sub
+            or "autoRenew" not in sub
+            or "customerKey" not in sub
+            or "subscriptionActive" not in raw_user
+            or "subscriptionDateEnd" not in raw_user
+        )
+        return missing_fields

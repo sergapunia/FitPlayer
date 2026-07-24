@@ -1,13 +1,16 @@
 // ignore_for_file: public_member_api_docs, sort_constructors_first
-import 'dart:developer';
+import 'package:fitplayer_flutter/core/domain/services/dev_log.dart';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 
 import 'package:fitplayer_flutter/modules/auth/domain/models/user_model.dart';
+import 'package:fitplayer_flutter/modules/auth/domain/repository/auth_repo.dart';
+import 'package:fitplayer_flutter/modules/auth/riverpod/uid_state.dart';
 import 'package:fitplayer_flutter/modules/auth/riverpod/user_info_provider.dart';
 import 'package:fitplayer_flutter/modules/payment/domain/models/premium_item.dart';
+import 'package:fitplayer_flutter/modules/payment/domain/repository/payment_api_repo.dart';
 
 final premiumProvider = StateNotifierProvider<PremiumNotifier, PremiumState>(
   (ref) => PremiumNotifier(ref: ref),
@@ -15,6 +18,9 @@ final premiumProvider = StateNotifierProvider<PremiumNotifier, PremiumState>(
 
 class PremiumNotifier extends StateNotifier<PremiumState> {
   Ref ref;
+  final PaymentApiRepo _api = PaymentApiRepo();
+  int _serverRefundAmount = 0;
+
   PremiumNotifier({required this.ref})
     : super(
         PremiumState(
@@ -27,10 +33,39 @@ class PremiumNotifier extends StateNotifier<PremiumState> {
         ),
       );
   Future<void> init() async {
+    await _syncSubscriptionWithServer();
     await _chekIsAdmin();
     chekIsPremium();
     await initItems();
     log("Status premium:\n$state");
+  }
+
+  /// Сервер проверяет срок и при необходимости очищает подписку в Firebase.
+  Future<void> _syncSubscriptionWithServer() async {
+    final userId = ref.read(uidUserFirebase);
+    if (userId == null) return;
+    try {
+      final sync = await _api.syncSubscription(userId: userId);
+      if (sync == null) return;
+      _serverRefundAmount = sync.refundAmount;
+      if (sync.expiredAndCleared || (sync.subscription == null && !sync.active)) {
+        final user = await AuthRepo.userExist('Users', userId);
+        ref.read(userDataProvider.notifier).update((_) => user);
+      } else if (sync.active) {
+        final user = await AuthRepo.userExist('Users', userId);
+        if (user != null) {
+          ref.read(userDataProvider.notifier).update((_) => user);
+        }
+        if (sync.remainingMs > 0) {
+          state = state.copyWith(
+            premiumDuration: Duration(milliseconds: sync.remainingMs),
+            isPremium: true,
+          );
+        }
+      }
+    } catch (e) {
+      log('syncSubscription skipped: $e');
+    }
   }
 
   Future<void> _chekIsAdmin()async{
@@ -150,6 +185,7 @@ class PremiumNotifier extends StateNotifier<PremiumState> {
   }
 
   int calculateRemainingAmountForCancel() {
+    if (_serverRefundAmount > 0) return _serverRefundAmount;
     if (state.premiumDuration != null) {
       int remainDays = state.premiumDuration!.inDays;
       int totalDurationDays = chekDurationSubscription();

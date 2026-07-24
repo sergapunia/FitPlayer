@@ -1,4 +1,4 @@
-import 'dart:developer';
+import 'package:fitplayer_flutter/core/domain/services/dev_log.dart';
 import 'package:fitplayer_flutter/core/routes/go_router_service.dart';
 import 'package:fitplayer_flutter/modules/auth/domain/models/user_model.dart';
 import 'package:fitplayer_flutter/modules/auth/domain/repository/auth_repo.dart';

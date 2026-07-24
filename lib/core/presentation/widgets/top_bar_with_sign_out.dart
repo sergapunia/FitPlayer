@@ -1,8 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:fitplayer_flutter/core/domain/services/dialog_service.dart';
-import 'package:fitplayer_flutter/modules/auth/presentation/widgets/sing_out_dialog.dart';
 import 'package:fitplayer_flutter/modules/auth/riverpod/user_info_provider.dart';
-import 'package:fitplayer_flutter/modules/payment/domain/repository/tinkof_payment_repo.dart';
 import 'package:fitplayer_flutter/modules/payment/presentation/widgets/timer_demo_period.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

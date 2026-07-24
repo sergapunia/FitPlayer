@@ -3,6 +3,7 @@ import 'package:fitplayer_flutter/modules/auth/domain/models/user_model.dart';
 import 'package:fitplayer_flutter/modules/auth/presentation/widgets/sing_out_dialog.dart';
 import 'package:fitplayer_flutter/modules/auth/riverpod/user_info_provider.dart';
 import 'package:fitplayer_flutter/modules/profile/presentation/widgets/delete_account_dialog.dart';
+import 'package:fitplayer_flutter/modules/support/presentation/widgets/report_problem_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -10,7 +11,7 @@ class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
 
   @override
-  ConsumerState<ConsumerStatefulWidget> createState() => _ProfileScreenState();
+  ConsumerState<ProfileScreen> createState() => _ProfileScreenState();
 }
 
 class _ProfileScreenState extends ConsumerState<ProfileScreen> {
@@ -23,6 +24,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
   void delete() {
     DialogService.showMyDialog(context, (dContext) => DeleteAccountDialog());
+  }
+
+  void reportProblem() {
+    showReportProblemDialog(context);
   }
 
   @override
@@ -52,6 +57,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             ),
                           ),
                           signOutBody(),
+                          const SizedBox(height: 16),
+                          reportProblemBody(),
                         ],
                       ),
                     ),
@@ -61,6 +68,24 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     ),
                   ],
                 ),
+      ),
+    );
+  }
+
+  Widget reportProblemBody() {
+    return GestureDetector(
+      onTap: reportProblem,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        decoration: BoxDecoration(
+          color: Colors.blueGrey.shade50,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Colors.blueGrey.shade200),
+        ),
+        child: const Text(
+          'Сообщить о проблеме',
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
+        ),
       ),
     );
   }

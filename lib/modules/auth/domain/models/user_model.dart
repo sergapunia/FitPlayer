@@ -52,12 +52,19 @@ return UserModel(
   }
 
   factory UserModel.fromMap(Map<String, dynamic> map) {
+    final rawSub = map['subscription'];
+    SubscriptionUserModel? subscription;
+    if (rawSub is Map<String, dynamic>) {
+      subscription = SubscriptionUserModel.fromMap(rawSub);
+    } else if (rawSub is Map) {
+      subscription = SubscriptionUserModel.fromMap(
+        Map<String, dynamic>.from(rawSub),
+      );
+    }
     return UserModel(
       email: map['email'] ?? "",
       createDate: map['createDate'],
-      subscription: map['subscription'] != null
-        ? SubscriptionUserModel.fromMap(Map<String, dynamic>.from(map['subscription']))
-        : null,
+      subscription: subscription,
     );
   }
 

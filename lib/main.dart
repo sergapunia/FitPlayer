@@ -1,19 +1,25 @@
+import 'dart:async';
+
 import 'package:fitplayer_flutter/core/domain/services/connectivity_service.dart';
 import 'package:fitplayer_flutter/core/domain/services/location_service.dart';
+import 'package:fitplayer_flutter/core/domain/services/session_log_service.dart';
 import 'package:fitplayer_flutter/core/domain/services/shared_service.dart';
 import 'package:fitplayer_flutter/core/routes/go_router_service.dart';
 import 'package:fitplayer_flutter/firebase_options.dart';
+import 'package:fitplayer_flutter/modules/payment/riverpod/premium_state.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 bool isConnectInterner = false;
-bool isAppTest = false;
 String baseFolderYandex = "LM";
 late BuildContext globalContext;
-void main() async {
+
+Future<void> _bootstrap() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  await SessionLogService.instance.init();
+  appLog('App starting', name: 'main');
   isConnectInterner = await ConnectivityService.isConnectedToInternet();
   await SharedService.init();
   bool isRu = await LocationService.isRu();
@@ -26,8 +32,67 @@ void main() async {
   runApp(ProviderScope(child: FitPlayerApp()));
 }
 
-class FitPlayerApp extends StatelessWidget {
+void main() {
+  runZonedGuarded(
+    () {
+      // Перехват print() в зоне
+      runZoned(
+        () {
+          unawaited(_bootstrap());
+        },
+        zoneSpecification: ZoneSpecification(
+          print: (self, parent, zone, line) {
+            SessionLogService.instance.write(
+              line,
+              name: 'print',
+              level: 'debug',
+              mirrorToDeveloper: false,
+            );
+            parent.print(zone, line);
+          },
+        ),
+      );
+    },
+    (error, stack) {
+      SessionLogService.instance.write(
+        'Uncaught zone error: $error',
+        name: 'zone',
+        level: 'error',
+        error: error,
+        stackTrace: stack,
+      );
+    },
+  );
+}
+
+class FitPlayerApp extends ConsumerStatefulWidget {
   const FitPlayerApp({super.key});
+
+  @override
+  ConsumerState<FitPlayerApp> createState() => _FitPlayerAppState();
+}
+
+class _FitPlayerAppState extends ConsumerState<FitPlayerApp>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      ref.read(premiumProvider.notifier).init();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp.router(
