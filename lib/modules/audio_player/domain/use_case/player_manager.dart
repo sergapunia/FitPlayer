@@ -9,7 +9,8 @@ class PlayerManager {
   factory PlayerManager() => _instance;
   PlayerManager._internal();
 
-  final AudioPlayer _player = AudioPlayer();
+  /// Lazy: just_audio_background допускает только один AudioPlayer в приложении.
+  AudioPlayer? _player;
   String currentTitle = '';
   String currentPath = '';
   bool isMiniPlayerVisible = false;
@@ -18,7 +19,7 @@ class PlayerManager {
   List<DiskResource> _audioFiles = [];
   int _currentIndex = 0;
 
-  AudioPlayer get player => _player;
+  AudioPlayer get player => _player ??= AudioPlayer();
   int get audioFilesCount => _audioFiles.length;
 
   void updatePlayerState({
@@ -31,12 +32,12 @@ class PlayerManager {
     currentPath = path;
     _audioFiles = audioFiles;
     _currentIndex = currentIndex;
-    _isPlaying = _player.playing;
+    _isPlaying = player.playing;
   }
 
   void showMiniPlayer() {
     isMiniPlayerVisible = true;
-    _isPlaying = _player.playing;
+    _isPlaying = player.playing;
   }
 
   void hideMiniPlayer() {
@@ -59,9 +60,9 @@ class PlayerManager {
 
     try {
       if (isNetwork) {
-        await _player.setUrl(path);
+        await player.setUrl(path);
       } else {
-        await _player.setFilePath(path);
+        await player.setFilePath(path);
       }
 
       await play();
@@ -72,18 +73,18 @@ class PlayerManager {
   }
 
   Future<void> play() async {
-    await _player.play();
+    await player.play();
     _isPlaying = true;
   }
 
   Future<void> pause() async {
-    await _player.pause();
+    await player.pause();
     _isPlaying = false;
   }
 
   Future<void> stop() async {
     // Убрали подчеркивание, сделали публичным
-    await _player.stop();
+    await player.stop();
     _isPlaying = false;
     hideMiniPlayer();
   }
@@ -115,7 +116,7 @@ class PlayerManager {
       try {
         final track = _audioFiles[_currentIndex];
         final url = await YandexDiskAPI.shared.getDownloadUrl(path: track.path);
-        await _player.setUrl(url.toString());
+        await player.setUrl(url.toString());
         currentTitle = track.name;
         await play();
       } catch (e) {
@@ -128,5 +129,5 @@ class PlayerManager {
   void setPlaying(bool playing) => _isPlaying = playing;
 
   // Метод для безопасной проверки состояния player
-  bool get isPlayerInitialized => true;
+  bool get isPlayerInitialized => _player != null;
 }

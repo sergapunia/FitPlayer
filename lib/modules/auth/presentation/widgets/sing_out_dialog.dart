@@ -1,12 +1,14 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:fitplayer_flutter/core/routes/go_router_service.dart';
+import 'package:fitplayer_flutter/core/ui_kit/ui_kit.dart';
 import 'package:fitplayer_flutter/modules/auth/riverpod/uid_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class SignOutDialog extends ConsumerStatefulWidget {
-  SignOutDialog({super.key, required this.dialogContext});
-  BuildContext dialogContext;
+  const SignOutDialog({super.key, required this.dialogContext});
+  final BuildContext dialogContext;
+
   @override
   ConsumerState<ConsumerStatefulWidget> createState() => _SignOutDialogState();
 }
@@ -20,20 +22,23 @@ class _SignOutDialogState extends ConsumerState<SignOutDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      content: Text("Вы уверены,что хотите выйти из аккаунта?"),
+    return AppDialogShell(
+      title: 'Выход',
+      content: Text(
+        'Вы уверены, что хотите выйти из аккаунта?',
+        textAlign: TextAlign.center,
+        style: AppTypography.bodyRegular,
+      ),
       actions: [
-        ElevatedButton(
-          onPressed: () {
-            signOut();
-          },
-          child: Text("Выйти"),
+        AppSecondaryButton(
+          label: 'Отмена',
+          expanded: false,
+          onPressed: () => Navigator.pop(context),
         ),
-        ElevatedButton(
-          onPressed: () {
-            Navigator.pop(context);
-          },
-          child: Text("Отмена"),
+        AppPrimaryButton(
+          label: 'Выйти',
+          expanded: false,
+          onPressed: signOut,
         ),
       ],
     );

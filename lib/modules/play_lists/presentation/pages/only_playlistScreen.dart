@@ -1,4 +1,5 @@
 import 'package:fitplayer_flutter/core/domain/services/path_service.dart';
+import 'package:fitplayer_flutter/core/ui_kit/ui_kit.dart';
 import 'package:fitplayer_flutter/modules/audio_player/riverpod/audio_player_service.dart';
 import 'package:fitplayer_flutter/modules/media_service/domain/models/local_file_model.dart';
 import 'package:fitplayer_flutter/modules/media_service/presentation/widgets/item_local_file.dart';
@@ -24,29 +25,16 @@ class _OnlyPlaylistscreenState extends ConsumerState<OnlyPlaylistscreen> {
     PlaylistModel? play = ref.watch(currentPlaylistState);
     return SafeArea(
       child: Scaffold(
+        backgroundColor: AppColors.background,
         body: Column(children: [title(play), Expanded(child: body(play))]),
       ),
     );
   }
 
   Widget title(PlaylistModel? play) {
-    return Row(
-      children: [
-        IconButton(
-          onPressed: () {
-            Navigator.pop(context);
-          },
-          icon: Icon(Icons.arrow_back),
-        ),
-        Expanded(
-          child: Center(
-            child: Text(
-              play?.name ?? "",
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.w600),
-            ),
-          ),
-        ),
-      ],
+    return AppHeaderBar(
+      title: play?.name ?? '',
+      onBack: () => Navigator.pop(context),
     );
   }
 
@@ -57,14 +45,9 @@ class _OnlyPlaylistscreenState extends ConsumerState<OnlyPlaylistscreen> {
           : ref.read(playlistProvider).localFilesForPlay[play.id] ?? [],
     );
     return play == null
-        ? Center(child: Text("Плейлист не выбран."))
+        ? const AppEmptyState(message: 'Плейлист не выбран.')
         : files.isEmpty
-        ? Center(
-          child: Text(
-            "Не добавлено ни одного трека.",
-            style: TextStyle(color: Colors.grey.withAlpha(50)),
-          ),
-        )
+        ? const AppEmptyState(message: 'Не добавлено ни одного трека.')
         : ListView.builder(
           itemCount: files.length,
           itemBuilder: (context, i) {

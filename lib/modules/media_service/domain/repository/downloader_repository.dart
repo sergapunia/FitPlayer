@@ -1,14 +1,21 @@
 import 'dart:convert';
-import 'package:fitplayer_flutter/core/domain/services/dev_log.dart';
 import 'dart:io';
+
+import 'package:fitplayer_flutter/core/domain/services/dev_log.dart';
 import 'package:fitplayer_flutter/modules/media_service/domain/models/local_file_model.dart';
-import 'package:intl/intl.dart';
+import 'package:fitplayer_flutter/modules/media_service/domain/services/local_file_meta_parser.dart';
+import 'package:fitplayer_flutter/modules/media_service/domain/services/yandex_path_mapper.dart';
+import 'package:fitplayer_flutter/modules/media_service/domain/use_case/local_files_use_case.dart';
 import 'package:open_filex/open_filex.dart';
+import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 typedef ProgressCallback = void Function(double progress);
 
 class DownloaderRepository {
+  final LocalFileMetaParser _metaParser = const LocalFileMetaParser();
+  final YandexPathMapper _pathMapper = const YandexPathMapper();
+
   Future<Directory> downloadsDir([String? subDir]) async {
     final appDir = await getApplicationDocumentsDirectory();
     final path =
@@ -22,7 +29,7 @@ class DownloaderRepository {
     return dir;
   }
 
-  Future<String> pathForFile(String fileName,[String? dopDir]) async {
+  Future<String> pathForFile(String fileName, [String? dopDir]) async {
     final dir = await downloadsDir(dopDir);
     return '${dir.path}/$fileName';
   }
@@ -33,42 +40,13 @@ class DownloaderRepository {
     return f.writeAsBytes(bytes, flush: true);
   }
 
-  // Future<File> saveBytesWithMeta(
-  //   String fileName,
-  //   List<int> bytes, {
-  //   String? programTitle,
-  //   String? episodeNumber,
-  // }) async {
-  //   final file = await saveBytes(fileName, bytes);
-  //   try {
-  //     final meta = {
-  //       if (programTitle != null) 'programTitle': programTitle,
-  //       if (episodeNumber != null) 'episodeNumber': episodeNumber,
-  //     };
-  //     if (meta.isNotEmpty) {
-  //       final metaFile = File('${file.path}.meta.json');
-  //       await metaFile.writeAsString(
-  //         '{' +
-  //             (programTitle != null ? '"programTitle":"$programTitle"' : '') +
-  //             ((programTitle != null && episodeNumber != null) ? ',' : '') +
-  //             (episodeNumber != null
-  //                 ? '"episodeNumber":"$episodeNumber"'
-  //                 : '') +
-  //             '}',
-  //         flush: true,
-  //       );
-  //     }
-  //   } catch (_) {}
-  //   return file;
-  // }
-
   Future<File> saveBytesWithProgress(
     String fileName,
     List<int> bytes, {
     String? programTitle,
     String? episodeNumber,
     ProgressCallback? onProgress,
-    int chunkSize = 2000, //8192,
+    int chunkSize = 2000,
   }) async {
     log('Saving bytes: $fileName, length: ${bytes.length}');
     final file = File(fileName);
@@ -102,6 +80,26 @@ class DownloaderRepository {
     return file;
   }
 
+  /// Файл уже записан стримом — только meta + File.
+  Future<File> finalizeDownloadedFile(
+    String absolutePath, {
+    String? programTitle,
+    String? episodeNumber,
+  }) async {
+    final file = File(absolutePath);
+    try {
+      final meta = {
+        if (programTitle != null) 'programTitle': programTitle,
+        if (episodeNumber != null) 'episodeNumber': episodeNumber,
+      };
+      if (meta.isNotEmpty) {
+        final metaFile = File('${file.path}.meta.json');
+        await metaFile.writeAsString(jsonEncode(meta), flush: true);
+      }
+    } catch (_) {}
+    return file;
+  }
+
   Future<List<LocalFileInfo>> list() async {
     final dir = await downloadsDir();
     final entries = await dir.list().toList();
@@ -109,43 +107,109 @@ class DownloaderRepository {
     final files = <LocalFileInfo>[];
     for (final e in entries) {
       if (e is File) {
-        if (e.path.endsWith('.meta.json')) continue;
-        final stat = await e.stat();
-        String? program;
-        String? episode;
-        try {
-          final metaFile = File('${e.path}.meta.json');
-          if (await metaFile.exists()) {
-            final content = await metaFile.readAsString();
-            final programMatch = RegExp(
-              '"programTitle"\s*:\s*"([^"]*)"',
-            ).firstMatch(content);
-            final episodeMatch = RegExp(
-              '"episodeNumber"\s*:\s*"([^"]*)"',
-            ).firstMatch(content);
-            program = programMatch?.group(1);
-            episode = episodeMatch?.group(1);
-          }
-        } catch (_) {}
-        files.add(
-          LocalFileInfo(
-            isDerictory: false,
-            name:
-                e.uri.pathSegments.isNotEmpty
-                    ? e.uri.pathSegments.last
-                    : e.path.split('/').last,
-            path: e.path,
-            size: stat.size,
-            modified: stat.modified,
-            programTitle: program,
-            episodeNumber: episode,
-          ),
-        );
+        if (e.path.endsWith('.meta.json') || e.path.endsWith('.partial')) {
+          continue;
+        }
+        final info = await _fileInfoFromPath(e.path, isDirectory: false);
+        if (info != null) files.add(info);
       }
     }
 
     files.sort((a, b) => b.modified.compareTo(a.modified));
     return files;
+  }
+
+  Future<List<LocalFileInfo>> listRelative(String relativePath) async {
+    final baseDir = await downloadsDir();
+    final path = p.join(baseDir.path, relativePath);
+    final dir = Directory(path);
+    log('GET local files from dir $dir');
+    if (!await dir.exists()) {
+      return [];
+    }
+    final entries = await dir.list().toList();
+    final files = <LocalFileInfo>[];
+
+    for (final e in entries) {
+      if (e is File &&
+          !e.path.endsWith('.meta.json') &&
+          !e.path.endsWith('.partial')) {
+        final info = await _fileInfoFromPath(e.path, isDirectory: false);
+        if (info != null) files.add(info);
+      } else if (e is Directory) {
+        final info = await _fileInfoFromPath(e.path, isDirectory: true);
+        if (info != null) files.add(info);
+      }
+    }
+    files.sort((a, b) {
+      if (a.isDerictory && !b.isDerictory) return -1;
+      if (!a.isDerictory && b.isDerictory) return 1;
+      return b.modified.compareTo(a.modified);
+    });
+
+    return LocalFilesUseCase.sortLocalFilesByNumbers(files);
+  }
+
+  Future<void> deleteDirectory(String relativeDirPath) async {
+    final baseDir = await downloadsDir();
+    final fullDirPath = p.join(baseDir.path, relativeDirPath);
+    final directory = Directory(fullDirPath);
+    if (await directory.exists()) {
+      await directory.delete(recursive: true);
+    }
+  }
+
+  Future<LocalFileInfo?> getLocalFileInfoIfExists(
+    String yandexPath,
+    bool isDir,
+  ) async {
+    final relativePath = _pathMapper.toRelativePath(yandexPath);
+    final baseDir = await downloadsDir();
+    final fullPath = p.join(baseDir.path, relativePath);
+    return _fileInfoFromPath(fullPath, isDirectory: isDir);
+  }
+
+  Future<LocalFileInfo?> getFileWithNameAndPath(
+    String name,
+    String relativePath,
+  ) async {
+    final baseDir = await downloadsDir();
+    final fullPath = p.join(baseDir.path, relativePath, name);
+    return _fileInfoFromPath(fullPath, isDirectory: false);
+  }
+
+  Future<LocalFileInfo?> _fileInfoFromPath(
+    String fullPath, {
+    required bool isDirectory,
+  }) async {
+    if (isDirectory) {
+      final dir = Directory(fullPath);
+      if (!await dir.exists()) return null;
+      final stat = await dir.stat();
+      return LocalFileInfo(
+        isDerictory: true,
+        name: p.basename(fullPath),
+        path: fullPath,
+        size: 0,
+        modified: stat.modified,
+        programTitle: null,
+        episodeNumber: null,
+      );
+    }
+
+    final file = File(fullPath);
+    if (!await file.exists()) return null;
+    final stat = await file.stat();
+    final meta = await _metaParser.readMeta(fullPath);
+    return LocalFileInfo(
+      isDerictory: false,
+      name: p.basename(fullPath),
+      path: fullPath,
+      size: stat.size,
+      modified: stat.modified,
+      programTitle: meta.programTitle,
+      episodeNumber: meta.episodeNumber,
+    );
   }
 
   Future<void> delete(LocalFileInfo f) async {

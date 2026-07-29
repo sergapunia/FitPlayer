@@ -1,11 +1,13 @@
 import 'package:fitplayer_flutter/core/domain/services/path_service.dart';
 import 'package:fitplayer_flutter/core/routes/go_router_service.dart';
-import 'package:fitplayer_flutter/modules/audio_player/riverpod/audio_player_service.dart';
+import 'package:fitplayer_flutter/core/ui_kit/ui_kit.dart';
+import 'package:fitplayer_flutter/main.dart';
 import 'package:fitplayer_flutter/modules/media_service/domain/models/local_file_model.dart';
+import 'package:fitplayer_flutter/modules/media_service/domain/services/program_label_service.dart';
 import 'package:fitplayer_flutter/modules/media_service/domain/use_case/chek_type_files_service.dart';
 import 'package:fitplayer_flutter/modules/media_service/presentation/pages/pdf_viewer_screen.dart';
+import 'package:fitplayer_flutter/modules/media_service/presentation/widgets/track_cover_thumb.dart';
 import 'package:fitplayer_flutter/modules/media_service/riverpod/local_files_stat.dart';
-import 'package:fitplayer_flutter/modules/video_player/presentation/pages/video_player_screen.dart';
 import 'package:fitplayer_flutter/modules/video_player/riverpod/video_player_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -17,19 +19,57 @@ class ItemLocalFile extends ConsumerStatefulWidget {
     required this.file,
     required this.playAudioCallback,
     this.functionDelete,
+    this.yandexResourcePath,
+    this.fallbackPreview,
   });
   final LocalFileInfo file;
   final Function playAudioCallback;
   final Function? functionDelete;
+  /// Путь на Я.Диске (`disk:/…`), если известен — для обложки.
+  final String? yandexResourcePath;
+  final String? fallbackPreview;
   @override
   ConsumerState<ConsumerStatefulWidget> createState() => _ItemLocalFileState();
 }
 
 class _ItemLocalFileState extends ConsumerState<ItemLocalFile> {
   TypeFile? typeFile;
+  String? _coverResourcePath;
+
   @override
   void initState() {
     super.initState();
+    _resolveCoverPath();
+  }
+
+  @override
+  void didUpdateWidget(covariant ItemLocalFile oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.file.path != widget.file.path ||
+        oldWidget.yandexResourcePath != widget.yandexResourcePath ||
+        oldWidget.fallbackPreview != widget.fallbackPreview) {
+      _resolveCoverPath();
+    }
+  }
+
+  Future<void> _resolveCoverPath() async {
+    if (widget.yandexResourcePath != null) {
+      if (!mounted) return;
+      setState(() => _coverResourcePath = widget.yandexResourcePath);
+      return;
+    }
+    try {
+      final baseDirPath =
+          await ref.read(localFilesProvider.notifier).getBasePath();
+      final relative = p.relative(widget.file.path, from: baseDirPath);
+      if (relative.startsWith('..')) return;
+      final yandexPath =
+          'disk:/$baseFolderYandex/${relative.replaceAll('\\', '/')}';
+      if (!mounted) return;
+      setState(() => _coverResourcePath = yandexPath);
+    } catch (_) {
+      // без сети / маппинга — останется fallback-иконка
+    }
   }
 
   void onTap() async {
@@ -88,90 +128,68 @@ class _ItemLocalFileState extends ConsumerState<ItemLocalFile> {
     } else {
       typeFile = ChekTypeFilesService.chekTypeFileFromName(widget.file.name);
     }
-    return InkWell(
-      onTap: () {
-        onTap();
-      },
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 3),
-        child: Container(
-          padding: EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: Colors.green.withAlpha(25), // Colors.grey.withAlpha(25),
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Row(
-            children: [
-              iconItem(),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  PathService.nameWithoutExtension(widget.file.name),
-                  style: const TextStyle(color: Colors.black),
-                ),
-              ),
-              playIcon(),
-              deleteIcon(),
-            ],
-          ),
+    final fallbackIcon = ChekTypeFilesService.getIconFileForType('', typeFile);
+    final showCover = typeFile == TypeFile.audio ||
+        typeFile == TypeFile.video ||
+        typeFile == TypeFile.pdf ||
+        (widget.fallbackPreview != null && widget.fallbackPreview!.isNotEmpty);
+    return AppListRow(
+      leading: showCover
+          ? TrackCoverThumb(
+              resourcePath: _coverResourcePath ?? '',
+              fileName: widget.file.name,
+              isDirectory: typeFile == TypeFile.dir,
+              fallbackIcon: fallbackIcon,
+              fallbackPreview: widget.fallbackPreview,
+              localFilePath: typeFile == TypeFile.audio ? widget.file.path : null,
+            )
+          : Icon(fallbackIcon, color: AppColors.ink, size: 22),
+      title: PathService.nameWithoutExtension(widget.file.name),
+      meta: typeFile == TypeFile.dir
+          ? null
+          : ProgramLabelService.fromPath(
+              widget.yandexResourcePath ?? widget.file.path,
+            ),
+      subtitle: typeFile == TypeFile.dir ? 'Папка' : 'Скачано',
+      onTap: onTap,
+      trailing: IconButton(
+        onPressed: _confirmDelete,
+        icon: Icon(
+          Icons.delete_outline_rounded,
+          color: AppColors.secondaryText,
+          size: 20,
         ),
       ),
     );
   }
 
-  Widget deleteIcon() {
-    return IconButton(
-      onPressed: () {
-        showDialog(
-          context: context,
-          builder:
-              (context) => AlertDialog(
-                content: Text("Вы уверены что хотите удалить файл/папку ?"),
-                actions: [
-                  ElevatedButton(
-                    onPressed: () {
-                      Navigator.pop(context);
-                    },
-                    child: Row(children: [Text("Отмена"), Icon(Icons.close)]),
-                  ),
-                  ElevatedButton(
-                    onPressed: () {
-                      delete();
-                      Navigator.pop(context);
-                    },
-                    child: Row(
-                      children: [
-                        Text("Удалить"),
-                        Icon(
-                          Icons.delete_outline,
-                          color: Colors.red.withAlpha(200),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-        );
-      },
-      icon: Icon(
-        Icons.delete_outline,
-        color: Colors.red.withAlpha(200),
-        size: 20,
+  void _confirmDelete() {
+    showDialog(
+      context: context,
+      builder: (context) => AppDialogShell(
+        title: 'Удалить?',
+        content: Text(
+          'Вы уверены, что хотите удалить файл/папку?',
+          style: AppTypography.bodyRegular,
+          textAlign: TextAlign.center,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Отмена'),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+              delete();
+            },
+            child: Text(
+              'Удалить',
+              style: AppTypography.bodyRegular.copyWith(color: AppColors.danger),
+            ),
+          ),
+        ],
       ),
     );
-  }
-
-  Widget playIcon() {
-    if (typeFile == TypeFile.audio || typeFile == TypeFile.video) {
-      return const Icon(Icons.play_arrow, color: Colors.green);
-    } else {
-      return SizedBox.shrink();
-    }
-  }
-
-  Widget iconItem() {
-    IconData icon = ChekTypeFilesService.getIconFileForType("", typeFile);
-    Color color = ChekTypeFilesService.getColorFileForType("", typeFile);
-    return Icon(icon, color: color);
   }
 }

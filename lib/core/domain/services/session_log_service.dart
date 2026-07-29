@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:developer' as developer;
 import 'dart:io';
 
@@ -120,6 +121,16 @@ class SessionLogService {
       return _file!.readAsString();
     }
     return _buffer.join('\n');
+  }
+
+  /// Снимок логов на момент вызова (байты UTF-8), без гонки с дозаписью.
+  Future<List<int>> snapshotUtf8Bytes() async {
+    if (!_initialized) await init();
+    await _sink?.flush();
+    if (_file != null && await _file!.exists()) {
+      return _file!.readAsBytes();
+    }
+    return utf8.encode('${_buffer.join('\n')}\n');
   }
 
   Future<File> ensureFile() async {

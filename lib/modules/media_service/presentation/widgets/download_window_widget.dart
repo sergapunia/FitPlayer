@@ -1,9 +1,11 @@
+import 'package:fitplayer_flutter/core/ui_kit/ui_kit.dart';
 import 'package:fitplayer_flutter/modules/media_service/riverpod/downloads_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class DownloadWindowWidget extends ConsumerStatefulWidget {
   const DownloadWindowWidget({super.key});
+
   @override
   ConsumerState<ConsumerStatefulWidget> createState() =>
       _DownloadWindowWidgetState();
@@ -17,16 +19,10 @@ class _DownloadWindowWidgetState extends ConsumerState<DownloadWindowWidget> {
     if (state.isEmpty) {
       return const SizedBox();
     }
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.grey.withAlpha(50),
-        borderRadius: BorderRadius.only(
-          bottomLeft: Radius.circular(24),
-          bottomRight: Radius.circular(24),
-          topLeft: Radius.circular(24),
-          topRight: Radius.circular(24),
-        ),
+    return AppCard(
+      margin: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.page,
+        vertical: AppSpacing.xs,
       ),
       child: Column(
         children: [
@@ -37,32 +33,50 @@ class _DownloadWindowWidgetState extends ConsumerState<DownloadWindowWidget> {
     );
   }
 
-  Widget itemProgress(String fileName, DownloadProgress progress) {
+  Widget itemProgress(String key, DownloadProgress progress) {
     final percent = (progress.progress * 100).toStringAsFixed(1);
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
       child: Row(
         children: [
-          Expanded(child: Text(fileName, overflow: TextOverflow.ellipsis)),
+          Expanded(
+            child: Text(
+              progress.displayName,
+              overflow: TextOverflow.ellipsis,
+              style: AppTypography.body,
+            ),
+          ),
           SizedBox(
-            width: 120,
+            width: 100,
             child: LinearProgressIndicator(
               minHeight: 8,
-              borderRadius: BorderRadius.circular(24),
+              borderRadius: AppRadii.pillRadius,
               value: progress.progress.clamp(0.0, 1.0),
-              backgroundColor: Colors.grey[300],
+              backgroundColor: AppColors.softFill,
               valueColor: AlwaysStoppedAnimation<Color>(
-                progress.done ? Colors.green : Colors.blue,
+                progress.done ? AppColors.ink : AppColors.secondaryText,
               ),
             ),
           ),
-          const SizedBox(width: 8),
-          // Проценты
+          const SizedBox(width: AppSpacing.xs),
           Text(
             progress.done ? '100%' : '$percent%',
-            style: TextStyle(
-              color: progress.done ? Colors.green : Colors.black,
-              fontWeight: FontWeight.bold,
+            style: AppTypography.caption.copyWith(
+              color: progress.done ? AppColors.ink : AppColors.secondaryText,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          IconButton(
+            tooltip: 'Отменить',
+            visualDensity: VisualDensity.compact,
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+            onPressed: () =>
+                ref.read(downloadProvider.notifier).cancelDownload(key),
+            icon: Icon(
+              Icons.close_rounded,
+              color: AppColors.danger,
+              size: 20,
             ),
           ),
         ],

@@ -1,8 +1,10 @@
 import 'package:fitplayer_flutter/core/presentation/widgets/custom_bottom_bar.dart';
-import 'package:fitplayer_flutter/core/presentation/widgets/top_bar_with_sign_out.dart';
 import 'package:fitplayer_flutter/core/riverpod/is_visible_premium_provider.dart';
+import 'package:fitplayer_flutter/core/ui_kit/ui_kit.dart';
 import 'package:fitplayer_flutter/main.dart';
 import 'package:fitplayer_flutter/modules/audio_player/presentation/pages/audio_player_window.dart';
+import 'package:fitplayer_flutter/modules/audio_player/presentation/pages/now_playing_overlay.dart';
+import 'package:fitplayer_flutter/modules/audio_player/riverpod/audio_player_service.dart';
 import 'package:fitplayer_flutter/modules/local_datasource/riverpod/local_data_state.dart';
 import 'package:fitplayer_flutter/modules/payment/presentation/pages/dont_active_subscription_body.dart';
 import 'package:fitplayer_flutter/modules/payment/riverpod/premium_state.dart';
@@ -30,30 +32,60 @@ class _MainTabScreenState extends ConsumerState<MainTabScreen> {
   @override
   Widget build(BuildContext context) {
     globalContext = context;
-    PremiumState state = ref.watch(premiumProvider);
-    bool isRu = ref.watch(isVisiblePremiumProvider);
+    final premium = ref.watch(premiumProvider);
+    final isRu = ref.watch(isVisiblePremiumProvider);
+    final player = ref.watch(audioPlayerProvider);
+    final isActive = premium.premiumDuration != null ||
+        premium.demoDuration != null ||
+        premium.isAdmin;
+    final playerVisible =
+        (player.isTrackView || player.isLoad) && !player.isExpanded;
+
     return Scaffold(
-      body: SafeArea(
-        child: Column(
-          children: [
-            TopBarWithSignOut(),
-            body(isRu),
-            AudioPlayerWindow(),
-            CustomBottomBar(shell: widget.shell),
-          ],
-        ),
+      backgroundColor: AppColors.background,
+      body: Stack(
+        children: [
+          SafeArea(
+            child: Column(
+              children: [
+                body(
+                  isRu: isRu,
+                  isActive: isActive,
+                  isLoading: premium.isLoading,
+                ),
+                const AudioPlayerWindow(),
+                CustomBottomBar(
+                  shell: widget.shell,
+                  flattenTop: playerVisible,
+                ),
+              ],
+            ),
+          ),
+          const Positioned.fill(child: NowPlayingOverlay()),
+        ],
       ),
     );
   }
 
-  Widget body(bool isRu) {
-    return ref.read(premiumProvider.notifier).isActive() || !isRu
+  Widget body({
+    required bool isRu,
+    required bool isActive,
+    required bool isLoading,
+  }) {
+    // Лоадер только при самом первом определении подписки,
+    // чтобы resume/синк не размонтировали уже открытый контент.
+    if (isRu && isLoading && !isActive) {
+      return const Expanded(
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+    return isActive || !isRu
         ? Expanded(
           child: Stack(
-            alignment: Alignment.bottomRight,
-            children: [widget.shell, WindowVideoPalyer()],
+            alignment: Alignment.bottomCenter,
+            children: [widget.shell, const WindowVideoPalyer()],
           ),
         )
-        : DontActiveSubscriptionBody();
+        : const DontActiveSubscriptionBody();
   }
 }

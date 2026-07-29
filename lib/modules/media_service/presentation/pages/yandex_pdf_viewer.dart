@@ -1,3 +1,5 @@
+import 'package:fitplayer_flutter/core/domain/services/dev_log.dart';
+import 'package:fitplayer_flutter/core/ui_kit/ui_kit.dart';
 import 'package:fitplayer_flutter/modules/yandex_disc/domain/repository/yandex_disk_api.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,32 +15,56 @@ class YandexPdfViewer extends ConsumerStatefulWidget {
 }
 
 class _YandexPdfViewerState extends ConsumerState<YandexPdfViewer> {
+  bool _loading = true;
+  String? _url;
+  String? _error;
+
   @override
   void initState() {
     super.initState();
-    init();
+    _load();
   }
 
-  bool isLoad = true;
-  String? url;
-  void init() async {
-    url =
-        (await YandexDiskAPI.shared.getDownloadUrl(
-          path: widget.path,
-        )).toString();
-    if (mounted) {
+  Future<void> _load() async {
+    try {
+      final uri = await YandexDiskAPI.shared.getDownloadUrl(path: widget.path);
+      if (!mounted) return;
       setState(() {
-        isLoad = false;
+        _url = uri.toString();
+        _loading = false;
+      });
+    } catch (e, st) {
+      log('PDF load failed: $e', name: 'pdf', error: e, stackTrace: st);
+      if (!mounted) return;
+      setState(() {
+        _error = 'Не удалось открыть PDF';
+        _loading = false;
       });
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return isLoad
-        ? Center(child: CircularProgressIndicator())
-        : url == null
-        ? Center(child: Text("Ошибка загрузки файла"))
-        : SfPdfViewer.network(url!);
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        title: const Text('PDF'),
+        backgroundColor: AppColors.background,
+        foregroundColor: AppColors.ink,
+        elevation: 0,
+      ),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : _error != null
+              ? Center(
+                  child: Text(_error!, style: AppTypography.bodyRegular),
+                )
+              : _url == null
+                  ? const Center(child: Text('Ошибка загрузки файла'))
+                  : SfPdfViewer.network(
+                      _url!,
+                      canShowPaginationDialog: false,
+                    ),
+    );
   }
 }

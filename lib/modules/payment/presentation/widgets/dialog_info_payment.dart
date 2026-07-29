@@ -1,5 +1,5 @@
 import 'package:fitplayer_flutter/core/domain/services/dev_log.dart';
-
+import 'package:fitplayer_flutter/core/ui_kit/ui_kit.dart';
 import 'package:fitplayer_flutter/modules/payment/riverpod/payment_tinkof_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -28,14 +28,13 @@ class _DialogInfoPaymentState extends ConsumerState<DialogInfoPayment> {
   @override
   Widget build(BuildContext context) {
     PaymentTinkofState state = ref.watch(paymentTinkofProvider);
-    log("State payment tinkof: $state");
-    return AlertDialog(
-      content:
-          state.isLoad || state.currentPayStatus?.status == "AUTHORIZED"
-              ? loadBody()
-              : state.currentPayStatus?.status == "CONFIRMED"
-              ? succesBody()
-              : errorBody(state.currentPayStatus?.status ?? ""),
+    log('State payment tinkof: $state');
+    return AppDialogShell(
+      content: state.isLoad || state.currentPayStatus?.status == 'AUTHORIZED'
+          ? loadBody()
+          : state.currentPayStatus?.status == 'CONFIRMED'
+          ? succesBody()
+          : errorBody(state.currentPayStatus?.status ?? ''),
     );
   }
 
@@ -44,13 +43,13 @@ class _DialogInfoPaymentState extends ConsumerState<DialogInfoPayment> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Icon(Icons.cancel_outlined, color: Colors.red, size: 40),
+        Icon(Icons.cancel_outlined, color: AppColors.danger, size: 40),
         Text(
-          status == "REJECTED"
-              ? "На карте недостаточно средств."
-              : "Произошла ошибка при оформлении подписки",
+          status == 'REJECTED'
+              ? 'На карте недостаточно средств.'
+              : 'Произошла ошибка при оформлении подписки',
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+          style: AppTypography.h2,
         ),
       ],
     );
@@ -61,11 +60,15 @@ class _DialogInfoPaymentState extends ConsumerState<DialogInfoPayment> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Icon(Icons.check_circle_outline_sharp, color: Colors.green, size: 40),
+        Icon(
+          Icons.check_circle_outline_sharp,
+          color: AppColors.success,
+          size: 40,
+        ),
         Text(
-          "Подписка успешно оформлена!",
+          'Подписка успешно оформлена!',
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+          style: AppTypography.h2,
         ),
       ],
     );
@@ -76,11 +79,12 @@ class _DialogInfoPaymentState extends ConsumerState<DialogInfoPayment> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        CircularProgressIndicator(color: Colors.amber),
+        const CircularProgressIndicator(),
+        const SizedBox(height: AppSpacing.sm),
         Text(
-          "Проверяем платёж...",
+          'Проверяем платёж...',
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+          style: AppTypography.h2,
         ),
       ],
     );

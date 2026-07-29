@@ -1,6 +1,6 @@
 import 'package:fitplayer_flutter/core/domain/services/dev_log.dart';
-
 import 'package:fitplayer_flutter/core/presentation/widgets/list_files_and_dir_widget.dart';
+import 'package:fitplayer_flutter/core/ui_kit/ui_kit.dart';
 import 'package:fitplayer_flutter/main.dart';
 import 'package:fitplayer_flutter/modules/media_service/presentation/widgets/download_window_widget.dart';
 import 'package:fitplayer_flutter/modules/yandex_disc/riverpod/yandex_disc_state.dart';
@@ -16,24 +16,17 @@ class HomeScreen extends ConsumerStatefulWidget {
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
-  void initState() {
-    super.initState();
-
-    // WidgetsBinding.instance.addPersistentFrameCallback((_) {
-    //   ref.read(yandexDiscState.notifier).init();
-    // });
-  }
-
-  @override
   Widget build(BuildContext context) {
     YandexDiscState state = ref.watch(yandexDiscState);
-    
+
     log("Is connect interner: $isConnectInterner");
     return Scaffold(
+      backgroundColor: AppColors.background,
       body: SafeArea(
         child:
             isConnectInterner
                 ? RefreshIndicator(
+                  color: AppColors.ink,
                   onRefresh: () async {
                     await ref.read(yandexDiscState.notifier).loadFiles();
                   },
@@ -42,33 +35,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        
-                        DownloadWindowWidget(),
+                        const DownloadWindowWidget(),
                         folderTitle(),
                         backBotton(state),
                         body(state),
-                        const SizedBox(height: 30),
+                        const SizedBox(height: AppSpacing.xxl),
                       ],
                     ),
                   ),
                 )
-                : Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons
-                            .signal_wifi_statusbar_connected_no_internet_4_sharp,
-                        color: Colors.grey.withAlpha(100),
-                        size: 30,
-                      ),
-                      Text(
-                        "Отсутствует подключение к интернету.\nВы можете пользоваться только скачанными файлами",
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: Colors.grey.withAlpha(100)),
-                      ),
-                    ],
-                  ),
+                : AppEmptyState(
+                  icon: Icons.wifi_off_rounded,
+                  message:
+                      'Отсутствует подключение к интернету.\nВы можете пользоваться только скачанными файлами',
                 ),
       ),
     );
@@ -77,55 +56,58 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Widget body(YandexDiscState state) {
     if (state.loading) {
       return const Padding(
-        padding: EdgeInsets.only(top: 20),
+        padding: EdgeInsets.only(top: AppSpacing.xl),
         child: Center(child: CircularProgressIndicator()),
       );
     } else if (state.errorMessage != null) {
       return Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpacing.md),
         child: Text(
           state.errorMessage!,
-          style: const TextStyle(color: Colors.red),
+          style: AppTypography.caption.copyWith(color: AppColors.danger),
         ),
       );
     } else if (state.files.isEmpty) {
-      return const Padding(
-        padding: EdgeInsets.all(16),
-        child: Center(
-          child: Text(
-            'Папка пуста',
-            style: TextStyle(fontSize: 16, color: Colors.grey),
-          ),
-        ),
-      );
+      return const AppEmptyState(message: 'Папка пуста');
     } else {
-      return ListFilesAndDirWidget();
+      return const ListFilesAndDirWidget();
     }
   }
 
   Widget backBotton(YandexDiscState state) {
-    if (state.pathStack.isNotEmpty || (state.currentPath != 'disk:/$baseFolderYandex/')) {
+    if (state.pathStack.isNotEmpty ||
+        (state.currentPath != 'disk:/$baseFolderYandex/')) {
       return Padding(
-        padding: const EdgeInsets.only(left: 20, top: 10),
+        padding: const EdgeInsets.only(
+          left: AppSpacing.page,
+          top: AppSpacing.xs,
+        ),
         child: TextButton.icon(
           onPressed: () {
             ref.read(yandexDiscState.notifier).goBack();
           },
-          icon: const Icon(Icons.chevron_left),
-          label: const Text('Назад'),
+          icon: const Icon(Icons.chevron_left_rounded),
+          label: Text('Назад', style: AppTypography.buttonSecondary),
         ),
       );
     }
-    return SizedBox.shrink();
+    return const SizedBox.shrink();
   }
 
   Widget folderTitle() {
+    final name = ref.read(yandexDiscState.notifier).getFolderName();
+    // В корне LM заголовок не показываем.
+    if (name == baseFolderYandex) {
+      return const SizedBox.shrink();
+    }
     return Padding(
-      padding: EdgeInsets.only(left: 20, right: 20, bottom: 8, top: 2),
-      child: Text(
-        ref.read(yandexDiscState.notifier).getFolderName(),
-        style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.page,
+        AppSpacing.xs,
+        AppSpacing.page,
+        AppSpacing.sm,
       ),
+      child: Text(name, style: AppTypography.h1),
     );
   }
 }

@@ -1,5 +1,3 @@
-import 'package:fitplayer_flutter/core/domain/services/dev_log.dart';
-
 import 'package:firebase_auth/firebase_auth.dart';
 
 class FirebaseAuthService {

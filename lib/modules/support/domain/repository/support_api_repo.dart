@@ -2,19 +2,8 @@ import 'dart:convert';
 
 import 'package:fitplayer_flutter/core/domain/services/api_config.dart';
 import 'package:fitplayer_flutter/core/domain/services/session_log_service.dart';
+import 'package:fitplayer_flutter/modules/support/domain/models/support_report_result.dart';
 import 'package:http/http.dart' as http;
-
-class SupportReportResult {
-  final bool success;
-  final String message;
-  final int sent;
-
-  const SupportReportResult({
-    required this.success,
-    required this.message,
-    this.sent = 0,
-  });
-}
 
 class SupportApiRepo {
   Future<SupportReportResult> sendReport({
@@ -29,6 +18,10 @@ class SupportApiRepo {
     required String logFilePath,
   }) async {
     try {
+      // Сначала снимок файла: иначе appLog во время send допишет байты
+      // и Content-Length multipart разъедется.
+      final logBytes = await SessionLogService.instance.snapshotUtf8Bytes();
+
       final uri = Uri.parse('${ApiConfig.baseUrl}/support/report');
       final request = http.MultipartRequest('POST', uri);
       request.fields.addAll({
@@ -42,14 +35,17 @@ class SupportApiRepo {
         'subscription_info': subscriptionInfo,
       });
       request.files.add(
-        await http.MultipartFile.fromPath(
+        http.MultipartFile.fromBytes(
           'log_file',
-          logFilePath,
+          logBytes,
           filename: 'session_logs.txt',
         ),
       );
 
-      appLog('Sending support report to $uri', name: 'support');
+      appLog(
+        'Sending support report to $uri (${logBytes.length} bytes log)',
+        name: 'support',
+      );
       final streamed = await request.send();
       final response = await http.Response.fromStream(streamed);
       appLog(

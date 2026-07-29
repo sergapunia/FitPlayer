@@ -1,16 +1,20 @@
-# fitplayer_flutter
+Проверка
 
-A new Flutter project.
+ssh root@83.222.26.36
+5QWxoc%L%Flz
 
-## Getting Started
+systemctl status fitplayer_back
+curl http://127.0.0.1:8000/health
 
-This project is a starting point for a Flutter application.
+Снаружи
 
-A few resources to get you started if this is your first Flutter project:
+curl http://83.222.26.36:8000/health
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+Перезапуск
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+cd /opt/fitplayer_backend
+systemctl daemon-reload
+systemctl enable fitplayer_back
+systemctl restart fitplayer_back
+systemctl status fitplayer_back
+journalctl -u fitplayer_back -n 80 --no-pager

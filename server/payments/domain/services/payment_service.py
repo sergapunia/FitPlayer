@@ -644,6 +644,41 @@ class PaymentService:
                         logs=trace.logs,
                         details=trace.details,
                     )
+
+                # Как в process_subscription_cycle: не чистим сразу,
+                # пока не исчерпан лимит попыток и есть rebillId.
+                latest = self._firebase.parse_subscription(
+                    self._firebase.get_user(user_id) or {},
+                    fallback_user_id=user_id,
+                )
+                if (
+                    latest is not None
+                    and latest.renew_attempts < MAX_RENEW_ATTEMPTS
+                    and (latest.rebill_id or latest.customer_key)
+                ):
+                    trace.warning(
+                        "renew_retry_pending",
+                        "Автопродление не удалось, подписка сохранена для повтора",
+                        renewAttempts=latest.renew_attempts,
+                        maxAttempts=MAX_RENEW_ATTEMPTS,
+                        lastChargeStatus=latest.last_charge_status,
+                    )
+                    trace.finish("Подписка истекла, ожидается повтор renew")
+                    return SubscriptionStatusResponse(
+                        active=False,
+                        expiredAndCleared=False,
+                        remainingMs=0,
+                        refundAmount=0,
+                        subscription=latest,
+                        autoRenew=latest.auto_renew,
+                        message=(
+                            "Подписка истекла, автопродление не удалось "
+                            f"(попытка {latest.renew_attempts}/{MAX_RENEW_ATTEMPTS})"
+                        ),
+                        logs=trace.logs,
+                        details=trace.details,
+                    )
+
             self._firebase.clear_user_subscription(user_id)
             trace.info("expired_cleared", "Подписка истекла и очищена")
             trace.finish("Подписка неактивна")

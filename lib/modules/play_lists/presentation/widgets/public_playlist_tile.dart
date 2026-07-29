@@ -1,3 +1,5 @@
+import 'package:fitplayer_flutter/core/ui_kit/ui_kit.dart';
+import 'package:fitplayer_flutter/modules/auth/riverpod/uid_state.dart';
 import 'package:fitplayer_flutter/modules/play_lists/domain/models/playlist_model.dart';
 import 'package:fitplayer_flutter/modules/play_lists/presentation/pages/public_playlist_detail_screen.dart';
 import 'package:fitplayer_flutter/modules/play_lists/riverpod/public_playlists_state.dart';
@@ -12,103 +14,106 @@ class PublicPlaylistTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(18),
-        onTap: () {
-          ref.read(currentPublicPlaylistProvider.notifier).state = play;
-          Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => const PublicPlaylistDetailScreen(),
-            ),
-          );
-        },
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            color: Colors.grey.withAlpha(50),
+    final uid = ref.watch(uidUserFirebase);
+    final isMine = uid != null && play.ownerId == uid;
+
+    return AppCard(
+      margin: const EdgeInsets.only(bottom: AppSpacing.sm),
+      onTap: () {
+        ref.read(currentPublicPlaylistProvider.notifier).state = play;
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => const PublicPlaylistDetailScreen(),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        );
+      },
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              Row(
-                children: [
-                  const Icon(Icons.public, size: 20, color: Colors.blueGrey),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      play.name,
-                      style: const TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ],
+              Icon(Icons.public, size: 20, color: AppColors.secondaryText),
+              const SizedBox(width: AppSpacing.xs),
+              Expanded(
+                child: Text(play.name, style: AppTypography.h2),
               ),
-              const SizedBox(height: 4),
-              Text(
-                play.ownerName ?? 'Пользователь',
-                style: TextStyle(color: Colors.grey.shade700, fontSize: 13),
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  const Icon(Icons.queue_music, size: 18),
-                  const SizedBox(width: 4),
-                  Text('${play.tracksCount}'),
-                  const SizedBox(width: 16),
-                  Icon(
-                    play.likedByMe ? Icons.favorite : Icons.favorite_border,
+              if (play.savedByMe && !isMine)
+                Padding(
+                  padding: const EdgeInsets.only(left: AppSpacing.xxs),
+                  child: Icon(
+                    Icons.bookmark,
                     size: 18,
-                    color: play.likedByMe ? Colors.red : null,
+                    color: AppColors.ink,
                   ),
-                  const SizedBox(width: 4),
-                  Text('${play.likesCount}'),
-                  const Spacer(),
-                  IconButton(
-                    tooltip: 'Лайк',
-                    onPressed: () => ref
-                        .read(publicPlaylistsProvider.notifier)
-                        .toggleLike(play.id),
-                    icon: Icon(
-                      play.likedByMe ? Icons.favorite : Icons.favorite_border,
-                      color: play.likedByMe ? Colors.red : null,
+                ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.xxs),
+          Text(
+            play.ownerName ?? 'Пользователь',
+            style: AppTypography.caption,
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Row(
+            children: [
+              Icon(Icons.queue_music, size: 18, color: AppColors.secondaryText),
+              const SizedBox(width: AppSpacing.xxs),
+              Text('${play.tracksCount}', style: AppTypography.caption),
+              const SizedBox(width: AppSpacing.md),
+              Icon(
+                play.likedByMe && !isMine
+                    ? Icons.favorite
+                    : Icons.favorite_border,
+                size: 18,
+                color: play.likedByMe && !isMine
+                    ? AppColors.danger
+                    : AppColors.secondaryText,
+              ),
+              const SizedBox(width: AppSpacing.xxs),
+              Text('${play.likesCount}', style: AppTypography.caption),
+              const Spacer(),
+              if (!isMine)
+                IconButton(
+                  tooltip: 'Лайк',
+                  onPressed: () => ref
+                      .read(publicPlaylistsProvider.notifier)
+                      .toggleLike(play.id),
+                  icon: Icon(
+                    play.likedByMe ? Icons.favorite : Icons.favorite_border,
+                    color: play.likedByMe
+                        ? AppColors.danger
+                        : AppColors.secondaryText,
+                  ),
+                ),
+              if (!isMine)
+                IconButton(
+                  tooltip: play.savedByMe ? 'Убрать закладку' : 'В закладки',
+                  onPressed: () => ref
+                      .read(publicPlaylistsProvider.notifier)
+                      .toggleSave(play.id),
+                  icon: Icon(
+                    play.savedByMe ? Icons.bookmark : Icons.bookmark_border,
+                    color:
+                        play.savedByMe ? AppColors.ink : AppColors.secondaryText,
+                  ),
+                ),
+              IconButton(
+                tooltip: 'Поделиться',
+                onPressed: () {
+                  SharePlus.instance.share(
+                    ShareParams(
+                      text:
+                          'Плейлист «${play.name}» в FitPlayer'
+                          '${play.ownerName != null ? ' от ${play.ownerName}' : ''}'
+                          ' (${play.tracksCount} треков, ❤ ${play.likesCount})',
                     ),
-                  ),
-                  IconButton(
-                    tooltip: play.savedByMe ? 'Убрать закладку' : 'В закладки',
-                    onPressed: () => ref
-                        .read(publicPlaylistsProvider.notifier)
-                        .toggleSave(play.id),
-                    icon: Icon(
-                      play.savedByMe
-                          ? Icons.bookmark
-                          : Icons.bookmark_border,
-                      color: play.savedByMe ? Colors.orange : null,
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'Поделиться',
-                    onPressed: () {
-                      SharePlus.instance.share(
-                        ShareParams(
-                          text:
-                              'Плейлист «${play.name}» в FitPlayer'
-                              '${play.ownerName != null ? ' от ${play.ownerName}' : ''}'
-                              ' (${play.tracksCount} треков, ❤ ${play.likesCount})',
-                        ),
-                      );
-                    },
-                    icon: const Icon(Icons.share),
-                  ),
-                ],
+                  );
+                },
+                icon: Icon(Icons.share, color: AppColors.secondaryText),
               ),
             ],
           ),
-        ),
+        ],
       ),
     );
   }

@@ -6,10 +6,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 class WebViewUseCase {
   static Future<void> toWebViewPage(
     BuildContext context,
-    Ref ref,
+    WidgetRef ref,
     String url,
   ) async {
     await ref.read(webViewProvider.notifier).initWithUrl(url, context);
+    if (!context.mounted) return;
     toWebView(context);
   }
 }

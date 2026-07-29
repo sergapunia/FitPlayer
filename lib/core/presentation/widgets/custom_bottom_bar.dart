@@ -1,11 +1,18 @@
 import 'package:fitplayer_flutter/core/riverpod/is_active_downloading.dart';
+import 'package:fitplayer_flutter/core/ui_kit/ui_kit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 class CustomBottomBar extends ConsumerStatefulWidget {
-  const CustomBottomBar({super.key, required this.shell});
+  const CustomBottomBar({
+    super.key,
+    required this.shell,
+    this.flattenTop = false,
+  });
   final StatefulNavigationShell shell;
+  /// Когда поверх виден mini-player — без верхних скруглений.
+  final bool flattenTop;
   @override
   ConsumerState<ConsumerStatefulWidget> createState() =>
       _CustomBottomBarState();
@@ -25,49 +32,80 @@ class _CustomBottomBarState extends ConsumerState<CustomBottomBar> {
   Widget build(BuildContext context) {
     bool isDownloading = ref.watch(isDownloadingProvider);
     List<Map<String, dynamic>> itemsList = [
-      {"name": "Дом", "icon": Icons.home},
-      if (isDownloading) {"name": "Загрузки", "icon": Icons.download},
-      {"name": "Плейлист", "icon": Icons.music_note},
-      {"name": "Профиль", "icon": Icons.person},
+      {"name": "Дом", "icon": Icons.home_outlined, "active": Icons.home_rounded},
+      if (isDownloading)
+        {
+          "name": "Загрузки",
+          "icon": Icons.download_outlined,
+          "active": Icons.download_rounded,
+        },
+      {
+        "name": "Плейлист",
+        "icon": Icons.library_music_outlined,
+        "active": Icons.library_music_rounded,
+      },
+      {
+        "name": "Профиль",
+        "icon": Icons.person_outline_rounded,
+        "active": Icons.person_rounded,
+      },
     ];
-    return Container(
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOutCubic,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(24),
-          topRight: Radius.circular(24),
-        ),
-        color: Colors.grey.withAlpha(50),
+        color: AppColors.surface,
+        borderRadius: widget.flattenTop
+            ? BorderRadius.zero
+            : const BorderRadius.vertical(top: Radius.circular(20)),
+        border: widget.flattenTop
+            ? null
+            : Border(top: BorderSide(color: AppColors.border)),
+        boxShadow: widget.flattenTop
+            ? null
+            : [
+                BoxShadow(
+                  color: AppColors.shadow,
+                  blurRadius: 16,
+                  offset: const Offset(0, -4),
+                ),
+              ],
       ),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children:
             itemsList
-                .map((e) => item(itemsList.indexOf(e), e["name"], e["icon"]))
+                .map(
+                  (e) => item(
+                    itemsList.indexOf(e),
+                    e["name"] as String,
+                    e["icon"] as IconData,
+                    e["active"] as IconData,
+                  ),
+                )
                 .toList(),
       ),
     );
   }
 
-  Widget item(int index, String name, IconData icon) {
+  Widget item(int index, String name, IconData icon, IconData activeIcon) {
     bool isSelected = index == currentIndex;
+    final color = isSelected ? AppColors.ink : AppColors.secondaryText;
     return GestureDetector(
-      onTap: () {
-        onTap(index);
-      },
+      behavior: HitTestBehavior.opaque,
+      onTap: () => onTap(index),
       child: Padding(
-        padding: EdgeInsetsGeometry.symmetric(vertical: 8),
+        padding: const EdgeInsets.symmetric(
+          vertical: AppSpacing.xs,
+          horizontal: AppSpacing.sm,
+        ),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              icon,
-              color: isSelected ? Colors.orange : Colors.grey.withAlpha(200),
-            ),
-            Text(
-              name,
-              style: TextStyle(
-                color: isSelected ? Colors.orange : Colors.grey.withAlpha(200),
-              ),
-            ),
+            Icon(isSelected ? activeIcon : icon, color: color, size: 24),
+            const SizedBox(height: 2),
+            Text(name, style: AppTypography.label.copyWith(color: color)),
           ],
         ),
       ),

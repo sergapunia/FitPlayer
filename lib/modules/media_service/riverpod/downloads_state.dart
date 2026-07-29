@@ -1,37 +1,58 @@
-import 'package:fitplayer_flutter/core/domain/services/dev_log.dart';
 import 'dart:io';
 
+import 'package:fitplayer_flutter/core/domain/services/dev_log.dart';
 import 'package:fitplayer_flutter/core/domain/models/disk_resource.dart';
-import 'package:fitplayer_flutter/main.dart';
+import 'package:fitplayer_flutter/modules/media_service/domain/models/download_yandex_result.dart';
 import 'package:fitplayer_flutter/modules/media_service/domain/repository/downloader_repository.dart';
-import 'package:fitplayer_flutter/modules/media_service/domain/use_case/downloader_use_case.dart.dart';
+import 'package:fitplayer_flutter/modules/media_service/domain/services/yandex_path_mapper.dart';
+import 'package:fitplayer_flutter/modules/media_service/domain/use_case/downloader_use_case.dart';
 import 'package:fitplayer_flutter/modules/media_service/riverpod/local_files_stat.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
+import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 
 class DownloadProgress {
   final double progress;
   final bool done;
-  DownloadProgress({required this.progress, this.done = false});
+  final String displayName;
+  final String yandexPath;
+
+  DownloadProgress({
+    required this.progress,
+    required this.displayName,
+    required this.yandexPath,
+    this.done = false,
+  });
+
+  DownloadProgress copyWith({double? progress, bool? done}) {
+    return DownloadProgress(
+      progress: progress ?? this.progress,
+      displayName: displayName,
+      yandexPath: yandexPath,
+      done: done ?? this.done,
+    );
+  }
 }
 
 class MultiDownloadNotifier
     extends StateNotifier<Map<String, DownloadProgress>> {
   Ref ref;
   MultiDownloadNotifier({required this.ref}) : super({});
-  DownloaderRepository _repo = DownloaderRepository();
-  Future<void> startDownloadYandex(BuildContext ctx, DiskResource file) async {
-    String prefix = 'disk:/$baseFolderYandex/';
-    String relativePath =
-        file.path.startsWith(prefix)
-            ? file.path.substring(prefix.length)
-            : file.path;
-    List<String> parts = p.split(relativePath);
-    String fileName = parts.removeLast();
-    String folderPath = p.joinAll(parts);
-    final localFolderRelativePath = folderPath;
+  final DownloaderRepository _repo = DownloaderRepository();
+  final YandexPathMapper _pathMapper = const YandexPathMapper();
+  final Map<String, http.Client> _clients = {};
+  final Set<String> _cancelled = {};
+
+  /// Ключ — путь на Я.Диске.
+  Future<DownloadYandexResult> startDownloadYandex(DiskResource file) async {
+    final key = file.path;
+    if (state.containsKey(key)) {
+      return const DownloadYandexResult.error('Уже скачивается');
+    }
+
+    final split = _pathMapper.splitFilePath(file.path);
+    final localFolderRelativePath = split.folderRelative;
     final dir = Directory(
       await DownloaderUseCase.getDownloadsDir().then(
         (dir) => p.join(dir.path, localFolderRelativePath),
@@ -41,23 +62,43 @@ class MultiDownloadNotifier
       await dir.create(recursive: true);
     }
     log('Saving file to folder: ${dir.path}');
-    log('File name: $fileName');
+    log('File name: ${split.fileName}');
 
+    final client = http.Client();
+    _clients[key] = client;
+    _cancelled.remove(key);
+
+    DownloadYandexResult result = const DownloadYandexResult.noPermission();
     try {
-      state = {...state, file.name: DownloadProgress(progress: 0)};
-      await DownloaderUseCase.downloadFileYandexWithProgress(
-        ctx,
+      state = {
+        ...state,
+        key: DownloadProgress(
+          progress: 0,
+          displayName: file.name,
+          yandexPath: file.path,
+        ),
+      };
+      result = await DownloaderUseCase.downloadFileYandexWithProgress(
         file,
-        localFolderRelativePath, 
+        localFolderRelativePath,
+        client: client,
+        isCancelled: () => _cancelled.contains(key),
         onProgress: (progress) {
-          state = {...state, file.name: DownloadProgress(progress: progress)};
+          if (!state.containsKey(key)) return;
+          state = {
+            ...state,
+            key: state[key]!.copyWith(progress: progress),
+          };
         },
       );
     } catch (e, st) {
       log('Download failed: $e\n$st');
+      result = DownloadYandexResult.error('$e');
     } finally {
+      _clients.remove(key)?.close();
+      _cancelled.remove(key);
       final newState = Map<String, DownloadProgress>.from(state);
-      newState.remove(file.name);
+      newState.remove(key);
       state = newState;
     }
 
@@ -65,6 +106,28 @@ class MultiDownloadNotifier
 
     final files = ref.read(localFilesProvider).files;
     log('Local files after download: ${files.map((f) => f.path).join(', ')}');
+    return result;
+  }
+
+  /// Отмена активной загрузки по пути Я.Диска или имени файла.
+  void cancelDownload(String keyOrName) {
+    String? key;
+    if (state.containsKey(keyOrName)) {
+      key = keyOrName;
+    } else {
+      for (final e in state.entries) {
+        if (e.value.displayName == keyOrName) {
+          key = e.key;
+          break;
+        }
+      }
+    }
+    if (key == null) return;
+    log('Cancel download: $key');
+    _cancelled.add(key);
+    try {
+      _clients[key]?.close();
+    } catch (_) {}
   }
 
   Future<void> startDownload(
@@ -73,7 +136,15 @@ class MultiDownloadNotifier
     String? programTitle,
     String? episodeNumber,
   }) async {
-    state = {...state, fileName: DownloadProgress(progress: 0)};
+    final key = fileName;
+    state = {
+      ...state,
+      key: DownloadProgress(
+        progress: 0,
+        displayName: fileName,
+        yandexPath: fileName,
+      ),
+    };
     final path = await _repo.pathForFile(fileName);
 
     await _repo.saveBytesWithProgress(
@@ -82,11 +153,15 @@ class MultiDownloadNotifier
       programTitle: programTitle,
       episodeNumber: episodeNumber,
       onProgress: (progress) {
-        state = {...state, fileName: DownloadProgress(progress: progress)};
+        if (!state.containsKey(key)) return;
+        state = {
+          ...state,
+          key: state[key]!.copyWith(progress: progress),
+        };
       },
     );
     final newState = Map<String, DownloadProgress>.from(state);
-    newState.remove(fileName);
+    newState.remove(key);
     state = newState;
     ref.read(localFilesProvider.notifier).init();
   }

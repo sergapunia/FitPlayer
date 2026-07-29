@@ -2,7 +2,8 @@
 import 'package:fitplayer_flutter/core/domain/services/dev_log.dart';
 
 import 'package:fitplayer_flutter/main.dart';
-import 'package:fitplayer_flutter/modules/yandex_disc/domain/repository/yandex_disk_api.dart';
+import 'package:fitplayer_flutter/modules/yandex_disc/domain/repository/yandex_disc_repo.dart';
+import 'package:fitplayer_flutter/modules/yandex_disc/domain/services/yandex_disc_browse_service.dart';
 import 'package:fitplayer_flutter/modules/yandex_disc/riverpod/programms_name_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
@@ -13,13 +14,15 @@ final yandexDiscState = StateNotifierProvider<YandexNotifier, YandexDiscState>(
   (ref) => YandexNotifier(ref: ref),
 );
 
-String _baseFolder = "$baseFolderYandex";
+String _baseFolder = baseFolderYandex;
 String _defaultPat = "disk:/$_baseFolder/";
 
 class YandexNotifier extends StateNotifier<YandexDiscState> {
   Ref ref;
   final String _debugToken =
       'y0__xD38uWWARienjgg3unRuRN1P24dtXS1yJ-GXDCTtx97tGBCaQ';
+  final YandexDiscRepository _repo = YandexDiscRepository();
+  final YandexDiscBrowseService _browse = const YandexDiscBrowseService();
 
   YandexNotifier({required this.ref})
     : super(
@@ -35,7 +38,7 @@ class YandexNotifier extends StateNotifier<YandexDiscState> {
   Future<void> init() async {
     state = state.copyWith(pathStack: [], currentPath: _defaultPat);
     if (_debugToken.isNotEmpty) {
-      YandexDiskAPI.shared.configure(_debugToken);
+      _repo.configure(_debugToken);
       await loadFiles();
       ref
           .read(programmsNameProvider.notifier)
@@ -49,17 +52,24 @@ class YandexNotifier extends StateNotifier<YandexDiscState> {
   Future<void> loadFiles() async {
     state = state.copyWith(loading: true, files: [], errorMessage: null);
     try {
-      final list = await YandexDiskAPI.shared.fetchFiles(
-        path: state.currentPath,
+      final list = await _repo.fetchFiles(path: state.currentPath);
+      final filteredList = _browse.filterFiles(
+        list: list,
+        currentPath: state.currentPath,
+        defaultPath: _defaultPat,
+        baseFolder: _baseFolder,
       );
-      final filteredList =
-          list.where((file) {
-            if (state.currentPath.startsWith(_defaultPat)) {
-              return true;
-            }
-            return file.name == _baseFolder && file.type == 'dir';
-          }).toList();
-      state = state.copyWith(files: filteredList, loading: false);
+      final withCovers = await _repo.enrichWithFolderCovers(
+        files: filteredList,
+        currentPath: state.currentPath,
+      );
+      final withPreview = withCovers.where((f) => f.preview != null).length;
+      log(
+        'Loaded ${withCovers.length} items, $withPreview with preview '
+        'at ${state.currentPath}',
+        name: 'cover',
+      );
+      state = state.copyWith(files: withCovers, loading: false);
     } catch (e) {
       state = state.copyWith(
         errorMessage: "Error load files yandex: $e",
@@ -69,7 +79,11 @@ class YandexNotifier extends StateNotifier<YandexDiscState> {
   }
 
   void openFolder(DiskResource folder) {
-    if (folder.path.startsWith(_defaultPat) || folder.name == _baseFolder) {
+    if (_browse.canOpenFolder(
+      folder: folder,
+      defaultPath: _defaultPat,
+      baseFolder: _baseFolder,
+    )) {
       log("Open Folder: from ${state.currentPath} to ${folder.path}");
       List<String> oldStack = [...state.pathStack];
       oldStack.add(state.currentPath);
@@ -91,21 +105,11 @@ class YandexNotifier extends StateNotifier<YandexDiscState> {
   }
 
   String getFolderName() {
-    if (state.currentPath == _defaultPat) {
-      return _baseFolder;
-    }
-    final pathParts = state.currentPath.split('/');
-    final cleanParts =
-        pathParts
-            .where(
-              (part) =>
-                  part.isNotEmpty && part != 'disk:' && part != _baseFolder,
-            )
-            .toList();
-    if (cleanParts.isEmpty) {
-      return _baseFolder;
-    }
-    return cleanParts.last;
+    return _browse.folderName(
+      currentPath: state.currentPath,
+      defaultPath: _defaultPat,
+      baseFolder: _baseFolder,
+    );
   }
 }
 

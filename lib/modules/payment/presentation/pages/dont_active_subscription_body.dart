@@ -1,7 +1,7 @@
 import 'package:fitplayer_flutter/core/domain/services/dialog_service.dart';
 import 'package:fitplayer_flutter/core/routes/go_router_service.dart';
+import 'package:fitplayer_flutter/core/ui_kit/ui_kit.dart';
 import 'package:fitplayer_flutter/modules/auth/presentation/widgets/sing_out_dialog.dart';
-import 'package:fitplayer_flutter/modules/auth/riverpod/user_info_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -19,39 +19,45 @@ class _DontActiveSubscriptionBodyState
   Widget build(BuildContext context) {
     return Expanded(
       child: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              "Чтобы пользоваться приложением - оплатите подписку.",
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
-            ),
-            payButton(),
-            signOutButton(),
-          ],
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                'Чтобы пользоваться приложением — оплатите подписку.',
+                textAlign: TextAlign.center,
+                style: AppTypography.h2,
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              payButton(),
+              const SizedBox(height: AppSpacing.sm),
+              signOutButton(),
+            ],
+          ),
         ),
       ),
     );
   }
 
   Widget signOutButton() {
-    return ElevatedButton(
-      style: ElevatedButton.styleFrom(backgroundColor: Colors.grey.shade300),
+    return AppSecondaryButton(
+      label: 'Выйти из аккаунта',
       onPressed: () {
-        DialogService.showMyDialog(context, (dContext)=>SignOutDialog(dialogContext: dContext,));
+        DialogService.showMyDialog(
+          context,
+          (dContext) => SignOutDialog(dialogContext: dContext),
+        );
       },
-      child: Text("Выйти из аккаунта", style: TextStyle(color: Colors.black)),
     );
   }
 
   Widget payButton() {
-    return ElevatedButton(
-      style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
+    return AppPrimaryButton(
+      label: 'Купить подписку',
       onPressed: () {
         toPremiumPay(context);
       },
-      child: Text("Купить подписку", style: TextStyle(color: Colors.white)),
     );
   }
 }

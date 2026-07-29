@@ -1,7 +1,6 @@
 // ignore_for_file: public_member_api_docs, sort_constructors_first
 import 'package:fitplayer_flutter/core/domain/services/dev_log.dart';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 
@@ -11,6 +10,9 @@ import 'package:fitplayer_flutter/modules/auth/riverpod/uid_state.dart';
 import 'package:fitplayer_flutter/modules/auth/riverpod/user_info_provider.dart';
 import 'package:fitplayer_flutter/modules/payment/domain/models/premium_item.dart';
 import 'package:fitplayer_flutter/modules/payment/domain/repository/payment_api_repo.dart';
+import 'package:fitplayer_flutter/modules/payment/domain/repository/subscription_catalog_repo.dart';
+import 'package:fitplayer_flutter/modules/payment/domain/services/premium_plan_pricing.dart';
+import 'package:fitplayer_flutter/modules/payment/domain/services/subscription_status_service.dart';
 
 final premiumProvider = StateNotifierProvider<PremiumNotifier, PremiumState>(
   (ref) => PremiumNotifier(ref: ref),
@@ -19,7 +21,11 @@ final premiumProvider = StateNotifierProvider<PremiumNotifier, PremiumState>(
 class PremiumNotifier extends StateNotifier<PremiumState> {
   Ref ref;
   final PaymentApiRepo _api = PaymentApiRepo();
+  final SubscriptionCatalogRepo _catalog = SubscriptionCatalogRepo();
+  final SubscriptionStatusService _status = const SubscriptionStatusService();
   int _serverRefundAmount = 0;
+  bool _didInitOnce = false;
+  Future<void>? _inFlight;
 
   PremiumNotifier({required this.ref})
     : super(
@@ -30,14 +36,30 @@ class PremiumNotifier extends StateNotifier<PremiumState> {
           premiumDuration: null,
           complitedPremiumDays: null,
           isPremium: false,
+          isLoading: true,
         ),
       );
-  Future<void> init() async {
-    await _syncSubscriptionWithServer();
-    await _chekIsAdmin();
-    chekIsPremium();
-    await initItems();
-    log("Status premium:\n$state");
+
+  /// Повторные вызовы (resume и т.п.) не гасят UI лоадером.
+  Future<void> init() {
+    return _inFlight ??= _initBody().whenComplete(() => _inFlight = null);
+  }
+
+  Future<void> _initBody() async {
+    final showLoader = !_didInitOnce;
+    if (showLoader) {
+      state = state.copyWith(isLoading: true);
+    }
+    try {
+      await _syncSubscriptionWithServer();
+      await _chekIsAdmin();
+      chekIsPremium();
+      await initItems();
+      log("Status premium:\n$state");
+    } finally {
+      _didInitOnce = true;
+      state = state.copyWith(isLoading: false);
+    }
   }
 
   /// Сервер проверяет срок и при необходимости очищает подписку в Firebase.
@@ -51,6 +73,10 @@ class PremiumNotifier extends StateNotifier<PremiumState> {
       if (sync.expiredAndCleared || (sync.subscription == null && !sync.active)) {
         final user = await AuthRepo.userExist('Users', userId);
         ref.read(userDataProvider.notifier).update((_) => user);
+        state = state.copyWith(
+          premiumDuration: null,
+          isPremium: false,
+        );
       } else if (sync.active) {
         final user = await AuthRepo.userExist('Users', userId);
         if (user != null) {
@@ -62,26 +88,33 @@ class PremiumNotifier extends StateNotifier<PremiumState> {
             isPremium: true,
           );
         }
+      } else {
+        // Истекла, но сервер оставил запись для повтора auto-renew.
+        final user = await AuthRepo.userExist('Users', userId);
+        if (user != null) {
+          ref.read(userDataProvider.notifier).update((_) => user);
+        }
+        state = state.copyWith(
+          premiumDuration: null,
+          isPremium: false,
+        );
       }
     } catch (e) {
       log('syncSubscription skipped: $e');
     }
   }
 
-  Future<void> _chekIsAdmin()async{
-   await FirebaseFirestore.instance.collection('Admins').doc("list_admins").get().then((value){
-     List<String> data= List<String>.from((value.data() as Map<String,dynamic>)["admins"]??[]);
-     state = state.copyWith(isAdmin: data.contains(ref.read(userDataProvider)?.email));
-    });
+  Future<void> _chekIsAdmin() async {
+    final admins = await _catalog.fetchAdminEmails();
+    state = state.copyWith(
+      isAdmin: admins.contains(ref.read(userDataProvider)?.email),
+    );
   }
 
   Future<void> initItems() async {
+    final raw = await _catalog.fetchPremiumItems();
     state = state.copyWith(
-      premiumItems:
-          (await FirebaseFirestore.instance.collection("Subscriptions").get())
-              .docs
-              .map((e) => PremiumItem.fromMap(e.data()))
-              .toList(),
+      premiumItems: PremiumPlanPricing.sortedByDuration(raw),
     );
   }
 
@@ -109,43 +142,35 @@ class PremiumNotifier extends StateNotifier<PremiumState> {
 
   void chekPremiumComplitedDays() {
     UserModel? user = ref.read(userDataProvider);
+    final days = _status.completedPremiumDays(user?.subscription);
+    if (days != null) {
+      state = state.copyWith(complitedPremiumDays: days);
+    }
     if (user?.subscription != null) {
-      DateTime? timeStartSubscription =
-          user?.subscription?.dateStart == null
-              ? null
-              : DateTime.fromMillisecondsSinceEpoch(
-                user!.subscription!.dateStart,
-              );
-
-      if (timeStartSubscription != null) {
-        DateTime currentDate = DateTime.now();
-        int daysPassed = currentDate.difference(timeStartSubscription).inDays;
-        if (daysPassed > 0) {
-          state = state.copyWith(complitedPremiumDays: daysPassed);
-        }
-        log('С момента покупки подписки прошло: $daysPassed дней');
-      }
+      log('С момента покупки подписки прошло: ${days ?? 0} дней');
     }
   }
 
   void chekTimeForSubscription() {
     UserModel? user = ref.read(userDataProvider);
-    if (user?.subscription != null) {
-      DateTime? timeEndSubscription =
-          user?.subscription?.dateEnd == null
-              ? null
-              : DateTime.fromMillisecondsSinceEpoch(
-                user!.subscription!.dateEnd,
-              );
-
-      DateTime currentDate = DateTime.now();
-      if (timeEndSubscription != null) {
-        Duration remaining = timeEndSubscription.difference(currentDate);
-        if (remaining.inMinutes > 0) {
-          state = state.copyWith(premiumDuration: remaining, isPremium: true);
-        }
+    final remaining = _status.premiumRemaining(user?.subscription);
+    if (remaining != null) {
+      state = state.copyWith(premiumDuration: remaining, isPremium: true);
+      log(
+        'Осталось времени до конца подписки: '
+        '${remaining.inDays}д ${remaining.inHours % 24}ч '
+        '${remaining.inMinutes % 60}м ${remaining.inSeconds % 60}с',
+      );
+    } else {
+      state = state.copyWith(premiumDuration: null, isPremium: false);
+      if (user?.subscription?.dateEnd != null) {
+        final end =
+            DateTime.fromMillisecondsSinceEpoch(user!.subscription!.dateEnd);
+        final rem = end.difference(DateTime.now());
         log(
-          'Осталось времени до конца подписки: ${remaining.inDays} дней, ${remaining.inHours % 24} часов',
+          'Осталось времени до конца подписки: '
+          '${rem.inDays}д ${rem.inHours % 24}ч '
+          '${rem.inMinutes % 60}м ${rem.inSeconds % 60}с',
         );
       }
     }
@@ -153,54 +178,36 @@ class PremiumNotifier extends StateNotifier<PremiumState> {
 
   void chekTimeForDemo() {
     UserModel? user = ref.read(userDataProvider);
-    if (user != null) {
-      DateTime currentDate = DateTime.now();
-      DateTime timeCreated = DateTime.fromMillisecondsSinceEpoch(
-        user.createDate?.millisecondsSinceEpoch??DateTime.now().millisecondsSinceEpoch,
-      );
-      DateTime finishDemoDate = timeCreated.add(Duration(days: 3));
-      Duration remaining = finishDemoDate.difference(currentDate);
-      if (remaining.inMinutes > 0) {
-        state = state.copyWith(demoDuration: remaining);
-      }
-      log('Осталось времени Demo: ${remaining.inHours} часов');
+    if (user == null) return;
+    final remaining = _status.demoRemaining(user);
+    if (remaining != null) {
+      state = state.copyWith(demoDuration: remaining);
+    } else {
+      state = state.copyWith(demoDuration: null);
     }
+    final timeCreated = DateTime.fromMillisecondsSinceEpoch(
+      user.createDate?.millisecondsSinceEpoch ??
+          DateTime.now().millisecondsSinceEpoch,
+    );
+    final rem =
+        timeCreated.add(const Duration(days: 3)).difference(DateTime.now());
+    log('Осталось времени Demo: ${rem.inHours} часов');
   }
 
   int chekDurationSubscription() {
-    UserModel? user = ref.read(userDataProvider);
-    if (user?.subscription != null) {
-      int? startMillis = user!.subscription!.dateStart;
-      int? endMillis = user.subscription!.dateEnd;
-      if (startMillis != null && endMillis != null) {
-        DateTime start = DateTime.fromMillisecondsSinceEpoch(startMillis);
-        DateTime end = DateTime.fromMillisecondsSinceEpoch(endMillis);
-        DateTime startDate = DateTime(start.year, start.month, start.day);
-        DateTime endDate = DateTime(end.year, end.month, end.day);
-        int days = endDate.difference(startDate).inDays;
-        return days > 0 ? days : 0;
-      }
-    }
-    return 0;
+    return _status.subscriptionDurationDays(
+      ref.read(userDataProvider)?.subscription,
+    );
   }
 
   int calculateRemainingAmountForCancel() {
-    if (_serverRefundAmount > 0) return _serverRefundAmount;
-    if (state.premiumDuration != null) {
-      int remainDays = state.premiumDuration!.inDays;
-      int totalDurationDays = chekDurationSubscription();
-      int totalAmount = ref.read(userDataProvider)!.subscription!.amount;
-      if (remainDays <= 0 || totalDurationDays <= 0) {
-        return 0;
-      }
-      if (remainDays >= totalDurationDays) {
-        return totalAmount;
-      }
-      double amountPerDay = totalAmount / totalDurationDays;
-      int remainingAmount = (amountPerDay * remainDays).round();
-      return remainingAmount;
-    }
-    return 0;
+    final user = ref.read(userDataProvider);
+    return _status.refundAmount(
+      serverRefundAmount: _serverRefundAmount,
+      premiumDuration: state.premiumDuration,
+      totalDurationDays: chekDurationSubscription(),
+      totalAmount: user?.subscription?.amount ?? 0,
+    );
   }
 }
 
@@ -211,6 +218,7 @@ class PremiumState {
   final int? complitedPremiumDays;
   final bool isPremium;
   final bool isAdmin;
+  final bool isLoading;
   PremiumState({
     required this.isAdmin,
     required this.complitedPremiumDays,
@@ -218,27 +226,40 @@ class PremiumState {
     required this.demoDuration,
     required this.premiumDuration,
     required this.isPremium,
+    this.isLoading = false,
   });
+
+  /// Sentinel: отличить «не передали» от явного `null` (сброс поля).
+  static const Object _unset = Object();
+
   PremiumState copyWith({
     bool? isAdmin,
-    int? complitedPremiumDays,
+    Object? complitedPremiumDays = _unset,
     List<PremiumItem>? premiumItems,
-    Duration? demoDuration,
-    Duration? premiumDuration,
+    Object? demoDuration = _unset,
+    Object? premiumDuration = _unset,
     bool? isPremium,
+    bool? isLoading,
   }) {
     return PremiumState(
-      isAdmin: isAdmin??this.isAdmin,
-      complitedPremiumDays: complitedPremiumDays ?? this.complitedPremiumDays,
+      isAdmin: isAdmin ?? this.isAdmin,
+      complitedPremiumDays: identical(complitedPremiumDays, _unset)
+          ? this.complitedPremiumDays
+          : complitedPremiumDays as int?,
       premiumItems: premiumItems ?? this.premiumItems,
-      demoDuration: demoDuration ?? this.demoDuration,
-      premiumDuration: premiumDuration ?? this.premiumDuration,
+      demoDuration: identical(demoDuration, _unset)
+          ? this.demoDuration
+          : demoDuration as Duration?,
+      premiumDuration: identical(premiumDuration, _unset)
+          ? this.premiumDuration
+          : premiumDuration as Duration?,
       isPremium: isPremium ?? this.isPremium,
+      isLoading: isLoading ?? this.isLoading,
     );
   }
 
   @override
   String toString(){
-    return "isAdmin: $isAdmin\ncomplitedPremiumDays:$complitedPremiumDays\npremiumItems:$premiumItems\ndemoDuration:$demoDuration\npremiumDuration:$premiumDuration\nisPremium:$isPremium";
+    return "isAdmin: $isAdmin\nisLoading: $isLoading\ncomplitedPremiumDays:$complitedPremiumDays\npremiumItems:$premiumItems\ndemoDuration:$demoDuration\npremiumDuration:$premiumDuration\nisPremium:$isPremium";
   }
 }

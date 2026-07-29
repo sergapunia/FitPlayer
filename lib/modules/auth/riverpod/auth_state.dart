@@ -2,6 +2,7 @@ import 'package:fitplayer_flutter/core/domain/services/dev_log.dart';
 import 'package:fitplayer_flutter/core/routes/go_router_service.dart';
 import 'package:fitplayer_flutter/modules/auth/domain/models/user_model.dart';
 import 'package:fitplayer_flutter/modules/auth/domain/repository/auth_repo.dart';
+import 'package:fitplayer_flutter/modules/auth/domain/services/auth_error_mapper.dart';
 import 'package:fitplayer_flutter/modules/auth/riverpod/uid_state.dart';
 import 'package:fitplayer_flutter/modules/auth/riverpod/user_info_provider.dart';
 import 'package:fitplayer_flutter/modules/payment/riverpod/premium_state.dart';
@@ -15,6 +16,8 @@ final authProvider = StateNotifierProvider<AuthNotifier, AuthState>(
 
 class AuthNotifier extends StateNotifier<AuthState> {
   Ref ref;
+  final AuthErrorMapper _errorMapper = const AuthErrorMapper();
+
   AuthNotifier({required this.ref})
     : super(AuthState(error: null, isLoading: false, isRegistrate: false));
   void initEmpty() {
@@ -25,7 +28,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
     if (_chekEmptyValidate(email, password)) {
       return false;
     }
-    String result = _validateCodeErrors(
+    String result = _errorMapper.map(
       await AuthRepo.loginUser(email, password),
     );
     if (result != "ok") {
@@ -43,7 +46,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
     if (result == "email-already-in-use") {
       return await loginUser(email, password);
     } else {
-      result = _validateCodeErrors(result);
+      result = _errorMapper.map(result);
     }
     if (result != "ok") {
       state = state.copyWith(error: result);
@@ -59,27 +62,6 @@ class AuthNotifier extends StateNotifier<AuthState> {
     if (id != null) {
       UserModel? user = await AuthRepo.userExist("Users", id);
       ref.read(userDataProvider.notifier).update((o) => user);
-    }
-  }
-
-  String _validateCodeErrors(String error) {
-    switch (error) {
-      case "email-already-in-use":
-        return "E-mail уже зарегестрирован";
-      case "invalid-credential":
-        return "Неверный логин пароль";
-      case "wrong-password":
-        return "Неверный пароль";
-      case "weak-password":
-        return "Слабый пароль";
-      case "missing-email":
-        return "Введите e-mail";
-      case "user-not-found":
-        return "Пользователь не найден";
-      case "invalid-email":
-        return "Неверный формат e-mail";
-      default:
-        return error;
     }
   }
 

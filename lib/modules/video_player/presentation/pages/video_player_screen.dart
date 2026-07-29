@@ -1,11 +1,12 @@
 import 'package:fitplayer_flutter/core/routes/go_router_service.dart';
+import 'package:fitplayer_flutter/core/ui_kit/ui_kit.dart';
 import 'package:fitplayer_flutter/modules/video_player/riverpod/video_player_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:video_player/video_player.dart';
 
 class VideoPlayerScreen extends ConsumerWidget {
-  const VideoPlayerScreen({Key? key}) : super(key: key);
+  const VideoPlayerScreen({super.key});
 
   String formatDuration(Duration position) {
     String twoDigits(int n) => n.toString().padLeft(2, '0');
@@ -14,128 +15,173 @@ class VideoPlayerScreen extends ConsumerWidget {
     final seconds = position.inSeconds.remainder(60);
     if (hours > 0) {
       return '${twoDigits(hours)}:${twoDigits(minutes)}:${twoDigits(seconds)}';
-    } else {
-      return '${twoDigits(minutes)}:${twoDigits(seconds)}';
     }
+    return '${twoDigits(minutes)}:${twoDigits(seconds)}';
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    VideoPlayerState state = ref.watch(videoPlayerProvider);
+    final state = ref.watch(videoPlayerProvider);
     if (state.isLoading) {
-      return const Center(child: CircularProgressIndicator());
+      return const Scaffold(
+        backgroundColor: Colors.black,
+        body: Center(child: CircularProgressIndicator()),
+      );
     }
     if (state.controller == null) {
-      return const Center(child: Text('Видео не загружено'));
+      return const Scaffold(
+        backgroundColor: Colors.black,
+        body: AppEmptyState(message: 'Видео не загружено'),
+      );
     }
 
     final controller = state.controller!;
-    final aspectRatio = controller.value.aspectRatio;
+    final aspectRatio =
+        controller.value.aspectRatio <= 0 ? 16 / 9 : controller.value.aspectRatio;
     final position = controller.value.position;
     final duration = controller.value.duration;
 
-    return Material(
-      color: Colors.transparent,
-      child: PopScope(
-        onPopInvoked: (didPop) {
-          toYandexMain(context);
-        },
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            double maxWidth = constraints.maxWidth;
-            double maxHeight = constraints.maxHeight;
-            double fittedHeight = maxWidth / aspectRatio;
-            double height =
-                fittedHeight <= maxHeight ? fittedHeight : maxHeight;
-            double width = height * aspectRatio;
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: SafeArea(
+        child: PopScope(
+          canPop: false,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) toYandexMain(context);
+          },
+          child: Stack(
+            children: [
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final maxWidth = constraints.maxWidth;
+                  final maxHeight = constraints.maxHeight;
+                  var height = maxWidth / aspectRatio;
+                  var width = maxWidth;
+                  if (height > maxHeight) {
+                    height = maxHeight;
+                    width = height * aspectRatio;
+                  }
 
-            return Center(
-              child: SizedBox(
-                width: width,
-                // height: height + 200,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    GestureDetector(
-                      onTap: () {
-                        if (state.isPlaying) {
-                          controller.pause();
-                        } else {
-                          controller.play();
-                        }
-                      },
-                      child: SizedBox(
-                        width: width,
-                        height: height,
-                        child: Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            VideoPlayer(controller),
-                            Visibility(
-                              visible: !state.isPlaying,
-                              child: Icon(
-                                Icons.play_arrow,
-                                color: Colors.white,
-                                size: 60,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    // Индикатор прогресса + время
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 8.0),
-                      child: Row(
+                  return Center(
+                    child: SizedBox(
+                      width: width,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(
-                            formatDuration(position),
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 12,
+                          GestureDetector(
+                            onTap: () {
+                              if (state.isPlaying) {
+                                controller.pause();
+                              } else {
+                                controller.play();
+                              }
+                            },
+                            child: SizedBox(
+                              width: width,
+                              height: height,
+                              child: Stack(
+                                alignment: Alignment.center,
+                                children: [
+                                  VideoPlayer(controller),
+                                  if (!state.isPlaying)
+                                    Icon(
+                                      Icons.play_arrow_rounded,
+                                      color: AppColors.onPrimary,
+                                      size: 64,
+                                    ),
+                                ],
+                              ),
                             ),
                           ),
-                          Expanded(
-                            child: SliderTheme(
-                              data: SliderTheme.of(context).copyWith(
-                                trackHeight: 4,
-                                thumbShape: const RoundSliderThumbShape(
-                                  enabledThumbRadius: 8,
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.sm,
+                            ),
+                            child: Row(
+                              children: [
+                                Text(
+                                  formatDuration(position),
+                                  style: AppTypography.caption.copyWith(
+                                    color: AppColors.onPrimary,
+                                  ),
                                 ),
-                                thumbColor: Colors.blueAccent,
-                                activeTrackColor: Colors.blue,
-                                inactiveTrackColor: Colors.grey,
-                              ),
-                              child: Slider(
-                                min: 0,
-                                max: duration.inMilliseconds.toDouble(),
-                                value:
-                                    position.inMilliseconds
-                                        .clamp(0, duration.inMilliseconds)
-                                        .toDouble(),
-                                onChanged: (value) {
-                                  controller.seekTo(
-                                    Duration(milliseconds: value.toInt()),
-                                  );
-                                },
-                              ),
-                            ),
-                          ),
-                          Text(
-                            formatDuration(duration),
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 12,
+                                Expanded(
+                                  child: SliderTheme(
+                                    data: SliderTheme.of(context).copyWith(
+                                      trackHeight: 4,
+                                      thumbShape:
+                                          const RoundSliderThumbShape(
+                                        enabledThumbRadius: 8,
+                                      ),
+                                      thumbColor: AppColors.onPrimary,
+                                      activeTrackColor: AppColors.onPrimary,
+                                      inactiveTrackColor:
+                                          AppColors.secondaryText,
+                                    ),
+                                    child: Slider(
+                                      min: 0,
+                                      max: duration.inMilliseconds
+                                          .toDouble()
+                                          .clamp(1, double.infinity),
+                                      value: position.inMilliseconds
+                                          .clamp(0, duration.inMilliseconds)
+                                          .toDouble(),
+                                      onChanged: (value) {
+                                        controller.seekTo(
+                                          Duration(
+                                            milliseconds: value.toInt(),
+                                          ),
+                                        );
+                                      },
+                                    ),
+                                  ),
+                                ),
+                                Text(
+                                  formatDuration(duration),
+                                  style: AppTypography.caption.copyWith(
+                                    color: AppColors.onPrimary,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ],
                       ),
                     ),
+                  );
+                },
+              ),
+              Positioned(
+                top: AppSpacing.xs,
+                left: AppSpacing.sm,
+                right: AppSpacing.sm,
+                child: Row(
+                  children: [
+                    AppCircleIconButton(
+                      icon: Icons.close_rounded,
+                      backgroundColor: AppColors.ink.withValues(alpha: 0.55),
+                      iconColor: AppColors.onPrimary,
+                      onPressed: () async {
+                        await ref.read(videoPlayerProvider.notifier).stop();
+                        if (context.mounted) toYandexMain(context);
+                      },
+                      size: 44,
+                      iconSize: 22,
+                    ),
+                    const Spacer(),
+                    AppCircleIconButton(
+                      icon: Icons.keyboard_arrow_down_rounded,
+                      backgroundColor: AppColors.ink.withValues(alpha: 0.55),
+                      iconColor: AppColors.onPrimary,
+                      onPressed: () => toYandexMain(context),
+                      size: 44,
+                      iconSize: 28,
+                    ),
                   ],
                 ),
               ),
-            );
-          },
+            ],
+          ),
         ),
       ),
     );

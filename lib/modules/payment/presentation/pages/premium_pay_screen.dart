@@ -1,7 +1,11 @@
+import 'package:fitplayer_flutter/core/ui_kit/ui_kit.dart';
+import 'package:fitplayer_flutter/modules/payment/domain/models/init_payment_ui_result.dart';
 import 'package:fitplayer_flutter/modules/payment/domain/models/premium_item.dart';
+import 'package:fitplayer_flutter/modules/payment/domain/services/premium_plan_pricing.dart';
 import 'package:fitplayer_flutter/modules/payment/presentation/widgets/item_pay_widget.dart';
 import 'package:fitplayer_flutter/modules/payment/riverpod/payment_tinkof_state.dart';
 import 'package:fitplayer_flutter/modules/payment/riverpod/premium_state.dart';
+import 'package:fitplayer_flutter/modules/webview/domain/use_case/web_view_use_case.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -16,6 +20,7 @@ class PremiumPayScreen extends ConsumerStatefulWidget {
 class _PremiumPayScreenState extends ConsumerState<PremiumPayScreen> {
   List<PremiumItem> items = [];
   int currentItem = -1;
+
   void selectItem(int index) {
     ref.read(currentItemSubscription.notifier).update((o) => items[index]);
     if (mounted) {
@@ -27,85 +32,81 @@ class _PremiumPayScreenState extends ConsumerState<PremiumPayScreen> {
 
   @override
   Widget build(BuildContext context) {
-    PremiumState state = ref.watch(premiumProvider);
-    items = state.premiumItems;
+    final state = ref.watch(premiumProvider);
+    items = PremiumPlanPricing.sortedByDuration(state.premiumItems);
+
     return Scaffold(
+      backgroundColor: AppColors.background,
       body: SafeArea(
-        child: Center(
-          child: Column(
-            children: [
-              Align(
-                alignment: Alignment.topLeft,
-                child: IconButton(
-                  onPressed: () {
-                    Navigator.pop(context);
-                  },
-                  icon: Icon(Icons.arrow_back),
+        child: Column(
+          children: [
+            AppHeaderBar(
+              onBack: () => Navigator.pop(context),
+            ),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+                      child: Text('Выберите план', style: AppTypography.h2),
+                    ),
+                    ...List.generate(items.length, (index) {
+                      final item = items[index];
+                      final monthly = PremiumPlanPricing.monthlyBase(items);
+                      final benefit = monthly == null
+                          ? null
+                          : PremiumPlanPricing.benefitFor(item, monthly);
+                      return GestureDetector(
+                        onTap: () => selectItem(index),
+                        child: ItemPayWidget(
+                          item: item,
+                          isSelected: currentItem == index,
+                          benefit: benefit,
+                        ),
+                      );
+                    }),
+                    buttonPay(),
+                    const SizedBox(height: AppSpacing.lg),
+                  ],
                 ),
               ),
-              Expanded(
-                child: SingleChildScrollView(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Padding(
-                        padding: EdgeInsetsGeometry.symmetric(vertical: 12),
-                        child: Text(
-                          "Выберите план",
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                      ...items.map(
-                        (e) => GestureDetector(
-                          onTap: () {
-                            selectItem(items.indexOf(e));
-                          },
-                          child: ItemPayWidget(
-                            item: e,
-                            isSelected: currentItem == items.indexOf(e),
-                          ),
-                        ),
-                      ),
-                      buttonPay(),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
   }
 
-  Widget buttonPay() {
-    return GestureDetector(
-      onTap: () {
-        if (currentItem >= 0) {
-          ref
-              .read(paymentTinkofProvider.notifier)
-              .initPayment(context, items[currentItem]);
+  Future<void> _onPayTap() async {
+    if (currentItem < 0) return;
+    final result = await ref
+        .read(paymentTinkofProvider.notifier)
+        .initPayment(items[currentItem]);
+    if (!mounted) return;
+    switch (result.action) {
+      case InitPaymentUiAction.notAuthorized:
+      case InitPaymentUiAction.paymentError:
+      case InitPaymentUiAction.missingUrl:
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(result.message ?? 'Ошибка оплаты')),
+        );
+      case InitPaymentUiAction.openWebView:
+        final url = result.paymentUrl;
+        if (url != null) {
+          await WebViewUseCase.toWebViewPage(context, ref, url);
         }
-      },
-      child: Container(
-        margin: EdgeInsets.symmetric(vertical: 12),
-        padding: EdgeInsets.symmetric(vertical: 4, horizontal: 12),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
-          color:
-              currentItem != -1 ? Colors.green.shade300 : Colors.grey.shade300,
-        ),
-        child: Text(
-          "К оплате",
-          style: TextStyle(
-            color: Colors.black,
-            fontSize: 18,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
+    }
+  }
+
+  Widget buttonPay() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+      child: AppPrimaryButton(
+        label: 'К оплате',
+        onPressed: currentItem != -1 ? _onPayTap : null,
       ),
     );
   }

@@ -123,8 +123,8 @@ void toAuth(BuildContext context) {
   _toGo(context, "/auth");
 }
 
-void toWebView(BuildContext context) async {
-  final result = await context.push<String>('/webView');
+Future<void> toWebView(BuildContext context) async {
+  await context.push<String>('/webView');
 }
 
 void toPremiumPay(BuildContext context) {

@@ -69,8 +69,18 @@ class AuthRepo {
 
   static Future<UserModel> updateUser(String id, UserModel newUser) async {
     FirebaseFirestore firestore = FirebaseFirestore.instance;
-    await firestore.collection("Users").doc(id).set(newUser.toMap());
+    await firestore.collection("Users").doc(id).set(
+          newUser.toMap(),
+          SetOptions(merge: true),
+        );
     return newUser;
+  }
+
+  static Future<void> updateTelegramNick(String id, String telegramNick) async {
+    await FirebaseFirestore.instance.collection('Users').doc(id).set(
+      {'telegramNick': telegramNick.isEmpty ? null : telegramNick},
+      SetOptions(merge: true),
+    );
   }
   
   static Future<bool> deleteUser(

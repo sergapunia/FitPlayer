@@ -7,47 +7,81 @@ class UserModel {
   final String email;
   final Timestamp? createDate;
   final SubscriptionUserModel? subscription;
+  /// Ник Telegram в формате `@username`, пусто если не указан.
+  final String? telegramNick;
+
   UserModel({
     required this.email,
-     this.createDate,
+    this.createDate,
     required this.subscription,
+    this.telegramNick,
   });
+
+  bool get hasTelegramNick {
+    final t = (telegramNick ?? '').trim();
+    return t.isNotEmpty && t != '@';
+  }
+
+  /// Нормализация ввода: пусто или `@username`.
+  static String normalizeTelegramNick(String raw) {
+    var t = raw.trim();
+    if (t.isEmpty) return '';
+    if (!t.startsWith('@')) t = '@$t';
+    while (t.startsWith('@@')) {
+      t = t.substring(1);
+    }
+    if (t == '@') return '';
+    return t;
+  }
 
   UserModel copyWith({
     String? email,
     Timestamp? createDate,
     SubscriptionUserModel? subscription,
+    Object? telegramNick = _unset,
   }) {
     return UserModel(
       email: email ?? this.email,
       createDate: createDate ?? this.createDate,
       subscription: subscription ?? this.subscription,
+      telegramNick: identical(telegramNick, _unset)
+          ? this.telegramNick
+          : telegramNick as String?,
     );
   }
+
+  static const Object _unset = Object();
 
   Map<String, dynamic> toMap() {
     return <String, dynamic>{
       'email': email,
       'createDate': createDate,
-      "subscription": subscription?.toMap(),
+      'subscription': subscription?.toMap(),
+      'telegramNick': telegramNick,
     };
   }
 
-  Map<String,dynamic> toShared(){
-     return <String, dynamic>{
+  Map<String, dynamic> toShared() {
+    return <String, dynamic>{
       'email': email,
       'createDate': createDate?.millisecondsSinceEpoch,
-      "subscription": subscription?.toMap(),
+      'subscription': subscription?.toMap(),
+      'telegramNick': telegramNick,
     };
   }
 
-  factory UserModel.fromShared(Map<String,dynamic> map){
-return UserModel(
-      email: map['email'] ?? "",
-      createDate: map['createDate']!=null?Timestamp.fromMillisecondsSinceEpoch(map["createDate"]):null,
+  factory UserModel.fromShared(Map<String, dynamic> map) {
+    return UserModel(
+      email: map['email'] ?? '',
+      createDate: map['createDate'] != null
+          ? Timestamp.fromMillisecondsSinceEpoch(map['createDate'] as int)
+          : null,
       subscription: map['subscription'] != null
-        ? SubscriptionUserModel.fromMap(Map<String, dynamic>.from(map['subscription']))
-        : null,
+          ? SubscriptionUserModel.fromMap(
+              Map<String, dynamic>.from(map['subscription'] as Map),
+            )
+          : null,
+      telegramNick: map['telegramNick']?.toString(),
     );
   }
 
@@ -62,9 +96,10 @@ return UserModel(
       );
     }
     return UserModel(
-      email: map['email'] ?? "",
+      email: map['email'] ?? '',
       createDate: map['createDate'],
       subscription: subscription,
+      telegramNick: map['telegramNick']?.toString(),
     );
   }
 
@@ -75,14 +110,17 @@ return UserModel(
 
   @override
   String toString() =>
-      'UserModel(email: $email, createDate: $createDate, subscription: $subscription)';
+      'UserModel(email: $email, telegramNick: $telegramNick, createDate: $createDate, subscription: $subscription)';
 
   @override
   bool operator ==(covariant UserModel other) {
     if (identical(this, other)) return true;
-    return other.email == email && other.createDate == createDate;
+    return other.email == email &&
+        other.createDate == createDate &&
+        other.telegramNick == telegramNick;
   }
 
   @override
-  int get hashCode => email.hashCode ^ createDate.hashCode;
+  int get hashCode =>
+      email.hashCode ^ createDate.hashCode ^ telegramNick.hashCode;
 }

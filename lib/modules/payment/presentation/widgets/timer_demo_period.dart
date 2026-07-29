@@ -2,6 +2,7 @@ import 'package:fitplayer_flutter/core/domain/services/dialog_service.dart';
 import 'package:fitplayer_flutter/core/presentation/widgets/timer_widget.dart';
 import 'package:fitplayer_flutter/core/riverpod/is_visible_premium_provider.dart';
 import 'package:fitplayer_flutter/core/routes/go_router_service.dart';
+import 'package:fitplayer_flutter/core/ui_kit/ui_kit.dart';
 import 'package:fitplayer_flutter/modules/payment/presentation/widgets/info_subscription_dialog.dart';
 import 'package:fitplayer_flutter/modules/payment/riverpod/premium_state.dart';
 import 'package:flutter/material.dart';
@@ -21,9 +22,9 @@ class _TimerDemoPeriodState extends ConsumerState<TimerDemoPeriod> {
     PremiumState state = ref.watch(premiumProvider);
     bool isRu = ref.watch(isVisiblePremiumProvider);
     return !isRu
-        ? SizedBox.shrink()
+        ? const SizedBox.shrink()
         : state.demoDuration == null && state.premiumDuration == null
-        ? SizedBox.shrink()
+        ? const SizedBox.shrink()
         : state.isPremium
         ? premiumWidget()
         : demoTimer(state);
@@ -38,12 +39,13 @@ class _TimerDemoPeriodState extends ConsumerState<TimerDemoPeriod> {
         );
       },
       child: Container(
-        padding: EdgeInsets.all(6),
+        padding: const EdgeInsets.all(AppSpacing.xs),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(100),
-          color: Colors.green.shade200,
+          borderRadius: AppRadii.pillRadius,
+          color: AppColors.softFill,
+          boxShadow: AppShadows.softSm,
         ),
-        child: Image.asset("assets/icons/crown.png", height: 25, width: 25),
+        child: Image.asset('assets/icons/crown.png', height: 25, width: 25),
       ),
     );
   }
@@ -59,38 +61,51 @@ class _TimerDemoPeriodState extends ConsumerState<TimerDemoPeriod> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
-              padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.xs,
+                vertical: AppSpacing.xxs,
+              ),
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(16),
-                color: Colors.amber,
+                borderRadius: AppRadii.input,
+                color: AppColors.softFill,
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text("Demo: ", style: TextStyle(fontWeight: FontWeight.bold)),
+                  Text('Demo: ', style: AppTypography.caption.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.ink,
+                  )),
                   (state.demoDuration?.inDays ?? 0) > 0
                       ? Text(
-                        "${state.demoDuration!.inDays} д.",
-                        style: TextStyle(fontWeight: FontWeight.bold),
-                      )
+                          '${state.demoDuration!.inDays} д.',
+                          style: AppTypography.caption.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.ink,
+                          ),
+                        )
                       : CountdownTimer(
-                        duration: state.demoDuration!,
-                        onFinished: () {},
-                      ),
+                          duration: state.demoDuration!,
+                          onFinished: () {},
+                        ),
                 ],
               ),
             ),
             Container(
-              padding: EdgeInsets.all(4),
-              margin: EdgeInsets.only(top: 4),
+              padding: const EdgeInsets.all(AppSpacing.xxs),
+              margin: const EdgeInsets.only(top: AppSpacing.xxs),
               decoration: BoxDecoration(
-                color: Colors.grey.shade300,
-                borderRadius: BorderRadius.circular(16),
+                color: AppColors.surface,
+                borderRadius: AppRadii.input,
+                boxShadow: AppShadows.softSm,
               ),
               child: Text(
-                "Стать Premium",
+                'Стать Premium',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.black),
+                style: AppTypography.caption.copyWith(
+                  color: AppColors.ink,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
           ],

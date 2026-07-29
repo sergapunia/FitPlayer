@@ -1,3 +1,4 @@
+import 'package:fitplayer_flutter/core/ui_kit/ui_kit.dart';
 import 'package:fitplayer_flutter/modules/payment/riverpod/payment_tinkof_state.dart';
 import 'package:fitplayer_flutter/modules/payment/riverpod/premium_state.dart';
 import 'package:flutter/material.dart';
@@ -9,6 +10,7 @@ class WarningCanselSubscriptionDialog extends ConsumerStatefulWidget {
     required this.dialogContext,
   });
   final BuildContext dialogContext;
+
   @override
   ConsumerState<ConsumerStatefulWidget> createState() =>
       _WarningCanselSubscriptionDialogState();
@@ -18,25 +20,34 @@ class _WarningCanselSubscriptionDialogState
     extends ConsumerState<WarningCanselSubscriptionDialog> {
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
+    return AppDialogShell(
+      title: 'Отмена подписки',
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Text(
-            "Вы можете вернуть:\n${ref.read(premiumProvider.notifier).calculateRemainingAmountForCancel() / 100}₽",
+            'Вы можете вернуть:\n${ref.read(premiumProvider.notifier).calculateRemainingAmountForCancel() / 100}₽',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+            style: AppTypography.h2,
           ),
-          SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.sm),
           Text(
-            "Вы уверены, что хотите отменить подписку?\nдоступ к приложению будет приостановлен.",
+            'Вы уверены, что хотите отменить подписку?\nДоступ к приложению будет приостановлен.',
             textAlign: TextAlign.center,
+            style: AppTypography.bodyRegular,
           ),
         ],
       ),
       actions: [
-        ElevatedButton(
+        AppSecondaryButton(
+          label: 'Отмена',
+          expanded: false,
+          onPressed: () => Navigator.pop(context),
+        ),
+        AppPrimaryButton(
+          label: 'Отписаться',
+          expanded: false,
           onPressed: () async {
             await ref.read(paymentTinkofProvider.notifier).canselSubscription();
             if (context.mounted) {
@@ -46,14 +57,6 @@ class _WarningCanselSubscriptionDialogState
               Navigator.pop(widget.dialogContext);
             }
           },
-          child: Text("Отписаться"),
-        ),
-
-        ElevatedButton(
-          onPressed: () {
-            Navigator.pop(context);
-          },
-          child: Text("Отмена"),
         ),
       ],
     );

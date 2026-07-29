@@ -1,18 +1,18 @@
-import 'package:fitplayer_flutter/core/domain/services/dev_log.dart';
-
 import 'package:fitplayer_flutter/core/domain/models/disk_resource.dart';
 import 'package:fitplayer_flutter/core/domain/services/dialog_service.dart';
 import 'package:fitplayer_flutter/core/domain/services/path_service.dart';
 import 'package:fitplayer_flutter/core/riverpod/is_active_downloading.dart';
 import 'package:fitplayer_flutter/core/routes/go_router_service.dart';
-import 'package:fitplayer_flutter/modules/audio_player/riverpod/audio_player_service.dart';
+import 'package:fitplayer_flutter/core/ui_kit/ui_kit.dart';
+import 'package:fitplayer_flutter/modules/media_service/domain/models/download_yandex_result.dart';
 import 'package:fitplayer_flutter/modules/media_service/domain/models/local_file_model.dart';
+import 'package:fitplayer_flutter/modules/media_service/domain/services/program_label_service.dart';
 import 'package:fitplayer_flutter/modules/media_service/domain/use_case/chek_type_files_service.dart';
 import 'package:fitplayer_flutter/modules/media_service/presentation/pages/yandex_pdf_viewer.dart';
 import 'package:fitplayer_flutter/modules/media_service/presentation/widgets/item_local_file.dart';
+import 'package:fitplayer_flutter/modules/media_service/presentation/widgets/track_cover_thumb.dart';
 import 'package:fitplayer_flutter/modules/media_service/riverpod/downloads_state.dart';
 import 'package:fitplayer_flutter/modules/media_service/riverpod/local_files_stat.dart';
-import 'package:fitplayer_flutter/modules/play_lists/domain/models/track_in_playlist.dart';
 import 'package:fitplayer_flutter/modules/play_lists/presentation/widgets/select_playlist_dialog.dart';
 import 'package:fitplayer_flutter/modules/video_player/riverpod/video_player_controller.dart';
 import 'package:fitplayer_flutter/modules/yandex_disc/riverpod/yandex_disc_state.dart';
@@ -61,20 +61,26 @@ class _ItemElementFilesState extends ConsumerState<ItemElementFiles> {
         ref.read(yandexDiscState.notifier).openFolder(widget.item);
         break;
     }
-    //   if (file.type == 'dir') {
-    //   _openFolder(file);
-    // } else if (_isAudioFile(file.name)) {
-    //   _downloadAndOpenAudioWithPlaylist(file);
-    // } else {
-    //   _downloadAndOpen(file);
-    // }
   }
 
   Future<void> download() async {
-    // await DownloaderUseCase.downloadFileYandex(context, widget.item);
-    await ref
+    final result = await ref
         .read(downloadProvider.notifier)
-        .startDownloadYandex(context, widget.item);
+        .startDownloadYandex(widget.item);
+    if (!mounted) return;
+    if (result.outcome == DownloadYandexOutcome.success) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Файл ${widget.item.name} скачан!')),
+      );
+    } else if (result.outcome == DownloadYandexOutcome.cancelled) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Загрузка отменена')),
+      );
+    } else if (result.message != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(result.message!)),
+      );
+    }
   }
 
   LocalFileInfo? localFileInfo;
@@ -92,8 +98,17 @@ class _ItemElementFilesState extends ConsumerState<ItemElementFiles> {
 
   @override
   void initState() {
-    chekIsLocal();
     super.initState();
+    chekIsLocal();
+  }
+
+  @override
+  void didUpdateWidget(covariant ItemElementFiles oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.item.path != widget.item.path) {
+      localFileInfo = null;
+      chekIsLocal();
+    }
   }
 
   @override
@@ -106,52 +121,111 @@ class _ItemElementFilesState extends ConsumerState<ItemElementFiles> {
     } else {
       typeFile = ChekTypeFilesService.chekTypeFileFromName(widget.item.name);
     }
-    bool isDownloading = ref.watch(isDownloadingProvider);
-    return localFileInfo != null && typeFile != TypeFile.dir
-        ? ItemLocalFile(
-          file: localFileInfo!,
-          playAudioCallback: () {
-            widget.playAudios(widget.index);
-          },
-        )
-        : InkWell(
-          onTap: () {
-            _onItemTap();
-          },
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 3),
-            child: Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color:
-                    typeFile == TypeFile.dir && localFileInfo != null
-                        ? Colors.green.withAlpha(25)
-                        : Colors.grey.withAlpha(25),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Row(
-                children: [
-                  iconItem(),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      PathService.nameWithoutExtension(widget.item.name),
-                      style: const TextStyle(color: Colors.black),
-                    ),
-                  ),
-                  playIcon(),
-                  if (isDownloading) downloadButton(),
-                ],
-              ),
-            ),
-          ),
-        );
+    final isDownloadingMode = ref.watch(isDownloadingProvider);
+    final downloads = ref.watch(downloadProvider);
+    final activeDownload = downloads[widget.item.path];
+    final isThisDownloading = activeDownload != null;
+
+    if (isThisDownloading) {
+      return _downloadingRow(activeDownload);
+    }
+
+    if (localFileInfo != null && typeFile != TypeFile.dir) {
+      return ItemLocalFile(
+        file: localFileInfo!,
+        yandexResourcePath: widget.item.path,
+        // Аудио — без video preview.
+        fallbackPreview:
+            typeFile == TypeFile.audio ? null : widget.item.preview,
+        playAudioCallback: () {
+          widget.playAudios(widget.index);
+        },
+      );
+    }
+
+    final indexLabel = (widget.index + 1).toString().padLeft(2, '0');
+    final fallbackIcon = ChekTypeFilesService.getIconFileForType('', typeFile);
+    final isAudio = typeFile == TypeFile.audio;
+    final showCover = isAudio ||
+        typeFile == TypeFile.video ||
+        typeFile == TypeFile.pdf ||
+        (widget.item.preview != null && widget.item.preview!.isNotEmpty);
+    // Для аудио не подставляем preview видео — только реальная обложка / иконка.
+    final audioFallback = isAudio ? null : widget.item.preview;
+
+    final programLabel = ProgramLabelService.fromPath(widget.item.path);
+
+    return AppListRow(
+      indexLabel: typeFile == TypeFile.dir ? null : indexLabel,
+      leading: showCover
+          ? TrackCoverThumb(
+              resourcePath: widget.item.path,
+              fileName: widget.item.name,
+              isDirectory: typeFile == TypeFile.dir,
+              fallbackIcon: fallbackIcon,
+              fallbackPreview: audioFallback,
+            )
+          : Icon(fallbackIcon, color: AppColors.ink, size: 22),
+      title: PathService.nameWithoutExtension(widget.item.name),
+      meta: typeFile == TypeFile.dir ? null : programLabel,
+      subtitle: typeFile == TypeFile.dir
+          ? null
+          : typeFile == TypeFile.audio
+              ? 'Аудио'
+              : typeFile == TypeFile.video
+                  ? 'Видео'
+                  : typeFile == TypeFile.pdf
+                      ? 'PDF'
+                      : null,
+      onTap: _onItemTap,
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (typeFile == TypeFile.audio || typeFile == TypeFile.video)
+            Icon(Icons.play_arrow_rounded, color: AppColors.ink, size: 22),
+          if (isDownloadingMode) downloadButton(),
+        ],
+      ),
+      onTrailingTap: null,
+    );
+  }
+
+  Widget _downloadingRow(DownloadProgress progress) {
+    final indexLabel = (widget.index + 1).toString().padLeft(2, '0');
+    final fallbackIcon = ChekTypeFilesService.getIconFileForType('', typeFile);
+    final percent = (progress.progress * 100).toStringAsFixed(0);
+    return AppListRow(
+      indexLabel: typeFile == TypeFile.dir ? null : indexLabel,
+      leading: TrackCoverThumb(
+        resourcePath: widget.item.path,
+        fileName: widget.item.name,
+        isDirectory: false,
+        fallbackIcon: fallbackIcon,
+        fallbackPreview:
+            typeFile == TypeFile.audio ? null : widget.item.preview,
+      ),
+      title: PathService.nameWithoutExtension(widget.item.name),
+      meta: ProgramLabelService.fromPath(widget.item.path),
+      subtitle: 'Скачивается · $percent%',
+      onTap: null,
+      trailing: IconButton(
+        tooltip: 'Отменить',
+        onPressed: () => ref
+            .read(downloadProvider.notifier)
+            .cancelDownload(widget.item.path),
+        icon: Icon(
+          Icons.close_rounded,
+          color: AppColors.danger,
+          size: 22,
+        ),
+      ),
+    );
   }
 
   Widget downloadButton() {
     if (typeFile != TypeFile.dir && localFileInfo == null) {
       return IconButton(
-        icon: const Icon(Icons.download_for_offline),
+        icon: Icon(Icons.download_outlined, color: AppColors.secondaryText),
         onPressed: () {
           if (typeFile == TypeFile.audio) {
             DialogService.showMyDialog(
@@ -164,20 +238,6 @@ class _ItemElementFilesState extends ConsumerState<ItemElementFiles> {
         },
       );
     }
-    return SizedBox.shrink();
-  }
-
-  Widget playIcon() {
-    if (typeFile == TypeFile.audio || typeFile == TypeFile.video) {
-      return const Icon(Icons.play_arrow, color: Colors.green);
-    } else {
-      return SizedBox.shrink();
-    }
-  }
-
-  Widget iconItem() {
-    IconData icon = ChekTypeFilesService.getIconFileForType("", typeFile);
-    Color color = ChekTypeFilesService.getColorFileForType("", typeFile);
-    return Icon(icon, color: color);
+    return const SizedBox.shrink();
   }
 }

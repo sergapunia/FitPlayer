@@ -1,3 +1,4 @@
+import 'package:fitplayer_flutter/core/ui_kit/ui_kit.dart';
 import 'package:fitplayer_flutter/modules/webview/riverpod/webview_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -29,10 +30,11 @@ class _WebViewPageState extends ConsumerState<WebViewPage> {
       }
     });
     return Scaffold(
+      backgroundColor: AppColors.background,
       body: SafeArea(
         child:
             state.controller == null
-                ? Center(child: CircularProgressIndicator(color: Colors.amber))
+                ? const Center(child: CircularProgressIndicator())
                 : WebViewWidget(controller: state.controller!),
       ),
     );

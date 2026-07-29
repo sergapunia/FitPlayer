@@ -4,12 +4,17 @@ import 'package:fitplayer_flutter/core/domain/services/connectivity_service.dart
 import 'package:fitplayer_flutter/core/domain/services/location_service.dart';
 import 'package:fitplayer_flutter/core/domain/services/session_log_service.dart';
 import 'package:fitplayer_flutter/core/domain/services/shared_service.dart';
+import 'package:fitplayer_flutter/core/riverpod/theme_mode_provider.dart';
 import 'package:fitplayer_flutter/core/routes/go_router_service.dart';
+import 'package:fitplayer_flutter/core/ui_kit/app_theme.dart';
 import 'package:fitplayer_flutter/firebase_options.dart';
 import 'package:fitplayer_flutter/modules/payment/riverpod/premium_state.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:just_audio_background/just_audio_background.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 bool isConnectInterner = false;
 String baseFolderYandex = "LM";
@@ -17,6 +22,20 @@ late BuildContext globalContext;
 
 Future<void> _bootstrap() async {
   WidgetsFlutterBinding.ensureInitialized();
+  try {
+    await JustAudioBackground.init(
+      androidNotificationChannelId: 'com.example.fitplayer_flutter.audio',
+      androidNotificationChannelName: 'Воспроизведение',
+      androidNotificationOngoing: true,
+      androidStopForegroundOnPause: true,
+    );
+  } on MissingPluginException catch (e) {
+    // Hot restart не подхватывает новые native-плагины — нужен полный rebuild.
+    debugPrint(
+      'JustAudioBackground.init skipped ($e). '
+      'Остановите приложение и сделайте полный flutter run.',
+    );
+  }
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   await SessionLogService.instance.init();
   appLog('App starting', name: 'main');
@@ -29,6 +48,10 @@ Future<void> _bootstrap() async {
   await SharedService.pref.setBool("isRu", isRu);
   await SharedService.pref.setBool("isDow", isRu);
   await SharedService.init();
+  // Android 13+: разрешение на медиа-уведомление в шторке.
+  try {
+    await Permission.notification.request();
+  } catch (_) {}
   runApp(ProviderScope(child: FitPlayerApp()));
 }
 
@@ -95,8 +118,13 @@ class _FitPlayerAppState extends ConsumerState<FitPlayerApp>
 
   @override
   Widget build(BuildContext context) {
+    final themeMode = ref.watch(themeModeProvider);
     return MaterialApp.router(
       debugShowCheckedModeBanner: false,
+      theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
+      themeMode: themeMode,
+      builder: (context, child) => appThemeBinder(child: child),
       routerConfig: router,
     );
   }

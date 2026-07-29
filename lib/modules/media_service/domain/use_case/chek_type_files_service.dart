@@ -1,3 +1,4 @@
+import 'package:fitplayer_flutter/core/ui_kit/app_colors.dart';
 import 'package:flutter/material.dart';
 
 enum TypeFile { audio, video, pdf, dir }
@@ -8,15 +9,15 @@ class ChekTypeFilesService {
     TypeFile? type = typeDef ?? chekTypeFileFromName(fileName);
     switch (type) {
       case null:
-        return Icons.description;
+        return Icons.description_outlined;
       case TypeFile.audio:
-        return Icons.audio_file;
+        return Icons.audiotrack_rounded;
       case TypeFile.video:
-        return Icons.video_file;
+        return Icons.videocam_outlined;
       case TypeFile.pdf:
-        return Icons.picture_as_pdf;
+        return Icons.picture_as_pdf_outlined;
       case TypeFile.dir:
-        return Icons.folder;
+        return Icons.folder_outlined;
     }
   }
 
@@ -24,15 +25,15 @@ class ChekTypeFilesService {
     TypeFile? type = typeDef ?? chekTypeFileFromName(fileName);
     switch (type) {
       case null:
-        return Colors.blueGrey;
+        return AppColors.secondaryText;
       case TypeFile.audio:
-        return Colors.orange;
+        return AppColors.ink;
       case TypeFile.video:
-        return Colors.purple;
+        return AppColors.ink;
       case TypeFile.pdf:
-        return Colors.red;
+        return AppColors.secondaryText;
       case TypeFile.dir:
-        return Colors.amber.shade700;
+        return AppColors.ink;
     }
   }
 

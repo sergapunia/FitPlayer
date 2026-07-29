@@ -1,5 +1,6 @@
 import 'package:fitplayer_flutter/core/presentation/widgets/my_input_widget.dart';
 import 'package:fitplayer_flutter/core/routes/go_router_service.dart';
+import 'package:fitplayer_flutter/core/ui_kit/ui_kit.dart';
 import 'package:fitplayer_flutter/modules/auth/domain/repository/auth_repo.dart';
 import 'package:fitplayer_flutter/modules/auth/riverpod/uid_state.dart';
 import 'package:fitplayer_flutter/modules/auth/riverpod/user_info_provider.dart';
@@ -16,6 +17,7 @@ class DeleteAccountDialog extends ConsumerStatefulWidget {
 
 class _DeleteAccountDialogState extends ConsumerState<DeleteAccountDialog> {
   TextEditingController passwordController = TextEditingController();
+
   void deleteAccount() async {
     bool res = await AuthRepo.deleteUser(
       ref.read(uidUserFirebase)!,
@@ -27,45 +29,41 @@ class _DeleteAccountDialogState extends ConsumerState<DeleteAccountDialog> {
     } else if (res != true) {
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text("Ошибка при удалении аккаунта.")));
+      ).showSnackBar(SnackBar(content: Text('Ошибка при удалении аккаунта.')));
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
+    return AppDialogShell(
+      title: 'Удаление аккаунта',
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            "Вы уверены, что хотите удалить аккаунт?\nвсе ваши данные будут утеряны.",
+            'Вы уверены, что хотите удалить аккаунт?\nВсе ваши данные будут утеряны.',
             textAlign: TextAlign.center,
-            style: TextStyle(
-              fontWeight: FontWeight.w600,
-              color: Colors.grey.shade600,
-            ),
+            style: AppTypography.bodyRegular,
           ),
           Padding(
-            padding: EdgeInsetsGeometry.symmetric(vertical: 12),
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
             child: MyInputWidget(
               controller: passwordController,
-              title: "Пароль аккаунта",
+              title: 'Пароль аккаунта',
             ),
           ),
         ],
       ),
       actions: [
-        ElevatedButton(
-          onPressed: () {
-            deleteAccount();
-          },
-          child: Text("Удалить"),
+        AppSecondaryButton(
+          label: 'Отмена',
+          expanded: false,
+          onPressed: () => Navigator.pop(context),
         ),
-        ElevatedButton(
-          onPressed: () {
-            Navigator.pop(context);
-          },
-          child: Text("Отмена"),
+        AppPrimaryButton(
+          label: 'Удалить',
+          expanded: false,
+          onPressed: deleteAccount,
         ),
       ],
     );

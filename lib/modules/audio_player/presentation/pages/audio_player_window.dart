@@ -1,7 +1,13 @@
+import 'dart:typed_data';
+
+import 'package:fitplayer_flutter/core/ui_kit/ui_kit.dart';
+import 'package:fitplayer_flutter/modules/audio_player/presentation/widgets/inter_track_delay_ring.dart';
 import 'package:fitplayer_flutter/modules/audio_player/riverpod/audio_player_service.dart';
+import 'package:fitplayer_flutter/modules/media_service/presentation/widgets/yandex_preview_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+/// Компактная нижняя панель плеера (full-width, только верхние скругления).
 class AudioPlayerWindow extends ConsumerStatefulWidget {
   const AudioPlayerWindow({super.key});
 
@@ -11,97 +17,131 @@ class AudioPlayerWindow extends ConsumerStatefulWidget {
 }
 
 class _AudioPlayerWindowState extends ConsumerState<AudioPlayerWindow> {
-  double? _sliderValue;
-  bool _isUserInteracting = false;
-
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(audioPlayerProvider);
     final controller = ref.read(audioPlayerProvider.notifier);
-    if (!_isUserInteracting && state.duration.inMilliseconds > 0) {
-      _sliderValue =
-          state.position.inMilliseconds.clamp(
-            0,
-            state.duration.inMilliseconds,
-          ) *
-          1.0;
+    // Зависимость от темы — мгновенный rebuild палитры панели.
+    Theme.of(context).brightness;
+
+    if ((!state.isTrackView && !state.isLoad) || state.isExpanded) {
+      return const SizedBox.shrink();
     }
 
-    return state.isTrackView || state.isLoad
-        ? Container(
-          padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          margin: EdgeInsets.only(left: 8, right: 8, bottom: 6),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            color: Colors.amber.shade700,
+    return Material(
+      color: AppColors.miniPlayer,
+      elevation: 0,
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+      child: InkWell(
+        onTap: controller.expand,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.md,
+            AppSpacing.md,
+            AppSpacing.sm,
+            AppSpacing.sm,
           ),
-          child:
-              state.isLoad
-                  ? Center(
-                    child: LinearProgressIndicator(
-                      color: Colors.amber.shade700,
-                    ),
-                  )
-                  : Column(
-                    children: [
-                      Row(
-                        children: [
-                          if (state.trackTitle.isNotEmpty)
-                            Expanded(
-                              child: Text(
-                                state.trackTitle,
-                                style: TextStyle(
-                                  color: Colors.black,
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                          IconButton(
-                            onPressed: () {
-                              ref.read(audioPlayerProvider.notifier).stop();
-                            },
-                            icon: Icon(Icons.close, color: Colors.white),
-                          ),
-                        ],
-                      ),
-                      timeWidget(state),
-                      sliderDuration(state, controller),
-                      rowControllers(state, controller),
-                    ],
+          child: state.isLoad
+              ? Padding(
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+                  child: LinearProgressIndicator(
+                    color: AppColors.onMiniPlayer,
+                    backgroundColor:
+                        AppColors.onMiniPlayer.withValues(alpha: 0.15),
                   ),
-        )
-        : SizedBox.shrink();
-  }
-
-  Widget timeWidget(AudioPlayerState state) {
-    return Text(
-      "${formatDuration(state.position)}-${formatDuration(state.duration)}",
+                )
+              : state.isInterTrackDelay
+                  ? _delayRow(state, controller)
+                  : _playingRow(state, controller),
+        ),
+      ),
     );
   }
 
-  String formatDuration(Duration duration) {
-    String twoDigits(int n) => n.toString().padLeft(2, '0');
-    final minutes = twoDigits(duration.inMinutes.remainder(60));
-    final seconds = twoDigits(duration.inSeconds.remainder(60));
-    return '$minutes:$seconds';
+  Widget _delayRow(AudioPlayerState state, AudioPlayerController controller) {
+    return Row(
+      children: [
+        InterTrackDelayRing(
+          progress: state.interTrackProgress,
+          remaining: state.interTrackRemaining,
+          size: 44,
+          strokeWidth: 3,
+          onPrimary: false,
+        ),
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'Пауза до следующего',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.caption.copyWith(
+                  color: AppColors.onMiniPlayerMuted,
+                ),
+              ),
+              Text(
+                state.trackTitle.isEmpty ? 'Трек' : state.trackTitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.h3.copyWith(color: AppColors.onMiniPlayer),
+              ),
+            ],
+          ),
+        ),
+        IconButton(
+          tooltip: 'Пропустить паузу',
+          onPressed: controller.skipInterTrackDelay,
+          icon: Icon(
+            Icons.skip_next_rounded,
+            color: AppColors.onMiniPlayer,
+          ),
+        ),
+        IconButton(
+          onPressed: () => controller.stop(),
+          icon: Icon(
+            Icons.close_rounded,
+            color: AppColors.onMiniPlayer,
+            size: 20,
+          ),
+        ),
+      ],
+    );
   }
 
-  Widget rowControllers(
+  Widget _playingRow(
     AudioPlayerState state,
     AudioPlayerController controller,
   ) {
     return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        IconButton(
-          onPressed: () {
-            ref.read(audioPlayerProvider.notifier).playPrevious();
-          },
-          icon: Icon(Icons.skip_previous),
+        _cover(state.coverUrl, state.coverBytes),
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                state.trackTitle.isEmpty ? 'Сейчас играет' : state.trackTitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.h3.copyWith(color: AppColors.onMiniPlayer),
+              ),
+              Text(
+                '${_fmt(state.position)} / ${_fmt(state.duration)}',
+                style: AppTypography.caption.copyWith(
+                  color: AppColors.onMiniPlayerMuted,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
         ),
         IconButton(
-          icon: Icon(state.isPlaying ? Icons.pause : Icons.play_arrow),
           onPressed: () {
             if (state.isPlaying) {
               controller.pause();
@@ -109,44 +149,55 @@ class _AudioPlayerWindowState extends ConsumerState<AudioPlayerWindow> {
               controller.resume();
             }
           },
+          icon: Icon(
+            state.isPlaying
+                ? Icons.pause_rounded
+                : Icons.play_arrow_rounded,
+            color: AppColors.onMiniPlayer,
+          ),
         ),
         IconButton(
-          onPressed: () {
-            ref.read(audioPlayerProvider.notifier).playNext();
-          },
-          icon: Icon(Icons.skip_next),
+          onPressed: () => controller.stop(),
+          icon: Icon(
+            Icons.close_rounded,
+            color: AppColors.onMiniPlayer,
+            size: 20,
+          ),
         ),
       ],
     );
   }
 
-  Widget sliderDuration(
-    AudioPlayerState state,
-    AudioPlayerController controller,
-  ) {
-    return Slider(
-      thumbColor: Colors.white,
-      activeColor: Colors.white,
-      inactiveColor: Colors.grey.withAlpha(150),
-      min: 0,
-      max: state.duration.inMilliseconds.toDouble(),
-      value: (_sliderValue ?? 0).clamp(
-        0.0,
-        state.duration.inMilliseconds.toDouble(),
-      ),
-      onChanged: (value) {
-        setState(() {
-          _isUserInteracting = true;
-          _sliderValue = value;
-        });
-      },
-      onChangeEnd: (value) {
-        setState(() {
-          _isUserInteracting = false;
-          _sliderValue = value;
-        });
-        controller.seek(Duration(milliseconds: value.toInt()));
-      },
+  Widget _cover(String? url, Uint8List? bytes) {
+    final fallback = Icon(
+      Icons.music_note_rounded,
+      color: AppColors.onMiniPlayerMuted,
+      size: 20,
     );
+    return Container(
+      width: 44,
+      height: 44,
+      decoration: BoxDecoration(
+        color: AppColors.onMiniPlayer.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: bytes != null && bytes.isNotEmpty
+          ? Image.memory(
+              bytes,
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => fallback,
+            )
+          : url != null
+              ? YandexPreviewImage(url: url, fallback: fallback)
+              : fallback,
+    );
+  }
+
+  String _fmt(Duration duration) {
+    String twoDigits(int n) => n.toString().padLeft(2, '0');
+    final minutes = twoDigits(duration.inMinutes.remainder(60));
+    final seconds = twoDigits(duration.inSeconds.remainder(60));
+    return '$minutes:$seconds';
   }
 }

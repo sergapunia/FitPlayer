@@ -14,6 +14,8 @@ class PlaylistModel {
   final int updatedAtMs;
   final bool likedByMe;
   final bool savedByMe;
+  /// Id публичного оригинала, если плейлист импортирован из публичных.
+  final String? sourcePublicId;
 
   PlaylistModel({
     required this.id,
@@ -26,6 +28,7 @@ class PlaylistModel {
     this.updatedAtMs = 0,
     this.likedByMe = false,
     this.savedByMe = false,
+    this.sourcePublicId,
   });
 
   int get tracksCount => tracks.length;
@@ -41,6 +44,7 @@ class PlaylistModel {
     int? updatedAtMs,
     bool? likedByMe,
     bool? savedByMe,
+    String? sourcePublicId,
   }) {
     return PlaylistModel(
       id: id ?? this.id,
@@ -53,6 +57,7 @@ class PlaylistModel {
       updatedAtMs: updatedAtMs ?? this.updatedAtMs,
       likedByMe: likedByMe ?? this.likedByMe,
       savedByMe: savedByMe ?? this.savedByMe,
+      sourcePublicId: sourcePublicId ?? this.sourcePublicId,
     );
   }
 
@@ -66,6 +71,7 @@ class PlaylistModel {
       'ownerId': ownerId,
       'ownerName': ownerName,
       'updatedAtMs': updatedAtMs,
+      if (sourcePublicId != null) 'sourcePublicId': sourcePublicId,
     };
   }
 
@@ -101,6 +107,7 @@ class PlaylistModel {
       updatedAtMs: (map['updatedAtMs'] as num?)?.toInt() ?? 0,
       likedByMe: map['likedByMe'] == true,
       savedByMe: map['savedByMe'] == true,
+      sourcePublicId: map['sourcePublicId']?.toString(),
     );
   }
 

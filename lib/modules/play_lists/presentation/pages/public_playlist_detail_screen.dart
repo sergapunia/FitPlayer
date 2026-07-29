@@ -1,7 +1,9 @@
+import 'package:fitplayer_flutter/core/ui_kit/ui_kit.dart';
+import 'package:fitplayer_flutter/modules/auth/riverpod/uid_state.dart';
 import 'package:fitplayer_flutter/modules/audio_player/riverpod/audio_player_service.dart';
+import 'package:fitplayer_flutter/modules/media_service/presentation/widgets/track_cover_thumb.dart';
 import 'package:fitplayer_flutter/modules/play_lists/domain/models/playlist_model.dart';
 import 'package:fitplayer_flutter/modules/play_lists/domain/services/playlist_yandex_path.dart';
-import 'package:fitplayer_flutter/modules/play_lists/riverpod/playlists_stat.dart';
 import 'package:fitplayer_flutter/modules/play_lists/riverpod/public_playlists_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,33 +16,41 @@ class PublicPlaylistDetailScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final play = ref.watch(currentPublicPlaylistProvider);
     if (play == null) {
-      return const Scaffold(
-        body: Center(child: Text('Плейлист не выбран')),
+      return Scaffold(
+        backgroundColor: AppColors.background,
+        body: const AppEmptyState(message: 'Плейлист не выбран'),
       );
     }
 
+    final uid = ref.watch(uidUserFirebase);
+    final isMine = uid != null && play.ownerId == uid;
+
     return Scaffold(
+      backgroundColor: AppColors.background,
       appBar: AppBar(
         title: Text(play.name),
         actions: [
-          IconButton(
-            tooltip: 'Лайк',
-            onPressed: () =>
-                ref.read(publicPlaylistsProvider.notifier).toggleLike(play.id),
-            icon: Icon(
-              play.likedByMe ? Icons.favorite : Icons.favorite_border,
-              color: play.likedByMe ? Colors.red : null,
+          if (!isMine)
+            IconButton(
+              tooltip: 'Лайк',
+              onPressed: () =>
+                  ref.read(publicPlaylistsProvider.notifier).toggleLike(play.id),
+              icon: Icon(
+                play.likedByMe ? Icons.favorite : Icons.favorite_border,
+                color: play.likedByMe ? AppColors.danger : AppColors.ink,
+              ),
             ),
-          ),
-          IconButton(
-            tooltip: play.savedByMe ? 'Убрать закладку' : 'В закладки',
-            onPressed: () =>
-                ref.read(publicPlaylistsProvider.notifier).toggleSave(play.id),
-            icon: Icon(
-              play.savedByMe ? Icons.bookmark : Icons.bookmark_border,
-              color: play.savedByMe ? Colors.orange : null,
+          if (!isMine)
+            IconButton(
+              tooltip: play.savedByMe ? 'Убрать закладку' : 'В закладки',
+              onPressed: () => ref
+                  .read(publicPlaylistsProvider.notifier)
+                  .toggleSave(play.id),
+              icon: Icon(
+                play.savedByMe ? Icons.bookmark : Icons.bookmark_border,
+                color: play.savedByMe ? AppColors.ink : AppColors.secondaryText,
+              ),
             ),
-          ),
           IconButton(
             tooltip: 'Поделиться',
             onPressed: () {
@@ -54,56 +64,57 @@ class PublicPlaylistDetailScreen extends ConsumerWidget {
             },
             icon: const Icon(Icons.share),
           ),
-          IconButton(
-            tooltip: 'Добавить себе',
-            onPressed: () async {
-              await ref
-                  .read(playlistProvider.notifier)
-                  .importPublicPlaylist(play);
-              if (!context.mounted) return;
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Плейлист добавлен в «Мои»')),
-              );
-            },
-            icon: const Icon(Icons.playlist_add),
-          ),
         ],
       ),
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.page,
+              AppSpacing.xs,
+              AppSpacing.page,
+              AppSpacing.xxs,
+            ),
             child: Row(
               children: [
-                const Icon(Icons.public, size: 18, color: Colors.blueGrey),
-                const SizedBox(width: 6),
+                Icon(Icons.public, size: 18, color: AppColors.secondaryText),
+                const SizedBox(width: AppSpacing.xs),
                 Expanded(
                   child: Text(
                     play.ownerName ?? 'Пользователь',
-                    style: TextStyle(color: Colors.grey.shade700),
+                    style: AppTypography.caption,
                   ),
                 ),
                 Icon(
-                  play.likedByMe ? Icons.favorite : Icons.favorite_border,
+                  play.likedByMe && !isMine
+                      ? Icons.favorite
+                      : Icons.favorite_border,
                   size: 16,
-                  color: play.likedByMe ? Colors.red : null,
+                  color: play.likedByMe && !isMine
+                      ? AppColors.danger
+                      : AppColors.secondaryText,
                 ),
-                const SizedBox(width: 4),
-                Text('${play.likesCount}'),
+                const SizedBox(width: AppSpacing.xxs),
+                Text('${play.likesCount}', style: AppTypography.caption),
               ],
             ),
           ),
           Expanded(
             child: play.tracks.isEmpty
-                ? const Center(child: Text('В плейлисте нет треков'))
+                ? const AppEmptyState(message: 'В плейлисте нет треков')
                 : ListView.builder(
                     itemCount: play.tracks.length,
                     itemBuilder: (context, i) {
                       final track = play.tracks[i];
-                      return ListTile(
-                        leading: const Icon(Icons.audiotrack),
-                        title: Text(track.name),
-                        subtitle: Text(track.path),
+                      final diskPath = PlaylistYandexPath.toDiskPath(track);
+                      return AppListRow(
+                        title: track.name,
+                        subtitle: track.path,
+                        indexLabel: '${i + 1}',
+                        leading: TrackCoverThumb(
+                          resourcePath: diskPath,
+                          fileName: track.name,
+                        ),
                         onTap: () => _play(ref, play, i),
                       );
                     },
@@ -112,14 +123,11 @@ class PublicPlaylistDetailScreen extends ConsumerWidget {
           if (play.tracks.isNotEmpty)
             SafeArea(
               child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton.icon(
-                    onPressed: () => _play(ref, play, 0),
-                    icon: const Icon(Icons.play_arrow),
-                    label: const Text('Слушать'),
-                  ),
+                padding: const EdgeInsets.all(AppSpacing.sm),
+                child: AppPrimaryButton(
+                  label: 'Слушать',
+                  icon: Icons.play_arrow,
+                  onPressed: () => _play(ref, play, 0),
                 ),
               ),
             ),

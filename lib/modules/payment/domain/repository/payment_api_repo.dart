@@ -1,118 +1,13 @@
 import 'dart:convert';
 import 'package:fitplayer_flutter/core/domain/services/api_config.dart';
 import 'package:fitplayer_flutter/core/domain/services/session_log_service.dart';
+import 'package:fitplayer_flutter/modules/payment/domain/models/payment_api_results.dart';
 import 'package:fitplayer_flutter/modules/payment/domain/models/payment_data_model.dart';
 import 'package:fitplayer_flutter/modules/payment/domain/models/status_pay_model.dart';
 import 'package:fitplayer_flutter/modules/payment/domain/models/subscription_user_model.dart';
 import 'package:http/http.dart' as http;
 
-class ServerTraceLog {
-  final String level;
-  final String step;
-  final String message;
-  final int timestampMs;
-  final Map<String, dynamic>? data;
-
-  const ServerTraceLog({
-    required this.level,
-    required this.step,
-    required this.message,
-    required this.timestampMs,
-    this.data,
-  });
-
-  factory ServerTraceLog.fromMap(Map<String, dynamic> map) {
-    return ServerTraceLog(
-      level: map['level']?.toString() ?? 'info',
-      step: map['step']?.toString() ?? '',
-      message: map['message']?.toString() ?? '',
-      timestampMs: (map['timestampMs'] as num?)?.toInt() ?? 0,
-      data: map['data'] is Map
-          ? Map<String, dynamic>.from(map['data'] as Map)
-          : null,
-    );
-  }
-
-  @override
-  String toString() =>
-      '[$level] $step: $message${data != null ? ' | $data' : ''}';
-}
-
-class CancelSubscriptionResult {
-  final bool success;
-  final int refundAmount;
-  final String message;
-  final String errorCode;
-  final List<ServerTraceLog> logs;
-  final Map<String, dynamic> details;
-
-  const CancelSubscriptionResult({
-    required this.success,
-    required this.refundAmount,
-    required this.message,
-    this.errorCode = '',
-    this.logs = const [],
-    this.details = const {},
-  });
-}
-
-class SubscriptionSyncResult {
-  final bool active;
-  final bool expiredAndCleared;
-  final bool renewed;
-  final bool autoRenew;
-  final int remainingMs;
-  final int refundAmount;
-  final SubscriptionUserModel? subscription;
-  final String message;
-  final String errorCode;
-  final List<ServerTraceLog> logs;
-  final Map<String, dynamic> details;
-
-  const SubscriptionSyncResult({
-    required this.active,
-    required this.expiredAndCleared,
-    required this.renewed,
-    required this.autoRenew,
-    required this.remainingMs,
-    required this.refundAmount,
-    required this.subscription,
-    required this.message,
-    this.errorCode = '',
-    this.logs = const [],
-    this.details = const {},
-  });
-}
-
-class ConfirmPaymentResult {
-  final StatusPayModel status;
-  final bool subscriptionApplied;
-  final SubscriptionUserModel? subscription;
-  final List<ServerTraceLog> logs;
-  final Map<String, dynamic> details;
-
-  const ConfirmPaymentResult({
-    required this.status,
-    required this.subscriptionApplied,
-    required this.subscription,
-    this.logs = const [],
-    this.details = const {},
-  });
-}
-
-class InitPaymentResult {
-  final PaymentDataModel? payData;
-  final List<ServerTraceLog> logs;
-  final Map<String, dynamic> details;
-
-  const InitPaymentResult({
-    required this.payData,
-    this.logs = const [],
-    this.details = const {},
-  });
-}
-
-/// Клиент FastAPI модуля payments. Вся логика Tinkoff/Firebase на сервере.
+/// Клиент FastAPI payments. Вся логика Tinkoff/Firebase на сервере.
 class PaymentApiRepo {
   Uri _uri(String path, [Map<String, String>? query]) {
     return Uri.parse('${ApiConfig.baseUrl}$path').replace(queryParameters: query);
