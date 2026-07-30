@@ -1,7 +1,13 @@
 import 'package:flutter/material.dart';
 
 class DialogService {
-  static void showMyDialog(BuildContext context, Function(BuildContext) dialog) {
-    showDialog(context: context, builder: (dContext) => dialog(dContext));
+  static Future<T?> showMyDialog<T>(
+    BuildContext context,
+    Widget Function(BuildContext) dialog,
+  ) {
+    return showDialog<T>(
+      context: context,
+      builder: (dContext) => dialog(dContext),
+    );
   }
 }

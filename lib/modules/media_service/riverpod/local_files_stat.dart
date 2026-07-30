@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:fitplayer_flutter/core/domain/services/dev_log.dart';
 
 import 'package:fitplayer_flutter/modules/media_service/domain/repository/downloader_repository.dart';
+import 'package:fitplayer_flutter/modules/media_service/domain/services/folder_novelty_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:path/path.dart' as p;
@@ -26,6 +27,7 @@ class LocalFilesNotifier extends StateNotifier<LocalFilesState> {
           currentPath: '',
           pathStack: [],
           isLoad: true,
+          novelFolderPaths: {},
         ),
       ) {
     init();
@@ -75,14 +77,41 @@ class LocalFilesNotifier extends StateNotifier<LocalFilesState> {
       }
     }
 
+    await _loadFolder(
+      folderRelativePath: folderRelativePath,
+      pathStack: oldStack,
+    );
+  }
+
+  /// Перезагрузка текущей папки без сброса навигации.
+  Future<void> refreshCurrent() async {
+    await _loadFolder(
+      folderRelativePath: state.currentPath,
+      pathStack: List<String>.from(state.pathStack),
+    );
+  }
+
+  Future<void> _loadFolder({
+    required String folderRelativePath,
+    required List<String> pathStack,
+  }) async {
+    state = state.copyWith(isLoad: true);
     List<LocalFileInfo> files = await _repo.listRelative(folderRelativePath);
     files = files.where((f) => !unvisibleDirs.contains(f.name)).toList();
-    final currentPath = folderRelativePath;
+    final groupKey =
+        FolderNoveltyService.groupKeyFromRelative(folderRelativePath);
+    final novel = FolderNoveltyService.consumeNovelty(
+      groupKey: groupKey,
+      folders: files
+          .where((f) => f.isDerictory)
+          .map((f) => (path: f.path, name: f.name)),
+    );
     state = state.copyWith(
       files: files,
-      currentPath: currentPath,
-      pathStack: oldStack,
+      currentPath: folderRelativePath,
+      pathStack: pathStack,
       isLoad: false,
+      novelFolderPaths: novel,
     );
   }
 
@@ -90,18 +119,24 @@ class LocalFilesNotifier extends StateNotifier<LocalFilesState> {
     if (state.pathStack.isNotEmpty) {
       final newStack = List<String>.from(state.pathStack);
       final lastPath = newStack.removeLast();
-      await openFolder(lastPath);
-      state = state.copyWith(pathStack: newStack);
+      await _loadFolder(
+        folderRelativePath: lastPath,
+        pathStack: newStack,
+      );
     } else {
-      await openFolder('');
-      state = state.copyWith(pathStack: []);
+      await _loadFolder(folderRelativePath: '', pathStack: []);
     }
+  }
+
+  String getFolderName() {
+    if (state.currentPath.isEmpty) return '';
+    return p.basename(state.currentPath.replaceAll('\\', '/'));
   }
 
   Future<void> deleteFile(LocalFileInfo fileInfo) async {
     try {
       await _repo.delete(fileInfo);
-      await init();
+      await refreshCurrent();
     } catch (e) {
       log('Error deleting file: $e');
     }
@@ -110,7 +145,7 @@ class LocalFilesNotifier extends StateNotifier<LocalFilesState> {
   Future<void> deleteDirectory(String relativeDirPath) async {
     try {
       await _repo.deleteDirectory(relativeDirPath);
-      await init();
+      await refreshCurrent();
     } catch (e) {
       log('Error deleting directory: $e');
     }
@@ -136,11 +171,13 @@ class LocalFilesState {
   final String currentPath;
   final List<String> pathStack;
   final bool isLoad;
+  final Set<String> novelFolderPaths;
   LocalFilesState({
     required this.files,
     required this.currentPath,
     required this.pathStack,
     required this.isLoad,
+    this.novelFolderPaths = const {},
   });
 
   LocalFilesState copyWith({
@@ -148,12 +185,14 @@ class LocalFilesState {
     String? currentPath,
     List<String>? pathStack,
     bool? isLoad,
+    Set<String>? novelFolderPaths,
   }) {
     return LocalFilesState(
       files: files ?? this.files,
       currentPath: currentPath ?? this.currentPath,
       pathStack: pathStack ?? this.pathStack,
       isLoad: isLoad ?? this.isLoad,
+      novelFolderPaths: novelFolderPaths ?? this.novelFolderPaths,
     );
   }
 }

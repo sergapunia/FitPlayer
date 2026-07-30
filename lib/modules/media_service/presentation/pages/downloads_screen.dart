@@ -11,45 +11,63 @@ class LocalFilesView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(localFilesProvider);
+    final folderName = ref.read(localFilesProvider.notifier).getFolderName();
+
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: Column(
-        children: [
-          if (state.pathStack.isNotEmpty)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: IconButton(
-                icon: const Icon(Icons.arrow_back),
-                tooltip: 'Назад',
-                onPressed: () {
-                  ref.read(localFilesProvider.notifier).goBack();
-                },
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (folderName.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.page,
+                  AppSpacing.xs,
+                  AppSpacing.page,
+                  AppSpacing.sm,
+                ),
+                child: Text(folderName, style: AppTypography.h1),
               ),
+            if (state.pathStack.isNotEmpty || state.currentPath.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(
+                  left: AppSpacing.page,
+                  top: AppSpacing.xs,
+                ),
+                child: TextButton.icon(
+                  onPressed: () {
+                    ref.read(localFilesProvider.notifier).goBack();
+                  },
+                  icon: const Icon(Icons.chevron_left_rounded),
+                  label: Text('Назад', style: AppTypography.buttonSecondary),
+                ),
+              ),
+            Expanded(
+              child: state.isLoad && state.files.isEmpty
+                  ? const Center(child: CircularProgressIndicator())
+                  : state.files.isEmpty
+                      ? const AppEmptyState(
+                          icon: Icons.download_outlined,
+                          message: 'У вас нет скачанных файлов',
+                        )
+                      : ListView.builder(
+                          itemCount: state.files.length,
+                          itemBuilder: (context, index) {
+                            final item = state.files[index];
+                            return ItemLocalFile(
+                              file: item,
+                              playAudioCallback: () {
+                                ref
+                                    .read(audioPlayerProvider.notifier)
+                                    .playAudiosForLocalDir(state.files, index);
+                              },
+                            );
+                          },
+                        ),
             ),
-          Expanded(
-            child: state.isLoad && state.files.isEmpty
-                ? const Center(child: CircularProgressIndicator())
-                : state.files.isEmpty
-                    ? const AppEmptyState(
-                        icon: Icons.download_outlined,
-                        message: 'У вас нет скачанных файлов',
-                      )
-                    : ListView.builder(
-                        itemCount: state.files.length,
-                        itemBuilder: (context, index) {
-                          final item = state.files[index];
-                          return ItemLocalFile(
-                            file: item,
-                            playAudioCallback: () {
-                              ref
-                                  .read(audioPlayerProvider.notifier)
-                                  .playAudiosForLocalDir(state.files, index);
-                            },
-                          );
-                        },
-                      ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

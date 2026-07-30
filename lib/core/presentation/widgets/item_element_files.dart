@@ -10,6 +10,7 @@ import 'package:fitplayer_flutter/modules/media_service/domain/services/program_
 import 'package:fitplayer_flutter/modules/media_service/domain/use_case/chek_type_files_service.dart';
 import 'package:fitplayer_flutter/modules/media_service/presentation/pages/yandex_pdf_viewer.dart';
 import 'package:fitplayer_flutter/modules/media_service/presentation/widgets/item_local_file.dart';
+import 'package:fitplayer_flutter/modules/media_service/presentation/widgets/new_folder_badge.dart';
 import 'package:fitplayer_flutter/modules/media_service/presentation/widgets/track_cover_thumb.dart';
 import 'package:fitplayer_flutter/modules/media_service/riverpod/downloads_state.dart';
 import 'package:fitplayer_flutter/modules/media_service/riverpod/local_files_stat.dart';
@@ -154,39 +155,37 @@ class _ItemElementFilesState extends ConsumerState<ItemElementFiles> {
     final audioFallback = isAudio ? null : widget.item.preview;
 
     final programLabel = ProgramLabelService.fromPath(widget.item.path);
+    final isNewFolder = typeFile == TypeFile.dir &&
+        ref.watch(yandexDiscState).novelFolderPaths.contains(widget.item.path);
 
-    return AppListRow(
-      indexLabel: typeFile == TypeFile.dir ? null : indexLabel,
-      leading: showCover
-          ? TrackCoverThumb(
-              resourcePath: widget.item.path,
-              fileName: widget.item.name,
-              isDirectory: typeFile == TypeFile.dir,
-              fallbackIcon: fallbackIcon,
-              fallbackPreview: audioFallback,
-            )
-          : Icon(fallbackIcon, color: AppColors.ink, size: 22),
-      title: PathService.nameWithoutExtension(widget.item.name),
-      meta: typeFile == TypeFile.dir ? null : programLabel,
-      subtitle: typeFile == TypeFile.dir
-          ? null
-          : typeFile == TypeFile.audio
-              ? 'Аудио'
-              : typeFile == TypeFile.video
-                  ? 'Видео'
-                  : typeFile == TypeFile.pdf
-                      ? 'PDF'
-                      : null,
-      onTap: _onItemTap,
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (typeFile == TypeFile.audio || typeFile == TypeFile.video)
-            Icon(Icons.play_arrow_rounded, color: AppColors.ink, size: 22),
-          if (isDownloadingMode) downloadButton(),
-        ],
+    return WithNewFolderBadge(
+      show: isNewFolder,
+      child: AppListRow(
+        indexLabel: typeFile == TypeFile.dir ? null : indexLabel,
+        leading: showCover
+            ? TrackCoverThumb(
+                resourcePath: widget.item.path,
+                fileName: widget.item.name,
+                isDirectory: typeFile == TypeFile.dir,
+                fallbackIcon: fallbackIcon,
+                fallbackPreview: audioFallback,
+              )
+            : Icon(fallbackIcon, color: AppColors.ink, size: 22),
+        title: PathService.nameWithoutExtension(widget.item.name),
+        meta: typeFile == TypeFile.dir ? null : programLabel,
+        subtitle: typeFile == TypeFile.dir
+            ? null
+            : typeFile == TypeFile.audio
+                ? 'Аудио'
+                : typeFile == TypeFile.video
+                    ? 'Видео'
+                    : typeFile == TypeFile.pdf
+                        ? 'PDF'
+                        : null,
+        onTap: _onItemTap,
+        trailing: isDownloadingMode ? downloadButton() : null,
+        onTrailingTap: null,
       ),
-      onTrailingTap: null,
     );
   }
 

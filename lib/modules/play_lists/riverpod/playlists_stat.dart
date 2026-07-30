@@ -95,7 +95,7 @@ class PlaylistNotifier extends StateNotifier<PlaylistsState> {
     );
   }
 
-  Future<void> addNewPlaylist(String name) async {
+  Future<String> addNewPlaylist(String name) async {
     List<PlaylistModel> old = [...state.playlists];
     var uuid = Uuid();
     String id = uuid.v4();
@@ -110,6 +110,7 @@ class PlaylistNotifier extends StateNotifier<PlaylistsState> {
     );
     state = state.copyWith(playlists: old);
     await _localRepo.savePlaylists(old);
+    return id;
   }
 
   Future<void> removePlaylist(String id) async {
@@ -227,6 +228,13 @@ class PlaylistNotifier extends StateNotifier<PlaylistsState> {
     return _validation.filterValidPlaylists(state.playlists, track);
   }
 
+  List<String> playlistIdsContainingTrack(TrackInPlaylist track) {
+    return state.playlists
+        .where((p) => p.tracks.contains(track))
+        .map((p) => p.id)
+        .toList();
+  }
+
   PlaylistModel? _getPlaylistWithId(String id) {
     List<PlaylistModel> data =
         state.playlists.where((e) => e.id == id).toList();
@@ -251,6 +259,29 @@ class PlaylistNotifier extends StateNotifier<PlaylistsState> {
     await init();
   }
 
+  /// Синхронизирует членство уже скачанного трека по отмеченным плейлистам.
+  Future<void> syncTrackInPlaylists(
+    TrackInPlaylist track,
+    List<String> selectedIds,
+  ) async {
+    final valid = getPlaylistsValidateForTrack(track);
+    final currentlyIn = valid
+        .where((p) => p.tracks.contains(track))
+        .map((p) => p.id)
+        .toSet();
+    final selected = selectedIds.toSet();
+
+    final futures = <Future>[];
+    for (final id in selected.difference(currentlyIn)) {
+      futures.add(addTrackToPlaylist(id, track));
+    }
+    for (final id in currentlyIn.difference(selected)) {
+      futures.add(removeTrackFromPlaylist(id, track));
+    }
+    await Future.wait(futures);
+    await init();
+  }
+
   Future<void> addTrackToMultyPlaylists(
     List<String> ids,
     TrackInPlaylist track,
@@ -266,7 +297,9 @@ class PlaylistNotifier extends StateNotifier<PlaylistsState> {
   }
 
   Future<void> addTrackToPlaylist(String id, TrackInPlaylist track) async {
-    if (_validation.canAddTrack(_getPlaylistWithId(id), track)) {
+    final play = _getPlaylistWithId(id);
+    if (play == null || play.tracks.contains(track)) return;
+    if (_validation.canAddTrack(play, track)) {
       List<PlaylistModel> old = [...state.playlists];
       for (int i = 0; i < old.length; i += 1) {
         if (old[i].id == id) {

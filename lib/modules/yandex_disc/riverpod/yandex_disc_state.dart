@@ -2,6 +2,8 @@
 import 'package:fitplayer_flutter/core/domain/services/dev_log.dart';
 
 import 'package:fitplayer_flutter/main.dart';
+import 'package:fitplayer_flutter/modules/media_service/domain/services/folder_novelty_service.dart';
+import 'package:fitplayer_flutter/modules/media_service/domain/services/folder_number_service.dart';
 import 'package:fitplayer_flutter/modules/yandex_disc/domain/repository/yandex_disc_repo.dart';
 import 'package:fitplayer_flutter/modules/yandex_disc/domain/services/yandex_disc_browse_service.dart';
 import 'package:fitplayer_flutter/modules/yandex_disc/riverpod/programms_name_provider.dart';
@@ -31,6 +33,7 @@ class YandexNotifier extends StateNotifier<YandexDiscState> {
           currentPath: _defaultPat,
           pathStack: [],
           loading: false,
+          novelFolderPaths: {},
         ),
       ) {
     init();
@@ -63,17 +66,40 @@ class YandexNotifier extends StateNotifier<YandexDiscState> {
         files: filteredList,
         currentPath: state.currentPath,
       );
-      final withPreview = withCovers.where((f) => f.preview != null).length;
+      final sorted = FolderNumberService.sortFoldersByNumberDesc(
+        items: withCovers,
+        nameOf: (f) => f.name,
+        isDirectory: (f) => f.type == 'dir',
+      );
+      final groupKey = FolderNoveltyService.groupKeyFromDiskPath(
+        state.currentPath,
+        _baseFolder,
+      );
+      final novel = FolderNoveltyService.consumeNovelty(
+        groupKey: groupKey,
+        folders: sorted
+            .where((f) => f.type == 'dir')
+            .map((f) => (path: f.path, name: f.name)),
+      );
+      final withPreview = sorted.where((f) => f.preview != null).length;
       log(
-        'Loaded ${withCovers.length} items, $withPreview with preview '
+        'Loaded ${sorted.length} items, $withPreview with preview '
         'at ${state.currentPath}',
         name: 'cover',
       );
-      state = state.copyWith(files: withCovers, loading: false);
+      if (novel.isNotEmpty) {
+        log('New folders for $groupKey: $novel', name: 'folder.novelty');
+      }
+      state = state.copyWith(
+        files: sorted,
+        loading: false,
+        novelFolderPaths: novel,
+      );
     } catch (e) {
       state = state.copyWith(
         errorMessage: "Error load files yandex: $e",
         loading: false,
+        novelFolderPaths: {},
       );
     }
   }
@@ -119,12 +145,14 @@ class YandexDiscState {
   final String currentPath;
   final List<String> pathStack;
   final bool loading;
+  final Set<String> novelFolderPaths;
   YandexDiscState({
     required this.files,
     this.errorMessage,
     required this.currentPath,
     required this.pathStack,
     required this.loading,
+    this.novelFolderPaths = const {},
   });
 
   YandexDiscState copyWith({
@@ -133,6 +161,7 @@ class YandexDiscState {
     String? currentPath,
     List<String>? pathStack,
     bool? loading,
+    Set<String>? novelFolderPaths,
   }) {
     return YandexDiscState(
       files: files ?? this.files,
@@ -140,6 +169,7 @@ class YandexDiscState {
       currentPath: currentPath ?? this.currentPath,
       pathStack: pathStack ?? this.pathStack,
       loading: loading ?? this.loading,
+      novelFolderPaths: novelFolderPaths ?? this.novelFolderPaths,
     );
   }
 }

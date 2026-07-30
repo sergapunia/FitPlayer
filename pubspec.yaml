@@ -2,7 +2,7 @@ name: fitplayer_flutter
 description: "A new Flutter project."
 publish_to: 'none'
 
-version: 1.0.4+4
+version: 1.0.8+8
 
 environment:
   sdk: ^3.7.2

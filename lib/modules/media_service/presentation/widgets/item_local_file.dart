@@ -1,3 +1,4 @@
+import 'package:fitplayer_flutter/core/domain/services/dialog_service.dart';
 import 'package:fitplayer_flutter/core/domain/services/path_service.dart';
 import 'package:fitplayer_flutter/core/routes/go_router_service.dart';
 import 'package:fitplayer_flutter/core/ui_kit/ui_kit.dart';
@@ -6,8 +7,11 @@ import 'package:fitplayer_flutter/modules/media_service/domain/models/local_file
 import 'package:fitplayer_flutter/modules/media_service/domain/services/program_label_service.dart';
 import 'package:fitplayer_flutter/modules/media_service/domain/use_case/chek_type_files_service.dart';
 import 'package:fitplayer_flutter/modules/media_service/presentation/pages/pdf_viewer_screen.dart';
+import 'package:fitplayer_flutter/modules/media_service/presentation/widgets/new_folder_badge.dart';
 import 'package:fitplayer_flutter/modules/media_service/presentation/widgets/track_cover_thumb.dart';
 import 'package:fitplayer_flutter/modules/media_service/riverpod/local_files_stat.dart';
+import 'package:fitplayer_flutter/modules/play_lists/domain/models/track_in_playlist.dart';
+import 'package:fitplayer_flutter/modules/play_lists/presentation/widgets/select_playlist_dialog.dart';
 import 'package:fitplayer_flutter/modules/video_player/riverpod/video_player_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -133,7 +137,14 @@ class _ItemLocalFileState extends ConsumerState<ItemLocalFile> {
         typeFile == TypeFile.video ||
         typeFile == TypeFile.pdf ||
         (widget.fallbackPreview != null && widget.fallbackPreview!.isNotEmpty);
-    return AppListRow(
+    final isNewFolder = typeFile == TypeFile.dir &&
+        ref
+            .watch(localFilesProvider)
+            .novelFolderPaths
+            .contains(widget.file.path);
+    return WithNewFolderBadge(
+      show: isNewFolder,
+      child: AppListRow(
       leading: showCover
           ? TrackCoverThumb(
               resourcePath: _coverResourcePath ?? '',
@@ -150,16 +161,56 @@ class _ItemLocalFileState extends ConsumerState<ItemLocalFile> {
           : ProgramLabelService.fromPath(
               widget.yandexResourcePath ?? widget.file.path,
             ),
-      subtitle: typeFile == TypeFile.dir ? 'Папка' : 'Скачано',
+      subtitle: typeFile == TypeFile.dir ? null : 'Скачано',
       onTap: onTap,
-      trailing: IconButton(
-        onPressed: _confirmDelete,
-        icon: Icon(
-          Icons.delete_outline_rounded,
-          color: AppColors.secondaryText,
-          size: 20,
-        ),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (typeFile == TypeFile.audio)
+            IconButton(
+              tooltip: 'В плейлист',
+              onPressed: _openAddToPlaylist,
+              icon: Icon(
+                Icons.playlist_add_rounded,
+                color: AppColors.secondaryText,
+                size: 20,
+              ),
+            ),
+          IconButton(
+            onPressed: _confirmDelete,
+            icon: Icon(
+              Icons.delete_outline_rounded,
+              color: AppColors.secondaryText,
+              size: 20,
+            ),
+          ),
+        ],
       ),
+    ),
+    );
+  }
+
+  Future<TrackInPlaylist> _toTrackInPlaylist() async {
+    if (widget.yandexResourcePath != null) {
+      return TrackInPlaylist(
+        name: widget.file.name,
+        path: PathService.extractRelativeFolderPath(widget.yandexResourcePath!),
+      );
+    }
+    final baseDirPath =
+        await ref.read(localFilesProvider.notifier).getBasePath();
+    final relative = p.relative(widget.file.path, from: baseDirPath);
+    var folder = p.dirname(relative).replaceAll('\\', '/');
+    if (folder == '.') folder = '';
+    return TrackInPlaylist(name: widget.file.name, path: folder);
+  }
+
+  Future<void> _openAddToPlaylist() async {
+    final track = await _toTrackInPlaylist();
+    if (!mounted) return;
+    DialogService.showMyDialog(
+      context,
+      (_) => SelectPlaylistDialog.forLocalTrack(track: track),
     );
   }
 

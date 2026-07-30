@@ -27,7 +27,7 @@ class AppDialogShell extends StatelessWidget {
       content: content,
       actionsPadding: const EdgeInsets.fromLTRB(
         AppSpacing.md,
-        0,
+        AppSpacing.xs,
         AppSpacing.md,
         AppSpacing.md,
       ),
@@ -35,10 +35,16 @@ class AppDialogShell extends StatelessWidget {
       actions: actions == null || actions!.isEmpty
           ? null
           : [
-              for (var i = 0; i < actions!.length; i++) ...[
-                if (i > 0) const SizedBox(width: AppSpacing.sm),
-                actions![i],
-              ],
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (var i = 0; i < actions!.length; i++) ...[
+                    if (i > 0) const SizedBox(height: AppSpacing.sm),
+                    actions![i],
+                  ],
+                ],
+              ),
             ],
     );
   }

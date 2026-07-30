@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:audio_service/audio_service.dart';
@@ -30,15 +29,20 @@ class AudioPlayerController extends StateNotifier<AudioPlayerState> {
   final AudioPlayer _player = AudioPlayer();
   Ref ref;
   List<TrackToPlayModel> _playlist = [];
-  List<int> _order = [];
-  int _currentIndex = 0;
-  int? _pendingIndex;
   Timer? _gapTicker;
+  Timer? _fadeTicker;
+  int _fadeGen = 0;
+  bool _fadingOutTail = false;
+  int? _lastUiIndex;
   StreamSubscription<PlayerState>? _playerStateSub;
   StreamSubscription<Duration?>? _durationSub;
   StreamSubscription<Duration>? _positionSub;
-  StreamSubscription<ProcessingState>? _processingSub;
-  bool _handlingComplete = false;
+  StreamSubscription<int?>? _currentIndexSub;
+  StreamSubscription<PositionDiscontinuity>? _discontinuitySub;
+  bool _startingGap = false;
+
+  /// Длительность мягкого схода/нарастания громкости.
+  static const Duration _fadeDuration = Duration(milliseconds: 2800);
 
   AudioPlayerController({required this.ref}) : super(AudioPlayerState()) {
     _playerStateSub = _player.playerStateStream.listen((playerState) {
@@ -55,14 +59,112 @@ class AudioPlayerController extends StateNotifier<AudioPlayerState> {
     _positionSub = _player.positionStream.listen((position) {
       if (!state.isInterTrackDelay) {
         state = state.copyWith(position: position);
+        _updateCrossfadeOut(position);
       }
     });
 
-    _processingSub = _player.processingStateStream.listen((ps) {
-      if (ps == ProcessingState.completed) {
-        _onTrackCompleted();
+    _currentIndexSub = _player.currentIndexStream.listen((index) {
+      if (index == null) return;
+      final indexChanged = _lastUiIndex != null && _lastUiIndex != index;
+      _syncUiFromIndex(index);
+      _lastUiIndex = index;
+      if (indexChanged && !state.isInterTrackDelay) {
+        // Новый трек без паузы — мягкий fade-in (кроссфейд).
+        unawaited(_fadeIn());
       }
     });
+
+    // Автопереход трека (не seek) — пауза между треками.
+    // seekToNext с экрана блокировки идёт как seek → без задержки.
+    _discontinuitySub = _player.positionDiscontinuityStream.listen((event) {
+      if (event.reason != PositionDiscontinuityReason.autoAdvance) return;
+      if (_startingGap || state.isInterTrackDelay) return;
+      final delay = ref.read(trackDelayProvider);
+      if (delay <= Duration.zero) return;
+      unawaited(_beginInterTrackDelay(delay));
+    });
+
+    _player.setLoopMode(LoopMode.all);
+  }
+
+  bool get _delayEnabled => ref.read(trackDelayProvider) > Duration.zero;
+
+  void _cancelFade() {
+    _fadeTicker?.cancel();
+    _fadeTicker = null;
+    _fadeGen++;
+  }
+
+  Future<void> _setVolume(double v) async {
+    try {
+      await _player.setVolume(v.clamp(0.0, 1.0));
+    } catch (_) {}
+  }
+
+  /// В конце трека (только если задержка выкл.) плавно гасим громкость.
+  void _updateCrossfadeOut(Duration position) {
+    if (_delayEnabled || state.isInterTrackDelay || !state.isPlaying) return;
+    final duration = state.duration;
+    if (duration <= _fadeDuration) return;
+
+    final remaining = duration - position;
+    if (remaining > _fadeDuration) {
+      if (_fadingOutTail) {
+        _fadingOutTail = false;
+        unawaited(_setVolume(1));
+      }
+      return;
+    }
+    if (remaining <= Duration.zero) return;
+
+    _fadingOutTail = true;
+    final t = remaining.inMilliseconds / _fadeDuration.inMilliseconds;
+    unawaited(_setVolume(t));
+  }
+
+  /// Мягкий старт следующего трека: 0 → 1.
+  Future<void> _fadeIn() async {
+    _cancelFade();
+    _fadingOutTail = false;
+    final gen = _fadeGen;
+    await _setVolume(0);
+    final steps = 28;
+    final stepMs = (_fadeDuration.inMilliseconds / steps).round().clamp(20, 120);
+    var step = 0;
+    _fadeTicker = Timer.periodic(Duration(milliseconds: stepMs), (t) {
+      if (gen != _fadeGen) {
+        t.cancel();
+        return;
+      }
+      step++;
+      final v = (step / steps).clamp(0.0, 1.0);
+      unawaited(_setVolume(v));
+      if (step >= steps) {
+        t.cancel();
+        _fadeTicker = null;
+      }
+    });
+  }
+
+  void _syncUiFromIndex(int index) {
+    if (_playlist.isEmpty || index < 0 || index >= _playlist.length) return;
+    final track = _playlist[index];
+    if (state.isInterTrackDelay) {
+      // Во время паузы показываем следующий трек.
+      state = state.copyWith(
+        trackTitle: track.title,
+        programLabel: track.programLabel,
+        coverUrl: track.coverUrl,
+        coverBytes: track.coverBytes,
+      );
+      return;
+    }
+    state = state.copyWith(
+      trackTitle: track.title,
+      programLabel: track.programLabel,
+      coverUrl: track.coverUrl,
+      coverBytes: track.coverBytes,
+    );
   }
 
   Future<void> _stopVideoPlayer() async {
@@ -92,10 +194,9 @@ class AudioPlayerController extends StateNotifier<AudioPlayerState> {
     }
 
     state = state.copyWith(isLoad: true, isExpanded: false);
-    await _cancelGap(clearPending: true);
+    await _cancelGap();
     _playlist = await _generateTracksFromYandex(audioOnly);
-    _rebuildOrder(preferFirst: start);
-    await _playIndex(start);
+    await _playPlaylist(start);
   }
 
   Future<void> playAudiosForLocalDir(
@@ -121,21 +222,9 @@ class AudioPlayerController extends StateNotifier<AudioPlayerState> {
     }
 
     state = state.copyWith(isLoad: true, isExpanded: false);
-    await _cancelGap(clearPending: true);
+    await _cancelGap();
     _playlist = await _generateTracksFromLocal(audioOnly);
-    _rebuildOrder(preferFirst: start);
-    await _playIndex(start);
-  }
-
-  void _rebuildOrder({int? preferFirst}) {
-    _order = List.generate(_playlist.length, (i) => i);
-    if (state.isShuffle && _order.length > 1) {
-      _order.shuffle(math.Random());
-      if (preferFirst != null) {
-        _order.remove(preferFirst);
-        _order.insert(0, preferFirst);
-      }
-    }
+    await _playPlaylist(start);
   }
 
   Future<Uri?> _writeTempCover(int key, Uint8List bytes) async {
@@ -179,26 +268,42 @@ class AudioPlayerController extends StateNotifier<AudioPlayerState> {
     );
   }
 
-  Future<void> _playIndex(int index) async {
+  /// Очередь через ConcatenatingAudioSource — нужен для next/prev на lock screen.
+  Future<void> _playPlaylist(int startIndex) async {
     if (_playlist.isEmpty) return;
-    final i = index.clamp(0, _playlist.length - 1);
-    _currentIndex = i;
-    _pendingIndex = null;
-    final track = _playlist[i];
     try {
-      final tag = await _mediaItemFor(track, i);
-      final AudioSource source;
-      if (track.isLocal) {
-        source = AudioSource.file(track.path, tag: tag);
-      } else {
-        final url = await YandexDiskAPI.shared.getDirectVideoUrl(
-          path: track.path,
-        );
-        source = AudioSource.uri(url, tag: tag);
+      final sources = <AudioSource>[];
+      for (var i = 0; i < _playlist.length; i++) {
+        final track = _playlist[i];
+        final tag = await _mediaItemFor(track, i);
+        if (track.isLocal) {
+          sources.add(AudioSource.file(track.path, tag: tag));
+        } else {
+          final url = await YandexDiskAPI.shared.getDirectVideoUrl(
+            path: track.path,
+          );
+          sources.add(AudioSource.uri(url, tag: tag));
+        }
       }
-      await _player.setAudioSource(source);
-      // LoopMode.one обрабатываем сами в _onTrackCompleted.
-      await _player.setLoopMode(LoopMode.off);
+      final playlistSrc = ConcatenatingAudioSource(children: sources);
+      final start = startIndex.clamp(0, sources.length - 1);
+
+      await _player.setAudioSource(
+        playlistSrc,
+        initialIndex: start,
+        initialPosition: Duration.zero,
+      );
+      await _player.setLoopMode(state.loopMode);
+      await _player.setShuffleModeEnabled(state.isShuffle);
+      if (state.isShuffle) {
+        await _player.shuffle();
+      }
+
+      final track = _playlist[start];
+      _lastUiIndex = start;
+      _fadingOutTail = false;
+      _cancelFade();
+      await _setVolume(1);
       state = state.copyWith(
         trackTitle: track.title,
         programLabel: track.programLabel,
@@ -222,82 +327,47 @@ class AudioPlayerController extends StateNotifier<AudioPlayerState> {
     }
   }
 
-  int? _nextIndex() {
-    if (_playlist.isEmpty || _order.isEmpty) return null;
-    final pos = _order.indexOf(_currentIndex);
-    if (pos < 0) return null;
-    if (pos + 1 < _order.length) return _order[pos + 1];
-    if (state.loopMode == LoopMode.all) return _order.first;
-    return null;
-  }
-
-  int? _previousIndex() {
-    if (_playlist.isEmpty || _order.isEmpty) return null;
-    final pos = _order.indexOf(_currentIndex);
-    if (pos < 0) return null;
-    if (pos - 1 >= 0) return _order[pos - 1];
-    if (state.loopMode == LoopMode.all) return _order.last;
-    return null;
-  }
-
-  Future<void> _onTrackCompleted() async {
-    if (_handlingComplete || state.isInterTrackDelay) return;
-    _handlingComplete = true;
+  Future<void> _beginInterTrackDelay(Duration total) async {
+    if (_startingGap) return;
+    _startingGap = true;
     try {
-      if (state.loopMode == LoopMode.one) {
-        await _player.seek(Duration.zero);
-        await _player.play();
-        return;
-      }
-      final next = _nextIndex();
-      if (next == null) {
-        state = state.copyWith(isPlaying: false);
-        return;
-      }
-      final delay = ref.read(trackDelayProvider);
-      if (delay <= Duration.zero) {
-        await _playIndex(next);
-      } else {
-        await _beginInterTrackDelay(next, delay);
-      }
+      await _player.pause();
+      _cancelFade();
+      _fadingOutTail = false;
+      await _setVolume(0);
+      final idx = (_player.currentIndex ?? 0).clamp(0, _playlist.length - 1);
+      final upcoming = _playlist[idx];
+      state = state.copyWith(
+        isInterTrackDelay: true,
+        interTrackRemaining: total,
+        interTrackTotal: total,
+        isPlaying: false,
+        trackTitle: upcoming.title,
+        programLabel: upcoming.programLabel,
+        coverUrl: upcoming.coverUrl,
+        coverBytes: upcoming.coverBytes,
+        position: Duration.zero,
+      );
+
+      _gapTicker?.cancel();
+      final started = DateTime.now();
+      _gapTicker = Timer.periodic(const Duration(milliseconds: 200), (t) {
+        final left = total - DateTime.now().difference(started);
+        if (left <= Duration.zero) {
+          t.cancel();
+          skipInterTrackDelay();
+        } else {
+          state = state.copyWith(interTrackRemaining: left);
+        }
+      });
     } finally {
-      _handlingComplete = false;
+      _startingGap = false;
     }
   }
 
-  Future<void> _beginInterTrackDelay(int nextIndex, Duration total) async {
-    await _player.pause();
-    _pendingIndex = nextIndex;
-    final upcoming = _playlist[nextIndex];
-    state = state.copyWith(
-      isInterTrackDelay: true,
-      interTrackRemaining: total,
-      interTrackTotal: total,
-      isPlaying: false,
-      trackTitle: upcoming.title,
-      programLabel: upcoming.programLabel,
-      coverUrl: upcoming.coverUrl,
-      coverBytes: upcoming.coverBytes,
-      position: Duration.zero,
-    );
-
-    _gapTicker?.cancel();
-    final started = DateTime.now();
-    _gapTicker = Timer.periodic(const Duration(milliseconds: 200), (t) {
-      final left = total - DateTime.now().difference(started);
-      if (left <= Duration.zero) {
-        t.cancel();
-        skipInterTrackDelay();
-      } else {
-        state = state.copyWith(interTrackRemaining: left);
-      }
-    });
-  }
-
-  Future<void> _cancelGap({bool clearPending = false}) async {
+  Future<void> _cancelGap() async {
     _gapTicker?.cancel();
     _gapTicker = null;
-    if (clearPending) _pendingIndex = null;
     if (state.isInterTrackDelay) {
       state = state.copyWith(
         isInterTrackDelay: false,
@@ -307,18 +377,20 @@ class AudioPlayerController extends StateNotifier<AudioPlayerState> {
     }
   }
 
-  /// Досрочный пропуск паузы между треками.
+  /// Досрочный пропуск паузы — трек уже выбран плеером, play + fade-in.
   Future<void> skipInterTrackDelay() async {
-    final next = _pendingIndex;
-    await _cancelGap(clearPending: true);
-    if (next == null) return;
-    await _playIndex(next);
+    await _cancelGap();
+    await _fadeIn();
+    await _player.play();
   }
 
   Future<void> toggleShuffle() async {
     final enabled = !state.isShuffle;
+    await _player.setShuffleModeEnabled(enabled);
+    if (enabled) {
+      await _player.shuffle();
+    }
     state = state.copyWith(isShuffle: enabled);
-    _rebuildOrder(preferFirst: _currentIndex);
   }
 
   /// off → all → one → off
@@ -328,6 +400,7 @@ class AudioPlayerController extends StateNotifier<AudioPlayerState> {
       LoopMode.all => LoopMode.one,
       LoopMode.one => LoopMode.off,
     };
+    await _player.setLoopMode(next);
     state = state.copyWith(loopMode: next);
   }
 
@@ -421,32 +494,43 @@ class AudioPlayerController extends StateNotifier<AudioPlayerState> {
       await skipInterTrackDelay();
       return;
     }
-    final next = _nextIndex();
-    if (next == null) return;
-    await _playIndex(next);
+    if (_player.hasNext) {
+      _fadingOutTail = false;
+      await _player.seekToNext();
+      // fade-in сработает через currentIndexStream
+    }
   }
 
   Future<void> playPrevious() async {
     if (state.isInterTrackDelay) {
-      await _cancelGap(clearPending: true);
+      await _cancelGap();
     }
+    _fadingOutTail = false;
     if (_player.position > const Duration(seconds: 3)) {
+      await _setVolume(1);
       await _player.seek(Duration.zero);
+      await _player.play();
       return;
     }
-    final prev = _previousIndex();
-    if (prev == null) {
+    if (_player.hasPrevious) {
+      await _player.seekToPrevious();
+      await _player.play();
+      // fade-in через currentIndexStream
+    } else {
+      await _setVolume(1);
       await _player.seek(Duration.zero);
-      return;
+      await _player.play();
     }
-    await _playIndex(prev);
   }
 
   Future<void> stop() async {
-    await _cancelGap(clearPending: true);
+    await _cancelGap();
+    _cancelFade();
+    _fadingOutTail = false;
+    _lastUiIndex = null;
+    await _setVolume(1);
     await _player.stop();
     _playlist = [];
-    _order = [];
     state = state.copyWith(
       isTrackView: false,
       isExpanded: false,
@@ -477,16 +561,21 @@ class AudioPlayerController extends StateNotifier<AudioPlayerState> {
 
   Future<void> seek(Duration position) async {
     if (state.isInterTrackDelay) return;
+    _fadingOutTail = false;
+    _cancelFade();
+    await _setVolume(1);
     await _player.seek(position);
   }
 
   @override
   void dispose() {
     _gapTicker?.cancel();
+    _cancelFade();
     _playerStateSub?.cancel();
     _durationSub?.cancel();
     _positionSub?.cancel();
-    _processingSub?.cancel();
+    _currentIndexSub?.cancel();
+    _discontinuitySub?.cancel();
     _player.dispose();
     super.dispose();
   }

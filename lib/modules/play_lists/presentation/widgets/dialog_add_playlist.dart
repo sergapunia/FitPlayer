@@ -8,12 +8,31 @@ class DialogAddPlaylist extends ConsumerStatefulWidget {
   const DialogAddPlaylist({super.key});
 
   @override
-  ConsumerState<ConsumerStatefulWidget> createState() =>
-      _DialogAddPlaylistState();
+  ConsumerState<DialogAddPlaylist> createState() => _DialogAddPlaylistState();
 }
 
 class _DialogAddPlaylistState extends ConsumerState<DialogAddPlaylist> {
-  TextEditingController nameController = TextEditingController();
+  final TextEditingController nameController = TextEditingController();
+  bool _busy = false;
+
+  Future<void> _add() async {
+    final name = nameController.text.trim();
+    if (name.isEmpty || _busy) return;
+    setState(() => _busy = true);
+    final playlistNotifier = ref.read(playlistProvider.notifier);
+    try {
+      final id = await playlistNotifier.addNewPlaylist(name);
+      if (mounted) Navigator.pop(context, id);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  void dispose() {
+    nameController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -24,20 +43,14 @@ class _DialogAddPlaylistState extends ConsumerState<DialogAddPlaylist> {
         AppSecondaryButton(
           label: 'Отмена',
           expanded: false,
-          onPressed: () => Navigator.pop(context),
+          onPressed: _busy ? null : () => Navigator.pop(context),
         ),
         AppPrimaryButton(
           label: 'Добавить',
           icon: Icons.add,
           expanded: false,
-          onPressed: () {
-            if (nameController.text.isNotEmpty) {
-              ref
-                  .read(playlistProvider.notifier)
-                  .addNewPlaylist(nameController.text);
-              Navigator.pop(context);
-            }
-          },
+          isLoading: _busy,
+          onPressed: _busy ? null : _add,
         ),
       ],
     );

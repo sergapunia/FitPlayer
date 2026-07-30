@@ -1,12 +1,10 @@
 import 'package:fitplayer_flutter/core/domain/services/dialog_service.dart';
-import 'package:fitplayer_flutter/core/riverpod/theme_mode_provider.dart';
 import 'package:fitplayer_flutter/core/ui_kit/ui_kit.dart';
 import 'package:fitplayer_flutter/modules/auth/presentation/widgets/sing_out_dialog.dart';
 import 'package:fitplayer_flutter/modules/auth/riverpod/user_info_provider.dart';
 import 'package:fitplayer_flutter/modules/profile/presentation/widgets/delete_account_dialog.dart';
 import 'package:fitplayer_flutter/modules/profile/presentation/widgets/premium_status_card.dart';
 import 'package:fitplayer_flutter/modules/profile/presentation/widgets/telegram_nick_field.dart';
-import 'package:fitplayer_flutter/modules/profile/presentation/widgets/theme_mode_setting.dart';
 import 'package:fitplayer_flutter/modules/profile/presentation/widgets/track_delay_setting.dart';
 import 'package:fitplayer_flutter/modules/support/presentation/widgets/report_problem_dialog.dart';
 import 'package:flutter/material.dart';
@@ -37,8 +35,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    ref.watch(themeModeProvider);
-    Theme.of(context).brightness;
     final user = ref.watch(userDataProvider);
 
     return Scaffold(
@@ -71,8 +67,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   ),
                   const SizedBox(height: AppSpacing.md),
                   const PremiumStatusCard(),
-                  const SizedBox(height: AppSpacing.lg),
-                  const ThemeModeSetting(),
                   const SizedBox(height: AppSpacing.lg),
                   const TelegramNickField(),
                   const SizedBox(height: AppSpacing.lg),

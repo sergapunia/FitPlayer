@@ -5,7 +5,6 @@ import 'package:fitplayer_flutter/modules/play_lists/presentation/pages/public_p
 import 'package:fitplayer_flutter/modules/play_lists/riverpod/public_playlists_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:share_plus/share_plus.dart';
 
 class PublicPlaylistTile extends ConsumerWidget {
   const PublicPlaylistTile({super.key, required this.play});
@@ -41,7 +40,7 @@ class PublicPlaylistTile extends ConsumerWidget {
                 Padding(
                   padding: const EdgeInsets.only(left: AppSpacing.xxs),
                   child: Icon(
-                    Icons.bookmark,
+                    Icons.download_done_rounded,
                     size: 18,
                     color: AppColors.ink,
                   ),
@@ -87,30 +86,18 @@ class PublicPlaylistTile extends ConsumerWidget {
                 ),
               if (!isMine)
                 IconButton(
-                  tooltip: play.savedByMe ? 'Убрать закладку' : 'В закладки',
+                  tooltip: play.savedByMe ? 'Убрать из загрузок' : 'Скачать',
                   onPressed: () => ref
                       .read(publicPlaylistsProvider.notifier)
                       .toggleSave(play.id),
                   icon: Icon(
-                    play.savedByMe ? Icons.bookmark : Icons.bookmark_border,
+                    play.savedByMe
+                        ? Icons.download_done_rounded
+                        : Icons.download_rounded,
                     color:
                         play.savedByMe ? AppColors.ink : AppColors.secondaryText,
                   ),
                 ),
-              IconButton(
-                tooltip: 'Поделиться',
-                onPressed: () {
-                  SharePlus.instance.share(
-                    ShareParams(
-                      text:
-                          'Плейлист «${play.name}» в FitPlayer'
-                          '${play.ownerName != null ? ' от ${play.ownerName}' : ''}'
-                          ' (${play.tracksCount} треков, ❤ ${play.likesCount})',
-                    ),
-                  );
-                },
-                icon: Icon(Icons.share, color: AppColors.secondaryText),
-              ),
             ],
           ),
         ],

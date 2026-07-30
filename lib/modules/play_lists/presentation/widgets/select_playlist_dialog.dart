@@ -12,8 +12,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class SelectPlaylistDialog extends ConsumerStatefulWidget {
-  const SelectPlaylistDialog({super.key, required this.resourse});
-  final DiskResource resourse;
+  /// Скачать с Диска и добавить в выбранные плейлисты.
+  const SelectPlaylistDialog({super.key, required this.resourse}) : track = null;
+
+  /// Уже скачанный трек — только членство в плейлистах.
+  const SelectPlaylistDialog.forLocalTrack({
+    super.key,
+    required this.track,
+  }) : resourse = null;
+
+  final DiskResource? resourse;
+  final TrackInPlaylist? track;
+
+  bool get alreadyDownloaded => track != null;
 
   @override
   ConsumerState<ConsumerStatefulWidget> createState() =>
@@ -23,27 +34,51 @@ class SelectPlaylistDialog extends ConsumerStatefulWidget {
 class _SelectPlaylistDialogState extends ConsumerState<SelectPlaylistDialog> {
   List<String> selectedIds = [];
   bool _busy = false;
+  bool _selectionReady = false;
 
-  Future<void> _downloadAndAdd() async {
-    if (_busy) return;
-    setState(() => _busy = true);
+  TrackInPlaylist get _track =>
+      widget.track ??
+      TrackInPlaylist(
+        name: widget.resourse!.name,
+        path: PathService.extractRelativeFolderPath(widget.resourse!.path),
+      );
 
-    final messenger = ScaffoldMessenger.of(context);
-    final fileName = widget.resourse.name;
-
-    try {
-      final result = await ref
-          .read(downloadProvider.notifier)
-          .startDownloadYandex(widget.resourse);
-
-      if (result.outcome == DownloadYandexOutcome.success) {
-        await ref
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      setState(() {
+        selectedIds = ref
             .read(playlistProvider.notifier)
-            .addDownloadedTrackToPlaylists(selectedIds, widget.resourse);
+            .playlistIdsContainingTrack(_track);
+        _selectionReady = true;
+      });
+    });
+  }
+
+  void _downloadAndAdd() {
+    if (_busy || widget.resourse == null) return;
+
+    final ids = List<String>.from(selectedIds);
+    final resource = widget.resourse!;
+    final track = _track;
+    final fileName = resource.name;
+    final downloadNotifier = ref.read(downloadProvider.notifier);
+    final playlistNotifier = ref.read(playlistProvider.notifier);
+    final messenger = ScaffoldMessenger.of(context);
+
+    Navigator.pop(context);
+
+    // Скачивание в фоне — прогресс сверху, как у видео.
+    Future<void>(() async {
+      final result = await downloadNotifier.startDownloadYandex(resource);
+      if (result.outcome == DownloadYandexOutcome.success) {
+        await playlistNotifier.syncTrackInPlaylists(track, ids);
         messenger.showSnackBar(
           SnackBar(content: Text('Файл $fileName скачан!')),
         );
-      } else {
+      } else if (result.outcome != DownloadYandexOutcome.cancelled) {
         messenger.showSnackBar(
           SnackBar(
             content: Text(
@@ -52,24 +87,44 @@ class _SelectPlaylistDialogState extends ConsumerState<SelectPlaylistDialog> {
           ),
         );
       }
-    } finally {
-      if (mounted) {
-        Navigator.pop(context);
-      }
+    });
+  }
+
+  Future<void> _saveMembership() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+
+    final playlistNotifier = ref.read(playlistProvider.notifier);
+    final ids = List<String>.from(selectedIds);
+    final track = _track;
+    try {
+      Navigator.pop(context);
+      await playlistNotifier.syncTrackInPlaylists(track, ids);
+    } catch (_) {
+      // уже закрыли диалог
     }
+  }
+
+  Future<void> _createPlaylist() async {
+    final newId = await DialogService.showMyDialog<String>(
+      context,
+      (_) => const DialogAddPlaylist(),
+    );
+    if (!mounted || newId == null) return;
+    setState(() {
+      if (!selectedIds.contains(newId)) {
+        selectedIds = [...selectedIds, newId];
+      }
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     ref.watch(playlistProvider);
-    List<PlaylistModel> currentPlays = ref
+    final currentPlays = ref
         .read(playlistProvider.notifier)
-        .getPlaylistsValidateForTrack(
-          TrackInPlaylist(
-            name: widget.resourse.name,
-            path: PathService.extractRelativeFolderPath(widget.resourse.path),
-          ),
-        );
+        .getPlaylistsValidateForTrack(_track);
+
     return AppDialogShell(
       title: 'Добавить трек в плейлист?',
       content: currentPlays.isEmpty
@@ -77,7 +132,18 @@ class _SelectPlaylistDialogState extends ConsumerState<SelectPlaylistDialog> {
           : SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
-                children: currentPlays.map((e) => playlistItem(e)).toList(),
+                children: [
+                  ...currentPlays.map((e) => playlistItem(e)),
+                  const SizedBox(height: AppSpacing.sm),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      onPressed: _busy ? null : _createPlaylist,
+                      icon: const Icon(Icons.add, size: 18),
+                      label: const Text('Создать плейлист'),
+                    ),
+                  ),
+                ],
               ),
             ),
       actions: [
@@ -87,11 +153,15 @@ class _SelectPlaylistDialogState extends ConsumerState<SelectPlaylistDialog> {
           onPressed: _busy ? null : () => Navigator.pop(context),
         ),
         AppPrimaryButton(
-          label: 'Скачать',
-          icon: Icons.download,
+          label: widget.alreadyDownloaded ? 'Сохранить' : 'Скачать',
+          icon: widget.alreadyDownloaded ? Icons.check : Icons.download,
           expanded: false,
-          isLoading: _busy,
-          onPressed: _busy ? null : _downloadAndAdd,
+          isLoading: widget.alreadyDownloaded
+              ? (_busy || !_selectionReady)
+              : !_selectionReady,
+          onPressed: (!_selectionReady || _busy)
+              ? null
+              : (widget.alreadyDownloaded ? _saveMembership : _downloadAndAdd),
         ),
       ],
     );
@@ -105,24 +175,19 @@ class _SelectPlaylistDialogState extends ConsumerState<SelectPlaylistDialog> {
           'Нет доступных плейлистов.',
           style: AppTypography.caption,
         ),
-        const SizedBox(height: AppSpacing.sm),
+        const SizedBox(height: AppSpacing.md),
         AppPrimaryButton(
           label: 'Создать плейлист',
           icon: Icons.add,
-          expanded: false,
-          onPressed: () {
-            DialogService.showMyDialog(
-              context,
-              (dContext) => DialogAddPlaylist(),
-            );
-          },
+          expanded: true,
+          onPressed: _createPlaylist,
         ),
       ],
     );
   }
 
   Widget playlistItem(PlaylistModel play) {
-    bool selected = selectedIds.contains(play.id);
+    final selected = selectedIds.contains(play.id);
     return AppCard(
       margin: const EdgeInsets.symmetric(vertical: AppSpacing.xxs),
       elevated: false,

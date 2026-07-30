@@ -2,9 +2,9 @@ import 'dart:async';
 
 import 'package:fitplayer_flutter/core/domain/services/connectivity_service.dart';
 import 'package:fitplayer_flutter/core/domain/services/location_service.dart';
+import 'package:fitplayer_flutter/core/domain/services/orientation_service.dart';
 import 'package:fitplayer_flutter/core/domain/services/session_log_service.dart';
 import 'package:fitplayer_flutter/core/domain/services/shared_service.dart';
-import 'package:fitplayer_flutter/core/riverpod/theme_mode_provider.dart';
 import 'package:fitplayer_flutter/core/routes/go_router_service.dart';
 import 'package:fitplayer_flutter/core/ui_kit/app_theme.dart';
 import 'package:fitplayer_flutter/firebase_options.dart';
@@ -48,6 +48,8 @@ Future<void> _bootstrap() async {
   await SharedService.pref.setBool("isRu", isRu);
   await SharedService.pref.setBool("isDow", isRu);
   await SharedService.init();
+  // Приложение всегда вертикально; landscape только на fullscreen-видео.
+  await OrientationService.lockPortrait();
   // Android 13+: разрешение на медиа-уведомление в шторке.
   try {
     await Permission.notification.request();
@@ -118,12 +120,11 @@ class _FitPlayerAppState extends ConsumerState<FitPlayerApp>
 
   @override
   Widget build(BuildContext context) {
-    final themeMode = ref.watch(themeModeProvider);
     return MaterialApp.router(
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
-      themeMode: themeMode,
+      themeMode: ThemeMode.system,
       builder: (context, child) => appThemeBinder(child: child),
       routerConfig: router,
     );

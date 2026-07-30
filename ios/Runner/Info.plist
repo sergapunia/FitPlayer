@@ -41,10 +41,39 @@
 			</dict>
 		</dict>
 	</dict>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>FitPlayer использует локальную сеть для отладки и подключения к устройству разработчика.</string>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_dartVmService._tcp</string>
+	</array>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Доступ к микрофону требуется для корректной работы аудиоплеера и фонового воспроизведения музыки.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Для сохранения файлов в фотогалерею</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Для доступа к фотогалерее</string>
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<false/>
+		<key>UISceneConfigurations</key>
+		<dict>
+			<key>UIWindowSceneSessionRoleApplication</key>
+			<array>
+				<dict>
+					<key>UISceneClassName</key>
+					<string>UIWindowScene</string>
+					<key>UISceneConfigurationName</key>
+					<string>flutter</string>
+					<key>UISceneDelegateClassName</key>
+					<string>FlutterSceneDelegate</string>
+					<key>UISceneStoryboardFile</key>
+					<string>Main</string>
+				</dict>
+			</array>
+		</dict>
+	</dict>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
 	<key>UIBackgroundModes</key>
