@@ -63,7 +63,7 @@ class YandexDiskAPI {
   }
 
   /// Для файлов без своего preview: видео/pdf/папки берут обложку папки.
-  /// Аудио — нет (иначе Masterclass вместо иконки музыки).
+  /// Аудио и MUSIC-папки — нет (обложка из ID3 треков).
   Future<List<DiskResource>> enrichWithFolderCovers({
     required List<DiskResource> files,
     required String currentPath,
@@ -102,11 +102,21 @@ class YandexDiskAPI {
           n.endsWith('.aac') ||
           n.endsWith('.ogg');
       if (isAudio) return file;
-      if (file.type == 'dir' || _videoExt.any(n.endsWith) || n.endsWith('.pdf')) {
+      // MUSIC-папка: не ставим preview видео — обложку даст первый трек.
+      if (file.type == 'dir' && _isMusicFolderName(file.name)) return file;
+      if (file.type == 'dir' ||
+          _videoExt.any(n.endsWith) ||
+          n.endsWith('.pdf')) {
         return file.copyWith(preview: folderCover);
       }
       return file;
     }).toList();
+  }
+
+  static bool _isMusicFolderName(String name) {
+    final n = name.toLowerCase().replaceAll('_', ' ').trim();
+    if (n == 'music' || n == 'audio' || n == 'tracks') return true;
+    return n.contains('music') || n.endsWith(' audio');
   }
 
   Map<String, String> _headers() {

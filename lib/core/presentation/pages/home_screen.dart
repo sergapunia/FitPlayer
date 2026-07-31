@@ -17,38 +17,38 @@ class HomeScreen extends ConsumerStatefulWidget {
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   Widget build(BuildContext context) {
-    YandexDiscState state = ref.watch(yandexDiscState);
+    final state = ref.watch(yandexDiscState);
 
     log("Is connect interner: $isConnectInterner");
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
-        child:
-            isConnectInterner
-                ? RefreshIndicator(
-                  color: AppColors.ink,
-                  onRefresh: () async {
-                    await ref.read(yandexDiscState.notifier).loadFiles();
-                  },
-                  child: SingleChildScrollView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const DownloadWindowWidget(),
-                        folderTitle(),
-                        backBotton(state),
-                        body(state),
-                        const SizedBox(height: AppSpacing.xxl),
-                      ],
+        child: isConnectInterner
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const DownloadWindowWidget(),
+                  folderTitle(),
+                  backButton(state),
+                  Expanded(
+                    child: RefreshIndicator(
+                      color: AppColors.ink,
+                      onRefresh: () async {
+                        await ref.read(yandexDiscState.notifier).loadFiles();
+                      },
+                      child: SingleChildScrollView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        child: body(state),
+                      ),
                     ),
                   ),
-                )
-                : AppEmptyState(
-                  icon: Icons.wifi_off_rounded,
-                  message:
-                      'Отсутствует подключение к интернету.\nВы можете пользоваться только скачанными файлами',
-                ),
+                ],
+              )
+            : AppEmptyState(
+                icon: Icons.wifi_off_rounded,
+                message:
+                    'Отсутствует подключение к интернету.\nВы можете пользоваться только скачанными файлами',
+              ),
       ),
     );
   }
@@ -59,7 +59,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         padding: EdgeInsets.only(top: AppSpacing.xl),
         child: Center(child: CircularProgressIndicator()),
       );
-    } else if (state.errorMessage != null) {
+    }
+    if (state.errorMessage != null) {
       return Padding(
         padding: const EdgeInsets.all(AppSpacing.md),
         child: Text(
@@ -67,14 +68,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           style: AppTypography.caption.copyWith(color: AppColors.danger),
         ),
       );
-    } else if (state.files.isEmpty) {
-      return const AppEmptyState(message: 'Папка пуста');
-    } else {
-      return const ListFilesAndDirWidget();
     }
+    if (state.files.isEmpty) {
+      return const AppEmptyState(message: 'Папка пуста');
+    }
+    return const Column(
+      children: [
+        ListFilesAndDirWidget(),
+        SizedBox(height: AppSpacing.xxl),
+      ],
+    );
   }
 
-  Widget backBotton(YandexDiscState state) {
+  Widget backButton(YandexDiscState state) {
     if (state.pathStack.isNotEmpty ||
         (state.currentPath != 'disk:/$baseFolderYandex/')) {
       return Padding(

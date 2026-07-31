@@ -6,6 +6,7 @@ import 'package:fitplayer_flutter/core/routes/go_router_service.dart';
 import 'package:fitplayer_flutter/core/ui_kit/ui_kit.dart';
 import 'package:fitplayer_flutter/modules/media_service/domain/models/download_yandex_result.dart';
 import 'package:fitplayer_flutter/modules/media_service/domain/models/local_file_model.dart';
+import 'package:fitplayer_flutter/modules/media_service/domain/services/cover_art_cache.dart';
 import 'package:fitplayer_flutter/modules/media_service/domain/services/program_label_service.dart';
 import 'package:fitplayer_flutter/modules/media_service/domain/use_case/chek_type_files_service.dart';
 import 'package:fitplayer_flutter/modules/media_service/presentation/pages/yandex_pdf_viewer.dart';
@@ -135,7 +136,7 @@ class _ItemElementFilesState extends ConsumerState<ItemElementFiles> {
       return ItemLocalFile(
         file: localFileInfo!,
         yandexResourcePath: widget.item.path,
-        // Аудио — без video preview.
+        // Аудио — только ID3, без preview видео.
         fallbackPreview:
             typeFile == TypeFile.audio ? null : widget.item.preview,
         playAudioCallback: () {
@@ -147,12 +148,13 @@ class _ItemElementFilesState extends ConsumerState<ItemElementFiles> {
     final indexLabel = (widget.index + 1).toString().padLeft(2, '0');
     final fallbackIcon = ChekTypeFilesService.getIconFileForType('', typeFile);
     final isAudio = typeFile == TypeFile.audio;
+    final isMusicFolder = typeFile == TypeFile.dir &&
+        CoverArtCache.isMusicFolderName(widget.item.name);
     final showCover = isAudio ||
+        isMusicFolder ||
         typeFile == TypeFile.video ||
         typeFile == TypeFile.pdf ||
         (widget.item.preview != null && widget.item.preview!.isNotEmpty);
-    // Для аудио не подставляем preview видео — только реальная обложка / иконка.
-    final audioFallback = isAudio ? null : widget.item.preview;
 
     final programLabel = ProgramLabelService.fromPath(widget.item.path);
     final isNewFolder = typeFile == TypeFile.dir &&
@@ -168,7 +170,8 @@ class _ItemElementFilesState extends ConsumerState<ItemElementFiles> {
                 fileName: widget.item.name,
                 isDirectory: typeFile == TypeFile.dir,
                 fallbackIcon: fallbackIcon,
-                fallbackPreview: audioFallback,
+                fallbackPreview:
+                    (isAudio || isMusicFolder) ? null : widget.item.preview,
               )
             : Icon(fallbackIcon, color: AppColors.ink, size: 22),
         title: PathService.nameWithoutExtension(widget.item.name),

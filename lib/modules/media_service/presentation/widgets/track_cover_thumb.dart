@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:fitplayer_flutter/core/ui_kit/ui_kit.dart';
@@ -5,7 +6,9 @@ import 'package:fitplayer_flutter/modules/media_service/domain/services/cover_ar
 import 'package:fitplayer_flutter/modules/media_service/presentation/widgets/yandex_preview_image.dart';
 import 'package:flutter/material.dart';
 
-/// Квадратный превью: сразу fallback, локальные метаданные — апгрейд без блокировки.
+/// Квадратный превью.
+/// Аудио / MUSIC-папка: лоадер → ID3 (без preview видео).
+/// Остальное: preview / картинка в папке.
 class TrackCoverThumb extends StatefulWidget {
   const TrackCoverThumb({
     super.key,
@@ -25,7 +28,7 @@ class TrackCoverThumb extends StatefulWidget {
   final double size;
   final BorderRadius? borderRadius;
   final IconData fallbackIcon;
-  /// Превью релиза (видео/pdf) — показывается сразу.
+  /// Превью релиза (видео/pdf) — не для аудио и MUSIC-папок.
   final String? fallbackPreview;
   final String? localFilePath;
 
@@ -34,9 +37,21 @@ class TrackCoverThumb extends StatefulWidget {
 }
 
 class _TrackCoverThumbState extends State<TrackCoverThumb> {
+  static const _audioExt = ['.mp3', '.m4a', '.flac', '.wav', '.aac', '.ogg'];
+
   String? _url;
   Uint8List? _bytes;
   bool _loading = true;
+  int _loadGen = 0;
+
+  bool get _isAudio {
+    if (widget.isDirectory) return false;
+    final n = widget.fileName.toLowerCase();
+    return _audioExt.any(n.endsWith);
+  }
+
+  bool get _isMusicFolder =>
+      widget.isDirectory && CoverArtCache.isMusicFolderName(widget.fileName);
 
   @override
   void initState() {
@@ -55,25 +70,37 @@ class _TrackCoverThumbState extends State<TrackCoverThumb> {
   }
 
   Future<void> _load() async {
-    // 1) Мгновенно показать готовый preview (видео/pdf).
-    if (widget.fallbackPreview != null && widget.fallbackPreview!.isNotEmpty) {
-      if (mounted) {
+    final gen = ++_loadGen;
+
+    // 1) Готовый preview (не аудио и не MUSIC-папка).
+    if (!_isAudio &&
+        !_isMusicFolder &&
+        widget.fallbackPreview != null &&
+        widget.fallbackPreview!.isNotEmpty) {
+      if (mounted && gen == _loadGen) {
         setState(() {
           _url = widget.fallbackPreview;
           _bytes = null;
           _loading = false;
         });
       }
-    } else {
-      if (mounted) setState(() => _loading = true);
+      return;
     }
 
-    // 2) Локальные метаданные (быстро, без сети).
+    if (mounted && gen == _loadGen) {
+      setState(() {
+        _url = null;
+        _bytes = null;
+        _loading = true;
+      });
+    }
+
+    // 2) Локальные метаданные файла.
     if (widget.localFilePath != null && widget.localFilePath!.isNotEmpty) {
       final embedded = await CoverArtCache.instance.tryEmbeddedLocal(
         widget.localFilePath!,
       );
-      if (!mounted) return;
+      if (!mounted || gen != _loadGen) return;
       if (embedded?.bytes != null) {
         setState(() {
           _bytes = embedded!.bytes;
@@ -84,24 +111,84 @@ class _TrackCoverThumbState extends State<TrackCoverThumb> {
       }
     }
 
-    // 3) Если fallback не было — добрать сетевой cover папки (только disk:/).
-    if (_url == null &&
-        _bytes == null &&
-        widget.resourcePath.startsWith('disk:')) {
+    if (!widget.resourcePath.startsWith('disk:')) {
+      if (mounted && gen == _loadGen) setState(() => _loading = false);
+      return;
+    }
+
+    // 3) MUSIC-папка — ID3 первого трека.
+    if (_isMusicFolder) {
+      Future<void>.delayed(const Duration(seconds: 25), () {
+        if (!mounted || gen != _loadGen) return;
+        if (_loading && _bytes == null) {
+          setState(() => _loading = false);
+        }
+      });
+      try {
+        final art = await CoverArtCache.instance.tryMusicFolderCover(
+          widget.resourcePath,
+        );
+        if (!mounted || gen != _loadGen) return;
+        if (art?.bytes != null) {
+          setState(() {
+            _bytes = art!.bytes;
+            _url = null;
+            _loading = false;
+          });
+        } else {
+          setState(() => _loading = false);
+        }
+      } catch (_) {
+        if (mounted && gen == _loadGen) setState(() => _loading = false);
+      }
+      return;
+    }
+
+    // 4) Папки / видео / pdf — картинка в папке.
+    if (!_isAudio) {
       final art = await CoverArtCache.instance.coverFast(
         resourcePath: widget.resourcePath,
         fileName: widget.fileName,
         isDirectory: widget.isDirectory,
         fallbackPreview: widget.fallbackPreview,
       );
-      if (!mounted) return;
-      setState(() {
-        _url = art?.networkUrl;
-        _bytes = art?.bytes;
-        _loading = false;
-      });
-    } else if (_url == null && _bytes == null) {
-      if (mounted) setState(() => _loading = false);
+      if (!mounted || gen != _loadGen) return;
+      if (art != null && art.hasImage) {
+        setState(() {
+          _url = art.networkUrl;
+          _bytes = art.bytes;
+          _loading = false;
+        });
+        return;
+      }
+      if (mounted && gen == _loadGen) setState(() => _loading = false);
+      return;
+    }
+
+    // 5) Аудио на Диске — только ID3.
+    Future<void>.delayed(const Duration(seconds: 25), () {
+      if (!mounted || gen != _loadGen) return;
+      if (_loading && _bytes == null) {
+        setState(() => _loading = false);
+      }
+    });
+
+    try {
+      final remote = await CoverArtCache.instance.tryEmbeddedRemote(
+        widget.resourcePath,
+      );
+      if (!mounted || gen != _loadGen) return;
+      if (remote?.bytes != null) {
+        setState(() {
+          _bytes = remote!.bytes;
+          _url = null;
+          _loading = false;
+        });
+      } else {
+        setState(() => _loading = false);
+      }
+    } catch (_) {
+      if (mounted && gen == _loadGen) setState(() => _loading = false);
     }
   }
 
@@ -143,7 +230,11 @@ class _TrackCoverThumbState extends State<TrackCoverThumb> {
 
   Widget _fallback() {
     return Icon(
-      widget.isDirectory ? Icons.folder_outlined : widget.fallbackIcon,
+      widget.isDirectory
+          ? (_isMusicFolder
+              ? Icons.music_note_rounded
+              : Icons.folder_outlined)
+          : widget.fallbackIcon,
       color: AppColors.secondaryText,
       size: widget.size * 0.45,
     );

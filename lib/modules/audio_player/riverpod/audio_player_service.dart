@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:audio_service/audio_service.dart';
 import 'package:fitplayer_flutter/core/domain/models/disk_resource.dart';
+import 'package:fitplayer_flutter/core/domain/services/path_service.dart';
 import 'package:fitplayer_flutter/main.dart';
 import 'package:fitplayer_flutter/modules/audio_player/riverpod/track_delay_provider.dart';
 import 'package:fitplayer_flutter/modules/media_service/domain/models/local_file_model.dart';
@@ -30,19 +31,12 @@ class AudioPlayerController extends StateNotifier<AudioPlayerState> {
   Ref ref;
   List<TrackToPlayModel> _playlist = [];
   Timer? _gapTicker;
-  Timer? _fadeTicker;
-  int _fadeGen = 0;
-  bool _fadingOutTail = false;
-  int? _lastUiIndex;
   StreamSubscription<PlayerState>? _playerStateSub;
   StreamSubscription<Duration?>? _durationSub;
   StreamSubscription<Duration>? _positionSub;
   StreamSubscription<int?>? _currentIndexSub;
   StreamSubscription<PositionDiscontinuity>? _discontinuitySub;
   bool _startingGap = false;
-
-  /// Длительность мягкого схода/нарастания громкости.
-  static const Duration _fadeDuration = Duration(milliseconds: 2800);
 
   AudioPlayerController({required this.ref}) : super(AudioPlayerState()) {
     _playerStateSub = _player.playerStateStream.listen((playerState) {
@@ -59,91 +53,27 @@ class AudioPlayerController extends StateNotifier<AudioPlayerState> {
     _positionSub = _player.positionStream.listen((position) {
       if (!state.isInterTrackDelay) {
         state = state.copyWith(position: position);
-        _updateCrossfadeOut(position);
       }
     });
 
     _currentIndexSub = _player.currentIndexStream.listen((index) {
       if (index == null) return;
-      final indexChanged = _lastUiIndex != null && _lastUiIndex != index;
       _syncUiFromIndex(index);
-      _lastUiIndex = index;
-      if (indexChanged && !state.isInterTrackDelay) {
-        // Новый трек без паузы — мягкий fade-in (кроссфейд).
-        unawaited(_fadeIn());
-      }
     });
 
     // Автопереход трека (не seek) — пауза между треками.
     // seekToNext с экрана блокировки идёт как seek → без задержки.
+    // Важно: не вызывать pause() синхронно из этого стрима —
+    // just_audio/rxdart Subject ещё «firing» → Bad state.
     _discontinuitySub = _player.positionDiscontinuityStream.listen((event) {
       if (event.reason != PositionDiscontinuityReason.autoAdvance) return;
       if (_startingGap || state.isInterTrackDelay) return;
       final delay = ref.read(trackDelayProvider);
       if (delay <= Duration.zero) return;
-      unawaited(_beginInterTrackDelay(delay));
+      unawaited(Future(() => _beginInterTrackDelay(delay)));
     });
 
     _player.setLoopMode(LoopMode.all);
-  }
-
-  bool get _delayEnabled => ref.read(trackDelayProvider) > Duration.zero;
-
-  void _cancelFade() {
-    _fadeTicker?.cancel();
-    _fadeTicker = null;
-    _fadeGen++;
-  }
-
-  Future<void> _setVolume(double v) async {
-    try {
-      await _player.setVolume(v.clamp(0.0, 1.0));
-    } catch (_) {}
-  }
-
-  /// В конце трека (только если задержка выкл.) плавно гасим громкость.
-  void _updateCrossfadeOut(Duration position) {
-    if (_delayEnabled || state.isInterTrackDelay || !state.isPlaying) return;
-    final duration = state.duration;
-    if (duration <= _fadeDuration) return;
-
-    final remaining = duration - position;
-    if (remaining > _fadeDuration) {
-      if (_fadingOutTail) {
-        _fadingOutTail = false;
-        unawaited(_setVolume(1));
-      }
-      return;
-    }
-    if (remaining <= Duration.zero) return;
-
-    _fadingOutTail = true;
-    final t = remaining.inMilliseconds / _fadeDuration.inMilliseconds;
-    unawaited(_setVolume(t));
-  }
-
-  /// Мягкий старт следующего трека: 0 → 1.
-  Future<void> _fadeIn() async {
-    _cancelFade();
-    _fadingOutTail = false;
-    final gen = _fadeGen;
-    await _setVolume(0);
-    final steps = 28;
-    final stepMs = (_fadeDuration.inMilliseconds / steps).round().clamp(20, 120);
-    var step = 0;
-    _fadeTicker = Timer.periodic(Duration(milliseconds: stepMs), (t) {
-      if (gen != _fadeGen) {
-        t.cancel();
-        return;
-      }
-      step++;
-      final v = (step / steps).clamp(0.0, 1.0);
-      unawaited(_setVolume(v));
-      if (step >= steps) {
-        t.cancel();
-        _fadeTicker = null;
-      }
-    });
   }
 
   void _syncUiFromIndex(int index) {
@@ -195,7 +125,7 @@ class AudioPlayerController extends StateNotifier<AudioPlayerState> {
 
     state = state.copyWith(isLoad: true, isExpanded: false);
     await _cancelGap();
-    _playlist = await _generateTracksFromYandex(audioOnly);
+    _playlist = await _generateTracksFromYandex(audioOnly, preferIndex: start);
     await _playPlaylist(start);
   }
 
@@ -223,7 +153,7 @@ class AudioPlayerController extends StateNotifier<AudioPlayerState> {
 
     state = state.copyWith(isLoad: true, isExpanded: false);
     await _cancelGap();
-    _playlist = await _generateTracksFromLocal(audioOnly);
+    _playlist = await _generateTracksFromLocal(audioOnly, preferIndex: start);
     await _playPlaylist(start);
   }
 
@@ -300,10 +230,6 @@ class AudioPlayerController extends StateNotifier<AudioPlayerState> {
       }
 
       final track = _playlist[start];
-      _lastUiIndex = start;
-      _fadingOutTail = false;
-      _cancelFade();
-      await _setVolume(1);
       state = state.copyWith(
         trackTitle: track.title,
         programLabel: track.programLabel,
@@ -328,13 +254,16 @@ class AudioPlayerController extends StateNotifier<AudioPlayerState> {
   }
 
   Future<void> _beginInterTrackDelay(Duration total) async {
-    if (_startingGap) return;
+    if (_startingGap || state.isInterTrackDelay) return;
     _startingGap = true;
     try {
-      await _player.pause();
-      _cancelFade();
-      _fadingOutTail = false;
-      await _setVolume(0);
+      // Ещё один тик — страховка от реентрантного pause().
+      await Future<void>.delayed(Duration.zero);
+      if (!state.isInterTrackDelay) {
+        try {
+          await _player.pause();
+        } catch (_) {}
+      }
       final idx = (_player.currentIndex ?? 0).clamp(0, _playlist.length - 1);
       final upcoming = _playlist[idx];
       state = state.copyWith(
@@ -355,7 +284,7 @@ class AudioPlayerController extends StateNotifier<AudioPlayerState> {
         final left = total - DateTime.now().difference(started);
         if (left <= Duration.zero) {
           t.cancel();
-          skipInterTrackDelay();
+          unawaited(skipInterTrackDelay());
         } else {
           state = state.copyWith(interTrackRemaining: left);
         }
@@ -377,10 +306,9 @@ class AudioPlayerController extends StateNotifier<AudioPlayerState> {
     }
   }
 
-  /// Досрочный пропуск паузы — трек уже выбран плеером, play + fade-in.
+  /// Досрочный пропуск паузы — трек уже выбран плеером.
   Future<void> skipInterTrackDelay() async {
     await _cancelGap();
-    await _fadeIn();
     await _player.play();
   }
 
@@ -405,19 +333,45 @@ class AudioPlayerController extends StateNotifier<AudioPlayerState> {
   }
 
   Future<List<TrackToPlayModel>> _generateTracksFromYandex(
-    List<DiskResource> resources,
-  ) async {
-    return Future.wait(resources.map(_getTrackYandex));
+    List<DiskResource> resources, {
+    int preferIndex = 0,
+  }) async {
+    if (resources.isEmpty) return [];
+    final prefer = preferIndex.clamp(0, resources.length - 1);
+    // Сначала выбранный трек — прогревает шаринг обложки папки.
+    final preferred = await _getTrackYandex(resources[prefer]);
+    final others = await Future.wait([
+      for (var i = 0; i < resources.length; i++)
+        if (i != prefer) _getTrackYandex(resources[i]),
+    ]);
+    final result = <TrackToPlayModel>[];
+    var otherIdx = 0;
+    for (var i = 0; i < resources.length; i++) {
+      result.add(i == prefer ? preferred : others[otherIdx++]);
+    }
+    return result;
   }
 
   Future<List<TrackToPlayModel>> _generateTracksFromLocal(
-    List<LocalFileInfo> files,
-  ) async {
-    return Future.wait(files.map(_getTrackLocal));
+    List<LocalFileInfo> files, {
+    int preferIndex = 0,
+  }) async {
+    if (files.isEmpty) return [];
+    final prefer = preferIndex.clamp(0, files.length - 1);
+    final preferred = await _getTrackLocal(files[prefer]);
+    final others = await Future.wait([
+      for (var i = 0; i < files.length; i++)
+        if (i != prefer) _getTrackLocal(files[i]),
+    ]);
+    final result = <TrackToPlayModel>[];
+    var otherIdx = 0;
+    for (var i = 0; i < files.length; i++) {
+      result.add(i == prefer ? preferred : others[otherIdx++]);
+    }
+    return result;
   }
 
   Future<TrackToPlayModel> _getTrackLocal(LocalFileInfo loc) async {
-    String? coverUrl;
     Uint8List? coverBytes;
     try {
       final embedded =
@@ -429,21 +383,18 @@ class AudioPlayerController extends StateNotifier<AudioPlayerState> {
         if (!relative.startsWith('..')) {
           final yandexPath =
               'disk:/$baseFolderYandex/${relative.replaceAll('\\', '/')}';
-          final art = await CoverArtCache.instance.coverFast(
-            resourcePath: yandexPath,
-            fileName: loc.name,
-            isDirectory: loc.isDerictory,
-          );
-          coverUrl = art?.networkUrl;
+          final remote =
+              await CoverArtCache.instance.tryEmbeddedRemote(yandexPath);
+          coverBytes = remote?.bytes;
         }
       }
     } catch (_) {}
     return TrackToPlayModel(
-      title: loc.name,
+      title: PathService.nameWithoutExtension(loc.name),
       path: loc.path,
       isLocal: true,
       programLabel: ProgramLabelService.fromPath(loc.path),
-      coverUrl: coverUrl,
+      coverUrl: null,
       coverBytes: coverBytes,
     );
   }
@@ -453,23 +404,26 @@ class AudioPlayerController extends StateNotifier<AudioPlayerState> {
         .read(localFilesProvider.notifier)
         .getLocalFileInfoIfExists(r.path, r.type == "dir");
     Uint8List? coverBytes;
-    if (loc != null) {
-      final embedded =
-          await CoverArtCache.instance.tryEmbeddedLocal(loc.path);
-      coverBytes = embedded?.bytes;
-    }
-    final art = await CoverArtCache.instance.coverFast(
-      resourcePath: r.path,
-      fileName: r.name,
-      isDirectory: r.type == 'dir',
-    );
+    try {
+      if (loc != null) {
+        final embedded =
+            await CoverArtCache.instance.tryEmbeddedLocal(loc.path);
+        coverBytes = embedded?.bytes;
+      }
+      if (coverBytes == null && r.path.startsWith('disk:')) {
+        final remote =
+            await CoverArtCache.instance.tryEmbeddedRemote(r.path);
+        coverBytes = remote?.bytes;
+      }
+    } catch (_) {}
     final pathForLabel = loc?.path ?? r.path;
+    final rawName = loc?.name ?? r.name;
     return TrackToPlayModel(
-      title: loc?.name ?? r.name,
+      title: PathService.nameWithoutExtension(rawName),
       path: pathForLabel,
       isLocal: loc != null,
       programLabel: ProgramLabelService.fromPath(pathForLabel),
-      coverUrl: coverBytes == null ? art?.networkUrl : null,
+      coverUrl: null,
       coverBytes: coverBytes,
     );
   }
@@ -495,9 +449,7 @@ class AudioPlayerController extends StateNotifier<AudioPlayerState> {
       return;
     }
     if (_player.hasNext) {
-      _fadingOutTail = false;
       await _player.seekToNext();
-      // fade-in сработает через currentIndexStream
     }
   }
 
@@ -505,9 +457,7 @@ class AudioPlayerController extends StateNotifier<AudioPlayerState> {
     if (state.isInterTrackDelay) {
       await _cancelGap();
     }
-    _fadingOutTail = false;
     if (_player.position > const Duration(seconds: 3)) {
-      await _setVolume(1);
       await _player.seek(Duration.zero);
       await _player.play();
       return;
@@ -515,9 +465,7 @@ class AudioPlayerController extends StateNotifier<AudioPlayerState> {
     if (_player.hasPrevious) {
       await _player.seekToPrevious();
       await _player.play();
-      // fade-in через currentIndexStream
     } else {
-      await _setVolume(1);
       await _player.seek(Duration.zero);
       await _player.play();
     }
@@ -525,10 +473,6 @@ class AudioPlayerController extends StateNotifier<AudioPlayerState> {
 
   Future<void> stop() async {
     await _cancelGap();
-    _cancelFade();
-    _fadingOutTail = false;
-    _lastUiIndex = null;
-    await _setVolume(1);
     await _player.stop();
     _playlist = [];
     state = state.copyWith(
@@ -561,16 +505,12 @@ class AudioPlayerController extends StateNotifier<AudioPlayerState> {
 
   Future<void> seek(Duration position) async {
     if (state.isInterTrackDelay) return;
-    _fadingOutTail = false;
-    _cancelFade();
-    await _setVolume(1);
     await _player.seek(position);
   }
 
   @override
   void dispose() {
     _gapTicker?.cancel();
-    _cancelFade();
     _playerStateSub?.cancel();
     _durationSub?.cancel();
     _positionSub?.cancel();

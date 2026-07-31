@@ -22,9 +22,24 @@ class CoverArtCache {
   CoverArtCache._();
   static final CoverArtCache instance = CoverArtCache._();
 
+  static const _audioExt = ['.mp3', '.m4a', '.flac', '.wav', '.aac', '.ogg'];
+
   final YandexDiscRepository _repo = YandexDiscRepository();
   final Map<String, String?> _byFolder = {};
   final Map<String, Future<String?>> _folderInFlight = {};
+  final Map<String, Future<CoverArt?>> _musicFolderInFlight = {};
+
+  /// Папка с треками: MUSIC, BODYPUMP 138 MUSIC, …
+  static bool isMusicFolderName(String name) {
+    final n = name.toLowerCase().replaceAll('_', ' ').trim();
+    if (n == 'music' || n == 'audio' || n == 'tracks') return true;
+    return n.contains('music') || n.endsWith(' audio');
+  }
+
+  static bool isAudioFileName(String name) {
+    final n = name.toLowerCase();
+    return _audioExt.any(n.endsWith);
+  }
 
   String folderPathOf(String resourcePath) {
     final normalized = resourcePath.endsWith('/')
@@ -48,7 +63,6 @@ class CoverArtCache {
       return CoverArt.network(fallbackPreview);
     }
     if (isDirectory) return null;
-    // Локальные пути (/data/..., C:\...) не ходим в API Яндекса.
     if (!resourcePath.startsWith('disk:')) return null;
 
     final folder = folderPathOf(resourcePath);
@@ -59,7 +73,6 @@ class CoverArtCache {
     return null;
   }
 
-  /// Локальные файлы: метаданные с диска (быстро). Remote — не трогаем.
   Future<CoverArt?> tryEmbeddedLocal(String localFilePath) async {
     final bytes =
         await EmbeddedCoverService.instance.fromLocalPath(localFilePath);
@@ -70,15 +83,10 @@ class CoverArtCache {
     return null;
   }
 
-  /// Remote метаданные — только по явному запросу (плеер), с таймаутом.
   Future<CoverArt?> tryEmbeddedRemote(String diskPath) async {
     try {
-      final bytes = await EmbeddedCoverService.instance
-          .fromYandexPath(diskPath)
-          .timeout(const Duration(seconds: 4), onTimeout: () {
-        log('Embedded remote timeout: $diskPath', name: 'cover');
-        return null;
-      });
+      final bytes =
+          await EmbeddedCoverService.instance.fromYandexPath(diskPath);
       if (bytes != null && bytes.isNotEmpty) {
         return CoverArt.memory(bytes);
       }
@@ -86,6 +94,47 @@ class CoverArtCache {
       log('Embedded remote failed: $e', name: 'cover');
     }
     return null;
+  }
+
+  /// Обложка MUSIC-папки: ID3 первого трека внутри.
+  Future<CoverArt?> tryMusicFolderCover(String folderDiskPath) {
+    final key = folderDiskPath.endsWith('/')
+        ? folderDiskPath.substring(0, folderDiskPath.length - 1)
+        : folderDiskPath;
+    final pending = _musicFolderInFlight[key];
+    if (pending != null) return pending;
+
+    final future = () async {
+      try {
+        final hinted = EmbeddedCoverService.instance.peekFolderArt(key);
+        if (hinted != null && hinted.isNotEmpty) {
+          return CoverArt.memory(hinted);
+        }
+
+        final files = await _repo.fetchFiles(path: key);
+        final tracks = files
+            .where((f) => f.type != 'dir' && isAudioFileName(f.name))
+            .toList()
+          ..sort((a, b) => a.name.compareTo(b.name));
+        if (tracks.isEmpty) {
+          log('Music folder has no tracks: $key', name: 'cover');
+          return null;
+        }
+        log(
+          'Music folder cover from first track: ${tracks.first.name}',
+          name: 'cover',
+        );
+        return tryEmbeddedRemote(tracks.first.path);
+      } catch (e) {
+        log('Music folder cover failed: $e', name: 'cover');
+        return null;
+      } finally {
+        _musicFolderInFlight.remove(key);
+      }
+    }();
+
+    _musicFolderInFlight[key] = future;
+    return future;
   }
 
   Future<String?> coverForFolder({

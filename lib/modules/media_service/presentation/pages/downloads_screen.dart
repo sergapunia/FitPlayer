@@ -12,6 +12,8 @@ class LocalFilesView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(localFilesProvider);
     final folderName = ref.read(localFilesProvider.notifier).getFolderName();
+    final showNav =
+        state.pathStack.isNotEmpty || state.currentPath.isNotEmpty;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -29,7 +31,7 @@ class LocalFilesView extends ConsumerWidget {
                 ),
                 child: Text(folderName, style: AppTypography.h1),
               ),
-            if (state.pathStack.isNotEmpty || state.currentPath.isNotEmpty)
+            if (showNav)
               Padding(
                 padding: const EdgeInsets.only(
                   left: AppSpacing.page,

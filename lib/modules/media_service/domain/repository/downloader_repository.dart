@@ -157,6 +157,54 @@ class DownloaderRepository {
     if (await directory.exists()) {
       await directory.delete(recursive: true);
     }
+    await pruneEmptyParents(fullDirPath);
+  }
+
+  /// Удаляет пустые папки вверх от [deletedPath] до корня downloads.
+  /// Папка «пустая», если внутри нет файлов (кроме .meta.json / .partial).
+  Future<void> pruneEmptyParents(String deletedPath) async {
+    final baseDir = await downloadsDir();
+    final baseNorm = p.normalize(baseDir.path);
+    var current = Directory(p.dirname(p.normalize(deletedPath)));
+
+    while (true) {
+      final currNorm = p.normalize(current.path);
+      if (currNorm == baseNorm) break;
+      if (!p.isWithin(baseNorm, currNorm) && currNorm != baseNorm) break;
+
+      if (!await current.exists()) {
+        current = Directory(p.dirname(currNorm));
+        continue;
+      }
+
+      if (await _directoryHasContent(current)) break;
+
+      final parent = Directory(p.dirname(currNorm));
+      try {
+        await current.delete(recursive: true);
+        log('Pruned empty folder: $currNorm', name: 'downloads');
+      } catch (e) {
+        log('Failed to prune $currNorm: $e', name: 'downloads');
+        break;
+      }
+      current = parent;
+    }
+  }
+
+  Future<bool> _directoryHasContent(Directory dir) async {
+    try {
+      await for (final entity in dir.list(recursive: true, followLinks: false)) {
+        if (entity is! File) continue;
+        final path = entity.path;
+        if (path.endsWith('.meta.json') || path.endsWith('.partial')) {
+          continue;
+        }
+        return true;
+      }
+    } catch (_) {
+      return false;
+    }
+    return false;
   }
 
   Future<LocalFileInfo?> getLocalFileInfoIfExists(
@@ -221,6 +269,7 @@ class DownloaderRepository {
     if (await metaFile.exists()) {
       await metaFile.delete();
     }
+    await pruneEmptyParents(f.path);
   }
 
   Future<void> deleteAll() async {

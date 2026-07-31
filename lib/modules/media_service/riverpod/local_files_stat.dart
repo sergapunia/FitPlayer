@@ -136,7 +136,7 @@ class LocalFilesNotifier extends StateNotifier<LocalFilesState> {
   Future<void> deleteFile(LocalFileInfo fileInfo) async {
     try {
       await _repo.delete(fileInfo);
-      await refreshCurrent();
+      await _navigateAfterDelete();
     } catch (e) {
       log('Error deleting file: $e');
     }
@@ -145,9 +145,36 @@ class LocalFilesNotifier extends StateNotifier<LocalFilesState> {
   Future<void> deleteDirectory(String relativeDirPath) async {
     try {
       await _repo.deleteDirectory(relativeDirPath);
-      await refreshCurrent();
+      await _navigateAfterDelete();
     } catch (e) {
       log('Error deleting directory: $e');
+    }
+  }
+
+  /// После удаления: если текущая папка пуста/удалена — поднимаемся вверх.
+  Future<void> _navigateAfterDelete() async {
+    var stack = List<String>.from(state.pathStack);
+    var path = state.currentPath;
+    final base = await getBasePath();
+
+    while (true) {
+      final fullPath = path.isEmpty ? base : p.join(base, path);
+      final exists = path.isEmpty || await Directory(fullPath).exists();
+
+      if (exists) {
+        var files = await _repo.listRelative(path);
+        files = files.where((f) => !unvisibleDirs.contains(f.name)).toList();
+        if (files.isNotEmpty || path.isEmpty) {
+          await _loadFolder(folderRelativePath: path, pathStack: stack);
+          return;
+        }
+      }
+
+      if (stack.isEmpty) {
+        await _loadFolder(folderRelativePath: '', pathStack: []);
+        return;
+      }
+      path = stack.removeLast();
     }
   }
 

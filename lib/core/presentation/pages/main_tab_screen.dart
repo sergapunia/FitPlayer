@@ -6,9 +6,11 @@ import 'package:fitplayer_flutter/modules/audio_player/presentation/pages/audio_
 import 'package:fitplayer_flutter/modules/audio_player/presentation/pages/now_playing_overlay.dart';
 import 'package:fitplayer_flutter/modules/audio_player/riverpod/audio_player_service.dart';
 import 'package:fitplayer_flutter/modules/local_datasource/riverpod/local_data_state.dart';
+import 'package:fitplayer_flutter/modules/media_service/riverpod/local_files_stat.dart';
 import 'package:fitplayer_flutter/modules/payment/presentation/pages/dont_active_subscription_body.dart';
 import 'package:fitplayer_flutter/modules/payment/riverpod/premium_state.dart';
 import 'package:fitplayer_flutter/modules/video_player/presentation/widgets/window_video_palyer.dart';
+import 'package:fitplayer_flutter/modules/yandex_disc/riverpod/yandex_disc_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -29,40 +31,102 @@ class _MainTabScreenState extends ConsumerState<MainTabScreen> {
     super.initState();
   }
 
+  bool _canYandexFolderBack(YandexDiscState yandex) {
+    return yandex.pathStack.isNotEmpty ||
+        yandex.currentPath != 'disk:/$baseFolderYandex/';
+  }
+
+  bool _canLocalFolderBack(LocalFilesState local) {
+    return local.pathStack.isNotEmpty || local.currentPath.isNotEmpty;
+  }
+
+  bool _shouldHandleInternally(BuildContext context) {
+    final player = ref.read(audioPlayerProvider);
+    if (player.isExpanded) return true;
+    if (context.canPop()) return true;
+    final location = GoRouterState.of(context).matchedLocation;
+    if (location == '/yandexMain' &&
+        _canYandexFolderBack(ref.read(yandexDiscState))) {
+      return true;
+    }
+    if (location == '/localMain' &&
+        _canLocalFolderBack(ref.read(localFilesProvider))) {
+      return true;
+    }
+    return false;
+  }
+
+  /// Системная «Назад»: плеер → маршрут → папка; иначе свернуть приложение.
+  void _onSystemBack() {
+    final player = ref.read(audioPlayerProvider);
+    if (player.isExpanded) {
+      ref.read(audioPlayerProvider.notifier).collapse();
+      return;
+    }
+    if (context.canPop()) {
+      context.pop();
+      return;
+    }
+    final location = GoRouterState.of(context).matchedLocation;
+    if (location == '/yandexMain' &&
+        _canYandexFolderBack(ref.read(yandexDiscState))) {
+      ref.read(yandexDiscState.notifier).goBack();
+      return;
+    }
+    if (location == '/localMain' &&
+        _canLocalFolderBack(ref.read(localFilesProvider))) {
+      ref.read(localFilesProvider.notifier).goBack();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     globalContext = context;
     final premium = ref.watch(premiumProvider);
     final isRu = ref.watch(isVisiblePremiumProvider);
     final player = ref.watch(audioPlayerProvider);
+    // Следим за стеками папок, чтобы canPop обновлялся.
+    ref.watch(yandexDiscState);
+    ref.watch(localFilesProvider);
+    GoRouterState.of(context).matchedLocation;
+
     final isActive = premium.premiumDuration != null ||
         premium.demoDuration != null ||
         premium.isAdmin;
     final playerVisible =
         (player.isTrackView || player.isLoad) && !player.isExpanded;
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: Stack(
-        children: [
-          SafeArea(
-            child: Column(
-              children: [
-                body(
-                  isRu: isRu,
-                  isActive: isActive,
-                  isLoading: premium.isLoading,
-                ),
-                const AudioPlayerWindow(),
-                CustomBottomBar(
-                  shell: widget.shell,
-                  flattenTop: playerVisible,
-                ),
-              ],
+    final handleInternally = _shouldHandleInternally(context);
+
+    return PopScope(
+      canPop: !handleInternally,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        _onSystemBack();
+      },
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        body: Stack(
+          children: [
+            SafeArea(
+              child: Column(
+                children: [
+                  body(
+                    isRu: isRu,
+                    isActive: isActive,
+                    isLoading: premium.isLoading,
+                  ),
+                  const AudioPlayerWindow(),
+                  CustomBottomBar(
+                    shell: widget.shell,
+                    flattenTop: playerVisible,
+                  ),
+                ],
+              ),
             ),
-          ),
-          const Positioned.fill(child: NowPlayingOverlay()),
-        ],
+            const Positioned.fill(child: NowPlayingOverlay()),
+          ],
+        ),
       ),
     );
   }
