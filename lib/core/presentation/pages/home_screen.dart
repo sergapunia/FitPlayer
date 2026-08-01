@@ -2,7 +2,6 @@ import 'package:fitplayer_flutter/core/domain/services/dev_log.dart';
 import 'package:fitplayer_flutter/core/presentation/widgets/list_files_and_dir_widget.dart';
 import 'package:fitplayer_flutter/core/ui_kit/ui_kit.dart';
 import 'package:fitplayer_flutter/main.dart';
-import 'package:fitplayer_flutter/modules/media_service/presentation/widgets/download_window_widget.dart';
 import 'package:fitplayer_flutter/modules/yandex_disc/riverpod/yandex_disc_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -27,7 +26,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ? Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const DownloadWindowWidget(),
                   folderTitle(),
                   backButton(state),
                   Expanded(

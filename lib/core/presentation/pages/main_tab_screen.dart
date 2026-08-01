@@ -6,6 +6,7 @@ import 'package:fitplayer_flutter/modules/audio_player/presentation/pages/audio_
 import 'package:fitplayer_flutter/modules/audio_player/presentation/pages/now_playing_overlay.dart';
 import 'package:fitplayer_flutter/modules/audio_player/riverpod/audio_player_service.dart';
 import 'package:fitplayer_flutter/modules/local_datasource/riverpod/local_data_state.dart';
+import 'package:fitplayer_flutter/modules/media_service/presentation/widgets/download_window_widget.dart';
 import 'package:fitplayer_flutter/modules/media_service/riverpod/local_files_stat.dart';
 import 'package:fitplayer_flutter/modules/payment/presentation/pages/dont_active_subscription_body.dart';
 import 'package:fitplayer_flutter/modules/payment/riverpod/premium_state.dart';
@@ -111,6 +112,7 @@ class _MainTabScreenState extends ConsumerState<MainTabScreen> {
             SafeArea(
               child: Column(
                 children: [
+                  const DownloadWindowWidget(),
                   body(
                     isRu: isRu,
                     isActive: isActive,

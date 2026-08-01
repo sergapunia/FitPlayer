@@ -47,19 +47,17 @@ class _PlaylistWidgetState extends ConsumerState<PlaylistWidget> {
     try {
       await notifier.setPlaylistPublic(playlistId, makePublic);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            makePublic
-                ? 'Плейлист опубликован'
-                : 'Плейлист скрыт из публичных',
-          ),
-        ),
+      AppSnack.show(
+        context,
+        makePublic
+            ? 'Плейлист опубликован'
+            : 'Плейлист скрыт из публичных',
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString().replaceFirst('Bad state: ', ''))),
+      AppSnack.show(
+        context,
+        e.toString().replaceFirst('Bad state: ', ''),
       );
     }
   }

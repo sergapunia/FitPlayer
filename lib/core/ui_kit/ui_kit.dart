@@ -17,4 +17,5 @@ export 'package:fitplayer_flutter/core/ui_kit/widgets/app_list_row.dart';
 export 'package:fitplayer_flutter/core/ui_kit/widgets/app_primary_button.dart';
 export 'package:fitplayer_flutter/core/ui_kit/widgets/app_scaffold_body.dart';
 export 'package:fitplayer_flutter/core/ui_kit/widgets/app_secondary_button.dart';
+export 'package:fitplayer_flutter/core/ui_kit/widgets/app_snack.dart';
 export 'package:fitplayer_flutter/core/ui_kit/widgets/app_text_field.dart';

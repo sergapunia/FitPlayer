@@ -25,6 +25,11 @@ class ItemLocalFile extends ConsumerStatefulWidget {
     this.functionDelete,
     this.yandexResourcePath,
     this.fallbackPreview,
+    this.showAddToPlaylist = true,
+    this.reorderIndex,
+    this.deleteConfirmTitle,
+    this.deleteConfirmMessage,
+    this.deleteConfirmActionLabel,
   });
   final LocalFileInfo file;
   final Function playAudioCallback;
@@ -32,6 +37,12 @@ class ItemLocalFile extends ConsumerStatefulWidget {
   /// Путь на Я.Диске (`disk:/…`), если известен — для обложки.
   final String? yandexResourcePath;
   final String? fallbackPreview;
+  final bool showAddToPlaylist;
+  /// Если задан — показывается ручка для ReorderableListView.
+  final int? reorderIndex;
+  final String? deleteConfirmTitle;
+  final String? deleteConfirmMessage;
+  final String? deleteConfirmActionLabel;
   @override
   ConsumerState<ConsumerStatefulWidget> createState() => _ItemLocalFileState();
 }
@@ -166,7 +177,19 @@ class _ItemLocalFileState extends ConsumerState<ItemLocalFile> {
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (typeFile == TypeFile.audio)
+          if (widget.reorderIndex != null)
+            ReorderableDragStartListener(
+              index: widget.reorderIndex!,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xxs),
+                child: Icon(
+                  Icons.drag_handle_rounded,
+                  color: AppColors.secondaryText,
+                  size: 22,
+                ),
+              ),
+            ),
+          if (widget.showAddToPlaylist && typeFile == TypeFile.audio)
             IconButton(
               tooltip: 'В плейлист',
               onPressed: _openAddToPlaylist,
@@ -215,12 +238,16 @@ class _ItemLocalFileState extends ConsumerState<ItemLocalFile> {
   }
 
   void _confirmDelete() {
+    final title = widget.deleteConfirmTitle ?? 'Удалить?';
+    final message = widget.deleteConfirmMessage ??
+        'Вы уверены, что хотите удалить файл/папку?';
+    final actionLabel = widget.deleteConfirmActionLabel ?? 'Удалить';
     showDialog(
       context: context,
       builder: (context) => AppDialogShell(
-        title: 'Удалить?',
+        title: title,
         content: Text(
-          'Вы уверены, что хотите удалить файл/папку?',
+          message,
           style: AppTypography.bodyRegular,
           textAlign: TextAlign.center,
         ),
@@ -235,7 +262,7 @@ class _ItemLocalFileState extends ConsumerState<ItemLocalFile> {
               delete();
             },
             child: Text(
-              'Удалить',
+              actionLabel,
               style: AppTypography.bodyRegular.copyWith(color: AppColors.danger),
             ),
           ),

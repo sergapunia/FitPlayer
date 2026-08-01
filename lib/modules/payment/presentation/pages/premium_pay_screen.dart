@@ -90,9 +90,7 @@ class _PremiumPayScreenState extends ConsumerState<PremiumPayScreen> {
       case InitPaymentUiAction.notAuthorized:
       case InitPaymentUiAction.paymentError:
       case InitPaymentUiAction.missingUrl:
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(result.message ?? 'Ошибка оплаты')),
-        );
+        AppSnack.show(context, result.message ?? 'Ошибка оплаты');
       case InitPaymentUiAction.openWebView:
         final url = result.paymentUrl;
         if (url != null) {

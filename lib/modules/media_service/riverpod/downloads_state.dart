@@ -43,13 +43,36 @@ class MultiDownloadNotifier
   final YandexPathMapper _pathMapper = const YandexPathMapper();
   final Map<String, http.Client> _clients = {};
   final Set<String> _cancelled = {};
+  final Map<String, Future<DownloadYandexResult>> _inFlight = {};
 
-  /// Ключ — путь на Я.Диске.
-  Future<DownloadYandexResult> startDownloadYandex(DiskResource file) async {
+  /// Ключ — путь на Я.Диске. Повторный вызов ждёт тот же Future.
+  Future<DownloadYandexResult> startDownloadYandex(
+    DiskResource file, {
+    bool refreshLocalList = true,
+  }) async {
     final key = file.path;
-    if (state.containsKey(key)) {
-      return const DownloadYandexResult.error('Уже скачивается');
+    final existing = _inFlight[key];
+    if (existing != null) {
+      return existing;
     }
+
+    final future = _runDownloadYandex(
+      file,
+      refreshLocalList: refreshLocalList,
+    );
+    _inFlight[key] = future;
+    try {
+      return await future;
+    } finally {
+      _inFlight.remove(key);
+    }
+  }
+
+  Future<DownloadYandexResult> _runDownloadYandex(
+    DiskResource file, {
+    required bool refreshLocalList,
+  }) async {
+    final key = file.path;
 
     final split = _pathMapper.splitFilePath(file.path);
     final localFolderRelativePath = split.folderRelative;
@@ -102,7 +125,9 @@ class MultiDownloadNotifier
       state = newState;
     }
 
-    await ref.read(localFilesProvider.notifier).init();
+    if (refreshLocalList) {
+      await ref.read(localFilesProvider.notifier).refreshCurrent();
+    }
 
     final files = ref.read(localFilesProvider).files;
     log('Local files after download: ${files.map((f) => f.path).join(', ')}');

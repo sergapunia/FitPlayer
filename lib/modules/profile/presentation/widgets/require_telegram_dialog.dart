@@ -68,9 +68,7 @@ class _RequireTelegramDialogState extends ConsumerState<_RequireTelegramDialog> 
     if (ok) {
       Navigator.of(context).pop(true);
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Не удалось сохранить ник')),
-      );
+      AppSnack.show(context, 'Не удалось сохранить ник');
     }
   }
 

@@ -27,9 +27,7 @@ class _DeleteAccountDialogState extends ConsumerState<DeleteAccountDialog> {
     if (context.mounted && res) {
       toAuth(context);
     } else if (res != true) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Ошибка при удалении аккаунта.')));
+      AppSnack.show(context, 'Ошибка при удалении аккаунта.');
     }
   }
 

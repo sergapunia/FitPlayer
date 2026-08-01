@@ -75,16 +75,11 @@ class _SelectPlaylistDialogState extends ConsumerState<SelectPlaylistDialog> {
       final result = await downloadNotifier.startDownloadYandex(resource);
       if (result.outcome == DownloadYandexOutcome.success) {
         await playlistNotifier.syncTrackInPlaylists(track, ids);
-        messenger.showSnackBar(
-          SnackBar(content: Text('Файл $fileName скачан!')),
-        );
+        AppSnack.showOn(messenger, 'Файл $fileName скачан!');
       } else if (result.outcome != DownloadYandexOutcome.cancelled) {
-        messenger.showSnackBar(
-          SnackBar(
-            content: Text(
-              result.message ?? 'Не удалось скачать файл $fileName',
-            ),
-          ),
+        AppSnack.showOn(
+          messenger,
+          result.message ?? 'Не удалось скачать файл $fileName',
         );
       }
     });

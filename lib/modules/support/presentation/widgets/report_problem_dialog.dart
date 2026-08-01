@@ -69,14 +69,11 @@ class _ReportProblemDialogState extends ConsumerState<ReportProblemDialog> {
 
       if (!mounted) return;
       Navigator.pop(context);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            result.success
-                ? 'Спасибо! Сообщение отправлено.'
-                : 'Не удалось отправить: ${result.message}',
-          ),
-        ),
+      AppSnack.show(
+        context,
+        result.success
+            ? 'Спасибо! Сообщение отправлено.'
+            : 'Не удалось отправить: ${result.message}',
       );
     } catch (e, st) {
       appLog(
@@ -87,9 +84,7 @@ class _ReportProblemDialogState extends ConsumerState<ReportProblemDialog> {
         stackTrace: st,
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Ошибка: $e')),
-      );
+      AppSnack.show(context, 'Ошибка: $e');
     } finally {
       if (mounted) setState(() => _loading = false);
     }

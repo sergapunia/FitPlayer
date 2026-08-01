@@ -1,6 +1,5 @@
 import 'package:fitplayer_flutter/modules/media_service/domain/models/local_file_model.dart';
 import 'package:fitplayer_flutter/modules/play_lists/domain/models/playlist_model.dart';
-import 'package:fitplayer_flutter/modules/play_lists/domain/models/track_in_playlist.dart';
 
 typedef LocalTrackLookup = Future<LocalFileInfo?> Function(
   String name,
@@ -29,24 +28,12 @@ class PlaylistLocalFilesResolver {
     LocalTrackLookup lookup,
     Map<String, List<LocalFileInfo>> localFiles,
   ) async {
-    final futures = <Future>[];
+    // Порядок = порядок tracks в плейлисте (не параллельный Future.wait).
+    final ordered = <LocalFileInfo>[];
     for (final track in play.tracks) {
-      futures.add(_resolveTrack(play.id, track, lookup, localFiles));
+      final data = await lookup(track.name, track.path);
+      if (data != null) ordered.add(data);
     }
-    await Future.wait(futures);
-  }
-
-  Future<void> _resolveTrack(
-    String playlistId,
-    TrackInPlaylist track,
-    LocalTrackLookup lookup,
-    Map<String, List<LocalFileInfo>> localFiles,
-  ) async {
-    final data = await lookup(track.name, track.path);
-    if (data != null) {
-      final old = [...(localFiles[playlistId] ?? <LocalFileInfo>[])];
-      old.add(data);
-      localFiles[playlistId] = old;
-    }
+    localFiles[play.id] = ordered;
   }
 }

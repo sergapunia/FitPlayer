@@ -71,17 +71,11 @@ class _ItemElementFilesState extends ConsumerState<ItemElementFiles> {
         .startDownloadYandex(widget.item);
     if (!mounted) return;
     if (result.outcome == DownloadYandexOutcome.success) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Файл ${widget.item.name} скачан!')),
-      );
+      AppSnack.show(context, 'Файл ${widget.item.name} скачан!');
     } else if (result.outcome == DownloadYandexOutcome.cancelled) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Загрузка отменена')),
-      );
+      AppSnack.show(context, 'Загрузка отменена');
     } else if (result.message != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(result.message!)),
-      );
+      AppSnack.show(context, result.message!);
     }
   }
 

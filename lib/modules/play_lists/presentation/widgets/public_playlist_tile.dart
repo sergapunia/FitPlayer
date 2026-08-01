@@ -15,6 +15,9 @@ class PublicPlaylistTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final uid = ref.watch(uidUserFirebase);
     final isMine = uid != null && play.ownerId == uid;
+    final isImporting = ref.watch(
+      publicPlaylistsProvider.select((s) => s.importingIds.contains(play.id)),
+    );
 
     return AppCard(
       margin: const EdgeInsets.only(bottom: AppSpacing.sm),
@@ -86,17 +89,33 @@ class PublicPlaylistTile extends ConsumerWidget {
                 ),
               if (!isMine)
                 IconButton(
-                  tooltip: play.savedByMe ? 'Убрать из загрузок' : 'Скачать',
-                  onPressed: () => ref
-                      .read(publicPlaylistsProvider.notifier)
-                      .toggleSave(play.id),
-                  icon: Icon(
-                    play.savedByMe
-                        ? Icons.download_done_rounded
-                        : Icons.download_rounded,
-                    color:
-                        play.savedByMe ? AppColors.ink : AppColors.secondaryText,
-                  ),
+                  tooltip: isImporting
+                      ? 'Скачивание…'
+                      : play.savedByMe
+                          ? 'Убрать из загрузок'
+                          : 'Скачать',
+                  onPressed: isImporting
+                      ? null
+                      : () => ref
+                          .read(publicPlaylistsProvider.notifier)
+                          .toggleSave(play.id),
+                  icon: isImporting
+                      ? SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: AppColors.ink,
+                          ),
+                        )
+                      : Icon(
+                          play.savedByMe
+                              ? Icons.download_done_rounded
+                              : Icons.download_rounded,
+                          color: play.savedByMe
+                              ? AppColors.ink
+                              : AppColors.secondaryText,
+                        ),
                 ),
             ],
           ),

@@ -4,16 +4,20 @@ import 'package:fitplayer_flutter/core/domain/models/disk_resource.dart';
 import 'package:fitplayer_flutter/core/domain/services/path_service.dart';
 import 'package:fitplayer_flutter/modules/auth/riverpod/uid_state.dart';
 import 'package:fitplayer_flutter/modules/auth/riverpod/user_info_provider.dart';
+import 'package:fitplayer_flutter/modules/media_service/domain/models/download_yandex_result.dart';
 import 'package:fitplayer_flutter/modules/media_service/domain/models/local_file_model.dart';
+import 'package:fitplayer_flutter/modules/media_service/riverpod/downloads_state.dart';
 import 'package:fitplayer_flutter/modules/media_service/riverpod/local_files_stat.dart';
 import 'package:fitplayer_flutter/modules/play_lists/domain/models/track_in_playlist.dart';
 import 'package:fitplayer_flutter/modules/play_lists/domain/repository/playlist_local_repository.dart';
 import 'package:fitplayer_flutter/modules/play_lists/domain/repository/public_playlist_repo.dart';
 import 'package:fitplayer_flutter/modules/play_lists/domain/services/playlist_local_files_resolver.dart';
 import 'package:fitplayer_flutter/modules/play_lists/domain/services/playlist_track_validation_service.dart';
+import 'package:fitplayer_flutter/modules/play_lists/domain/services/playlist_yandex_path.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:fitplayer_flutter/modules/play_lists/domain/models/playlist_model.dart';
+import 'package:fitplayer_flutter/modules/play_lists/riverpod/current_playlist_state.dart';
 import 'package:fitplayer_flutter/modules/play_lists/riverpod/public_playlists_state.dart';
 import 'package:uuid/uuid.dart';
 
@@ -31,6 +35,7 @@ class PlaylistNotifier extends StateNotifier<PlaylistsState> {
       const PlaylistTrackValidationService();
   final PlaylistLocalFilesResolver _filesResolver =
       const PlaylistLocalFilesResolver();
+  final Map<String, Future<void>> _playlistDownloadJobs = {};
 
   PlaylistNotifier({required this.ref})
     : super(
@@ -183,6 +188,60 @@ class PlaylistNotifier extends StateNotifier<PlaylistsState> {
     await _localRepo.savePlaylists(sorted);
   }
 
+  /// Сохраняет изменение плейлиста, обновляет локальные файлы и public sync.
+  Future<PlaylistModel?> _commitPlaylistChange(
+    String id,
+    PlaylistModel Function(PlaylistModel current) update,
+  ) async {
+    final i = state.playlists.indexWhere((e) => e.id == id);
+    if (i < 0) return null;
+
+    var updated = update(state.playlists[i]).copyWith(
+      updatedAtMs: DateTime.now().millisecondsSinceEpoch,
+    );
+
+    // Публичный плейлист без треков — снимаем с публикации.
+    if (updated.isPublic && updated.tracks.isEmpty) {
+      try {
+        await _publicRepo.unpublish(id);
+        ref.read(publicPlaylistsProvider.notifier).removeFromList(id);
+      } catch (e) {
+        log('unpublish empty playlist: $e');
+      }
+      updated = updated.copyWith(
+        isPublic: false,
+        likesCount: 0,
+        likedByMe: false,
+      );
+    }
+
+    final old = [...state.playlists];
+    old[i] = updated;
+    final sorted = _sortedByNewest(old);
+
+    final resolved = await _filesResolver.resolveAll(
+      plays: [updated],
+      lookup: (name, path) =>
+          ref.read(localFilesProvider.notifier).getFileWithNameAndPath(name, path),
+    );
+    final filesMap = Map<String, List<LocalFileInfo>>.from(state.localFilesForPlay);
+    filesMap[id] = resolved[id] ?? const [];
+    localFiles = filesMap;
+
+    state = state.copyWith(playlists: sorted, localFilesForPlay: filesMap);
+    await _localRepo.savePlaylists(sorted);
+
+    final current = ref.read(currentPlaylistState);
+    if (current?.id == id) {
+      ref.read(currentPlaylistState.notifier).state = updated;
+    }
+
+    if (updated.isPublic && updated.tracks.isNotEmpty) {
+      await _syncIfPublic(updated);
+    }
+    return updated;
+  }
+
   Future<void> _syncIfPublic(PlaylistModel play) async {
     if (!play.isPublic) return;
     final uid = ref.read(uidUserFirebase);
@@ -299,46 +358,45 @@ class PlaylistNotifier extends StateNotifier<PlaylistsState> {
   Future<void> addTrackToPlaylist(String id, TrackInPlaylist track) async {
     final play = _getPlaylistWithId(id);
     if (play == null || play.tracks.contains(track)) return;
-    if (_validation.canAddTrack(play, track)) {
-      List<PlaylistModel> old = [...state.playlists];
-      for (int i = 0; i < old.length; i += 1) {
-        if (old[i].id == id) {
-          old[i] = old[i].copyWith(
-            tracks: [...old[i].tracks, track],
-            updatedAtMs: DateTime.now().millisecondsSinceEpoch,
-          );
-          break;
-        }
-      }
-      old = _sortedByNewest(old);
-      state = state.copyWith(playlists: old);
-      await _localRepo.savePlaylists(old);
-      final updated = old.firstWhere((e) => e.id == id);
-      await _syncIfPublic(updated);
-    }
+    if (!_validation.canAddTrack(play, track)) return;
+    await _commitPlaylistChange(
+      id,
+      (p) => p.copyWith(tracks: [...p.tracks, track]),
+    );
   }
 
   Future<void> removeTrackFromPlaylist(String id, TrackInPlaylist track) async {
-    List<PlaylistModel> old = [...state.playlists];
-    for (int i = 0; i < old.length; i++) {
-      if (old[i].id == id) {
-        List<TrackInPlaylist> updatedTracks = List.from(old[i].tracks)
-          ..removeWhere((t) => t.name == track.name && t.path == track.path);
-        old[i] = old[i].copyWith(
-          tracks: updatedTracks,
-          updatedAtMs: DateTime.now().millisecondsSinceEpoch,
-        );
-        break;
-      }
-    }
-    old = _sortedByNewest(old);
-    state = state.copyWith(playlists: old);
-    await _localRepo.savePlaylists(old);
-    final updated = old.firstWhere((e) => e.id == id);
-    await _syncIfPublic(updated);
+    await _commitPlaylistChange(
+      id,
+      (p) => p.copyWith(
+        tracks: p.tracks
+            .where((t) => t.name != track.name || t.path != track.path)
+            .toList(),
+      ),
+    );
   }
 
-  /// Копия публичного плейлиста в локальные «Мои».
+  /// Меняет порядок треков. [newIndex] — индекс после removeAt (как в ReorderableListView).
+  Future<void> reorderTracks(String id, int oldIndex, int newIndex) async {
+    await _commitPlaylistChange(id, (p) {
+      final tracks = [...p.tracks];
+      if (oldIndex < 0 || oldIndex >= tracks.length) return p;
+      var target = newIndex;
+      if (target < 0) target = 0;
+      if (target > tracks.length) target = tracks.length;
+      final item = tracks.removeAt(oldIndex);
+      tracks.insert(target, item);
+      return p.copyWith(tracks: tracks);
+    });
+  }
+
+  Future<void> renamePlaylist(String id, String name) async {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) return;
+    await _commitPlaylistChange(id, (p) => p.copyWith(name: trimmed));
+  }
+
+  /// Копия публичного плейлиста в локальные «Мои» + скачивание треков.
   Future<PlaylistModel> importPublicPlaylist(PlaylistModel public) async {
     final already = state.playlists.cast<PlaylistModel?>().firstWhere(
           (p) =>
@@ -346,7 +404,11 @@ class PlaylistNotifier extends StateNotifier<PlaylistsState> {
               p?.id == public.id,
           orElse: () => null,
         );
-    if (already != null) return already;
+    if (already != null) {
+      await _downloadMissingTracks(already);
+      await _getFilesForPlaylists(state.playlists);
+      return already;
+    }
 
     final uuid = const Uuid();
     final uid = ref.read(uidUserFirebase);
@@ -364,8 +426,80 @@ class PlaylistNotifier extends StateNotifier<PlaylistsState> {
     final old = _sortedByNewest([local, ...state.playlists]);
     state = state.copyWith(playlists: old);
     await _localRepo.savePlaylists(old);
+    await _downloadMissingTracks(local);
+    await ref.read(localFilesProvider.notifier).refreshCurrent();
     await _getFilesForPlaylists(old);
     return local;
+  }
+
+  /// Докачивает недостающие треки уже импортированного плейлиста.
+  Future<void> ensurePlaylistTracksDownloaded(String playlistId) async {
+    PlaylistModel? play;
+    for (final p in state.playlists) {
+      if (p.id == playlistId) {
+        play = p;
+        break;
+      }
+    }
+    if (play == null || play.tracks.isEmpty) return;
+    await _downloadMissingTracks(play);
+    await ref.read(localFilesProvider.notifier).refreshCurrent();
+    await _getFilesForPlaylists(state.playlists);
+  }
+
+  /// Скачивает треки плейлиста, которых ещё нет в downloads.
+  /// Параллельные вызовы для одного плейлиста ждут один общий Future.
+  Future<void> _downloadMissingTracks(PlaylistModel playlist) async {
+    if (playlist.tracks.isEmpty) return;
+    final jobKey = playlist.sourcePublicId ?? playlist.id;
+    final inflight = _playlistDownloadJobs[jobKey];
+    if (inflight != null) {
+      await inflight;
+      return;
+    }
+
+    final job = _downloadMissingTracksImpl(playlist);
+    _playlistDownloadJobs[jobKey] = job;
+    try {
+      await job;
+    } finally {
+      _playlistDownloadJobs.remove(jobKey);
+    }
+  }
+
+  Future<void> _downloadMissingTracksImpl(PlaylistModel playlist) async {
+    final downloader = ref.read(downloadProvider.notifier);
+    final localNotifier = ref.read(localFilesProvider.notifier);
+
+    for (final track in playlist.tracks) {
+      try {
+        final existing = await localNotifier.getFileWithNameAndPath(
+          track.name,
+          track.path,
+        );
+        if (existing != null) continue;
+
+        final resource = PlaylistYandexPath.toDiskResource(track);
+        final result = await downloader.startDownloadYandex(
+          resource,
+          refreshLocalList: false,
+        );
+        if (result.outcome != DownloadYandexOutcome.success &&
+            result.outcome != DownloadYandexOutcome.cancelled) {
+          log(
+            'Import track failed ${track.name}: ${result.message}',
+            name: 'playlist',
+          );
+        }
+      } catch (e, st) {
+        log(
+          'Import track error ${track.name}: $e',
+          name: 'playlist',
+          error: e,
+          stackTrace: st,
+        );
+      }
+    }
   }
 }
 

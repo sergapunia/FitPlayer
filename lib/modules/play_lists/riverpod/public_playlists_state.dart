@@ -124,17 +124,26 @@ class PublicPlaylistsNotifier extends StateNotifier<PublicPlaylistsState> {
     final uid = _uid;
     if (uid == null) return;
     if (play.ownerId != null && play.ownerId == uid) return;
+    if (state.importingIds.contains(play.id)) return;
     try {
       if (play.savedByMe) {
         await _repo.setSaved(playlistId: play.id, userId: uid, saved: false);
         _patchPlaylist(play.id, (p) => p.copyWith(savedByMe: false));
         return;
       }
+      state = state.copyWith(
+        importingIds: {...state.importingIds, play.id},
+      );
       await ref.read(playlistProvider.notifier).importPublicPlaylist(play);
       await _repo.setSaved(playlistId: play.id, userId: uid, saved: true);
       _patchPlaylist(play.id, (p) => p.copyWith(savedByMe: true));
     } catch (e, st) {
       log('toggleSaveAndImport error: $e', error: e, stackTrace: st);
+    } finally {
+      if (state.importingIds.contains(play.id)) {
+        final next = {...state.importingIds}..remove(play.id);
+        state = state.copyWith(importingIds: next);
+      }
     }
   }
 
@@ -216,6 +225,7 @@ class PublicPlaylistsState {
   final bool hasMore;
   final String? error;
   final PublicPlaylistSort sort;
+  final Set<String> importingIds;
 
   const PublicPlaylistsState({
     this.playlists = const [],
@@ -224,6 +234,7 @@ class PublicPlaylistsState {
     this.hasMore = true,
     this.error,
     this.sort = PublicPlaylistSort.popular,
+    this.importingIds = const {},
   });
 
   PublicPlaylistsState copyWith({
@@ -233,6 +244,7 @@ class PublicPlaylistsState {
     bool? hasMore,
     String? error,
     PublicPlaylistSort? sort,
+    Set<String>? importingIds,
   }) {
     return PublicPlaylistsState(
       playlists: playlists ?? this.playlists,
@@ -241,6 +253,7 @@ class PublicPlaylistsState {
       hasMore: hasMore ?? this.hasMore,
       error: error,
       sort: sort ?? this.sort,
+      importingIds: importingIds ?? this.importingIds,
     );
   }
 }
