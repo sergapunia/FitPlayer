@@ -1,7 +1,10 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
+import re
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Optional
 
@@ -9,18 +12,27 @@ import httpx
 
 from log_bot.domain.services.chats_store import ChatsStore
 from log_bot.token import TOKEN
+from payments.domain.repository.firebase_payment_repo import FirebasePaymentRepository
 
 logger = logging.getLogger(__name__)
 
 TELEGRAM_API = f"https://api.telegram.org/bot{TOKEN}"
 
+BTN_GRANT = "Выдать подписку"
+BTN_CANCEL = "Отмена"
+
+_EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
 
 class TelegramBotService:
     def __init__(self, chats_store: Optional[ChatsStore] = None) -> None:
         self._chats = chats_store or ChatsStore()
+        self._firebase = FirebasePaymentRepository()
         self._offset = 0
         self._poll_task: asyncio.Task | None = None
         self._stop = asyncio.Event()
+        # chat_id -> {state, user_id?, email?, plans?}
+        self._dialogs: dict[int, dict[str, Any]] = {}
 
     @property
     def chats_store(self) -> ChatsStore:
@@ -64,6 +76,7 @@ class TelegramBotService:
                 params={
                     "offset": self._offset,
                     "timeout": 25,
+                    "allowed_updates": json.dumps(["message", "callback_query"]),
                 },
             )
             response.raise_for_status()
@@ -75,6 +88,11 @@ class TelegramBotService:
             return result if isinstance(result, list) else []
 
     async def _handle_update(self, update: dict[str, Any]) -> None:
+        callback = update.get("callback_query")
+        if isinstance(callback, dict):
+            await self._handle_callback(callback)
+            return
+
         message = update.get("message")
         if not isinstance(message, dict):
             return
@@ -82,43 +100,258 @@ class TelegramBotService:
         chat_id = chat.get("id")
         if chat_id is None:
             return
+        chat_id = int(chat_id)
         from_user = message.get("from") or {}
         text = str(message.get("text") or "").strip()
         username = from_user.get("username") or chat.get("username")
         first_name = from_user.get("first_name") or chat.get("first_name")
         last_name = from_user.get("last_name") or chat.get("last_name")
 
-        # Любое сообщение от пользователя регистрирует чат (включая /start)
         self._chats.upsert_chat(
-            chat_id=int(chat_id),
+            chat_id=chat_id,
             username=str(username) if username else None,
             first_name=str(first_name) if first_name else None,
             last_name=str(last_name) if last_name else None,
         )
 
         if text.startswith("/start"):
+            self._dialogs.pop(chat_id, None)
             await self.send_message(
-                chat_id=int(chat_id),
+                chat_id=chat_id,
                 text=(
                     "Бот подключён к Fit Player.\n"
-                    "Сюда будут приходить отчёты о проблемах из приложения."
+                    "Сюда приходят отчёты о проблемах.\n\n"
+                    "Кнопка «Выдать подписку» — ручная выдача при сбоях оплаты."
                 ),
+                reply_markup=self._main_keyboard(),
             )
+            return
 
-    async def send_message(self, *, chat_id: int, text: str) -> dict[str, Any]:
+        if text == BTN_CANCEL or text.startswith("/cancel"):
+            self._dialogs.pop(chat_id, None)
+            await self.send_message(
+                chat_id=chat_id,
+                text="Отменено.",
+                reply_markup=self._main_keyboard(),
+            )
+            return
+
+        if text == BTN_GRANT or text.startswith("/grant"):
+            self._dialogs[chat_id] = {"state": "awaiting_email"}
+            await self.send_message(
+                chat_id=chat_id,
+                text="Введите email пользователя (как в приложении):",
+                reply_markup=self._cancel_keyboard(),
+            )
+            return
+
+        dialog = self._dialogs.get(chat_id)
+        if dialog and dialog.get("state") == "awaiting_email":
+            await self._handle_email_input(chat_id, text)
+            return
+
+    async def _handle_email_input(self, chat_id: int, text: str) -> None:
+        email = text.strip()
+        if not _EMAIL_RE.match(email):
+            await self.send_message(
+                chat_id=chat_id,
+                text="Некорректный email. Пример: user@mail.ru\nПопробуйте ещё раз или нажмите Отмена.",
+                reply_markup=self._cancel_keyboard(),
+            )
+            return
+
+        try:
+            found = self._firebase.find_user_by_email(email)
+        except Exception:  # noqa: BLE001
+            logger.exception("find_user_by_email failed")
+            await self.send_message(
+                chat_id=chat_id,
+                text="Ошибка поиска в Firebase (возможно квота). Попробуйте позже.",
+                reply_markup=self._main_keyboard(),
+            )
+            self._dialogs.pop(chat_id, None)
+            return
+
+        if found is None:
+            await self.send_message(
+                chat_id=chat_id,
+                text=f"Пользователь с email «{email}» не найден.",
+                reply_markup=self._main_keyboard(),
+            )
+            self._dialogs.pop(chat_id, None)
+            return
+
+        user_id, user_data = found
+        try:
+            plans = self._firebase.list_subscription_plans()
+        except Exception:  # noqa: BLE001
+            logger.exception("list_subscription_plans failed")
+            await self.send_message(
+                chat_id=chat_id,
+                text="Не удалось загрузить тарифы из Firebase.",
+                reply_markup=self._main_keyboard(),
+            )
+            self._dialogs.pop(chat_id, None)
+            return
+
+        if not plans:
+            await self.send_message(
+                chat_id=chat_id,
+                text="В коллекции Subscriptions нет тарифов.",
+                reply_markup=self._main_keyboard(),
+            )
+            self._dialogs.pop(chat_id, None)
+            return
+
+        self._dialogs[chat_id] = {
+            "state": "awaiting_plan",
+            "user_id": user_id,
+            "email": str(user_data.get("email") or email),
+            "plans": plans,
+        }
+
+        await self.send_message(
+            chat_id=chat_id,
+            text=(
+                f"Найден: {user_data.get('email') or email}\n"
+                f"uid: {user_id}\n\n"
+                "Выберите тариф:"
+            ),
+            reply_markup=self._plans_inline_keyboard(plans),
+        )
+
+    async def _handle_callback(self, callback: dict[str, Any]) -> None:
+        callback_id = str(callback.get("id") or "")
+        data = str(callback.get("data") or "")
+        message = callback.get("message") or {}
+        chat = message.get("chat") or {}
+        chat_id = chat.get("id")
+        if chat_id is None:
+            await self._answer_callback(callback_id, text="Нет chat_id")
+            return
+        chat_id = int(chat_id)
+
+        if not data.startswith("grant:"):
+            await self._answer_callback(callback_id)
+            return
+
+        raw_idx = data[len("grant:") :].strip()
+        dialog = self._dialogs.get(chat_id)
+        if not dialog or dialog.get("state") != "awaiting_plan":
+            await self._answer_callback(
+                callback_id,
+                text="Сессия устарела. Нажмите «Выдать подписку» снова.",
+            )
+            return
+
+        user_id = str(dialog.get("user_id") or "")
+        email = str(dialog.get("email") or "")
+        plans: list[dict[str, Any]] = list(dialog.get("plans") or [])
+        try:
+            plan_idx = int(raw_idx)
+        except ValueError:
+            await self._answer_callback(callback_id, text="Некорректный тариф")
+            return
+        if plan_idx < 0 or plan_idx >= len(plans):
+            await self._answer_callback(callback_id, text="Тариф не найден")
+            return
+        plan = plans[plan_idx]
+
+        try:
+            sub = self._firebase.grant_manual_subscription(user_id=user_id, plan=plan)
+        except Exception as exc:  # noqa: BLE001
+            logger.exception("grant_manual_subscription failed")
+            await self._answer_callback(callback_id, text="Ошибка записи")
+            await self.send_message(
+                chat_id=chat_id,
+                text=f"Не удалось выдать подписку: {exc}",
+                reply_markup=self._main_keyboard(),
+            )
+            self._dialogs.pop(chat_id, None)
+            return
+
+        self._dialogs.pop(chat_id, None)
+        end_dt = datetime.fromtimestamp(sub.date_end / 1000, tz=timezone.utc)
+        await self._answer_callback(callback_id, text="Выдано")
+        await self.send_message(
+            chat_id=chat_id,
+            text=(
+                f"✅ Подписка выдана\n"
+                f"Email: {email}\n"
+                f"Тариф: {sub.name}\n"
+                f"До: {end_dt.strftime('%Y-%m-%d %H:%M')} UTC\n"
+                f"autoRenew: off (ручная выдача)"
+            ),
+            reply_markup=self._main_keyboard(),
+        )
+
+    @staticmethod
+    def _main_keyboard() -> dict[str, Any]:
+        return {
+            "keyboard": [[{"text": BTN_GRANT}]],
+            "resize_keyboard": True,
+            "is_persistent": True,
+        }
+
+    @staticmethod
+    def _cancel_keyboard() -> dict[str, Any]:
+        return {
+            "keyboard": [[{"text": BTN_CANCEL}]],
+            "resize_keyboard": True,
+        }
+
+    @staticmethod
+    def _plans_inline_keyboard(plans: list[dict[str, Any]]) -> dict[str, Any]:
+        rows: list[list[dict[str, str]]] = []
+        for idx, plan in enumerate(plans):
+            name = str(plan.get("name") or "Тариф")
+            amount = int(plan.get("amount") or 0)
+            rub = amount / 100 if amount >= 100 else amount
+            label = f"{name} — {rub:g} ₽"
+            rows.append([{"text": label[:64], "callback_data": f"grant:{idx}"}])
+        return {"inline_keyboard": rows}
+
+    async def send_message(
+        self,
+        *,
+        chat_id: int,
+        text: str,
+        reply_markup: Optional[dict[str, Any]] = None,
+        parse_mode: Optional[str] = None,
+    ) -> dict[str, Any]:
+        payload: dict[str, Any] = {
+            "chat_id": chat_id,
+            "text": text[:4000],
+            "disable_web_page_preview": True,
+        }
+        if reply_markup is not None:
+            payload["reply_markup"] = reply_markup
+        if parse_mode:
+            payload["parse_mode"] = parse_mode
         async with httpx.AsyncClient(timeout=30.0) as client:
             response = await client.post(
                 f"{TELEGRAM_API}/sendMessage",
-                json={
-                    "chat_id": chat_id,
-                    "text": text[:4000],
-                    "disable_web_page_preview": True,
-                },
+                json=payload,
             )
             data = response.json()
             if not data.get("ok"):
                 logger.warning("sendMessage failed chat=%s: %s", chat_id, data)
             return data
+
+    async def _answer_callback(
+        self,
+        callback_id: str,
+        *,
+        text: str = "",
+    ) -> None:
+        if not callback_id:
+            return
+        payload: dict[str, Any] = {"callback_query_id": callback_id}
+        if text:
+            payload["text"] = text[:200]
+            payload["show_alert"] = False
+        async with httpx.AsyncClient(timeout=15.0) as client:
+            await client.post(f"{TELEGRAM_API}/answerCallbackQuery", json=payload)
 
     async def send_document(
         self,

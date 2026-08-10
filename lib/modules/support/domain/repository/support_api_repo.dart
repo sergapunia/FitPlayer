@@ -16,6 +16,32 @@ class SupportApiRepo {
     required String appVersion,
     required String subscriptionInfo,
     required String logFilePath,
+  }) {
+    return SessionLogService.instance.runWithoutAutoReport(() async {
+      return _sendReportBody(
+        comment: comment,
+        telegram: telegram,
+        userId: userId,
+        email: email,
+        phone: phone,
+        platform: platform,
+        appVersion: appVersion,
+        subscriptionInfo: subscriptionInfo,
+        logFilePath: logFilePath,
+      );
+    });
+  }
+
+  Future<SupportReportResult> _sendReportBody({
+    required String comment,
+    required String telegram,
+    required String userId,
+    required String email,
+    required String phone,
+    required String platform,
+    required String appVersion,
+    required String subscriptionInfo,
+    required String logFilePath,
   }) async {
     try {
       // Сначала снимок файла: иначе appLog во время send допишет байты
@@ -43,7 +69,8 @@ class SupportApiRepo {
       );
 
       appLog(
-        'Sending support report to $uri (${logBytes.length} bytes log)',
+        'Sending support report to $uri (${logBytes.length} bytes log, '
+        '${SessionLogService.instance.bufferedLineCount} lines)',
         name: 'support',
       );
       final streamed = await request.send();

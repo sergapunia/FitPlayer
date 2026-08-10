@@ -59,15 +59,28 @@ class PaymentTinkNotif extends StateNotifier<PaymentTinkofState> {
 
   InitPaymentUiResult resolvePayDataUi(PaymentDataModel? pay) {
     if (pay == null || pay.success != true) {
-      final message = (pay?.errorCode.isNotEmpty ?? false)
-          ? 'Ошибка создания платежа: ${pay!.errorCode}'
-          : 'Ошибка создания платежа';
+      final code = pay?.errorCode ?? '';
+      final message = _paymentErrorMessage(code);
       return InitPaymentUiResult.paymentError(message);
     }
     if (pay.paymentURL.isEmpty) {
       return const InitPaymentUiResult.missingUrl();
     }
     return InitPaymentUiResult.openWebView(pay.paymentURL);
+  }
+
+  String _paymentErrorMessage(String code) {
+    switch (code) {
+      case 'TINKOFF_NETWORK':
+        return 'Платёжный шлюз недоступен (сеть/SSL на сервере). '
+            'Отключите VPN на сервере API или повторите позже.';
+      case 'TINKOFF_TIMEOUT':
+        return 'Таймаут ответа платёжного шлюза. Попробуйте ещё раз.';
+      case '':
+        return 'Ошибка создания платежа';
+      default:
+        return 'Ошибка создания платежа: $code';
+    }
   }
 
   Future<void> chekCurrentPayment({int attempt = 0}) async {

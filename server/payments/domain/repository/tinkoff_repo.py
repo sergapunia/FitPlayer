@@ -8,6 +8,7 @@ import httpx
 
 from config.settings import settings
 from payments.domain.exceptions import TinkoffApiError
+from payments.domain.repository.ssl_trust import ssl_verify_path
 
 logger = logging.getLogger(__name__)
 
@@ -17,6 +18,7 @@ class TinkoffRepository:
 
     def __init__(self) -> None:
         self._base_url = settings.tinkoff_base_url
+        self._verify = ssl_verify_path()
 
     def _credentials(self, *, is_debug: bool) -> tuple[str, str]:
         return settings.load_tinkoff_terminal(is_debug=is_debug)
@@ -30,6 +32,9 @@ class TinkoffRepository:
         token_params["Password"] = password
         concatenated = "".join(str(token_params[k]) for k in sorted(token_params))
         return hashlib.sha256(concatenated.encode("utf-8")).hexdigest()
+
+    def _client(self) -> httpx.AsyncClient:
+        return httpx.AsyncClient(timeout=30.0, verify=self._verify)
 
     async def _post(
         self,
@@ -45,7 +50,7 @@ class TinkoffRepository:
         url = f"{self._base_url}/{method}"
         mode = "test" if is_debug else "prod"
         try:
-            async with httpx.AsyncClient(timeout=30.0) as client:
+            async with self._client() as client:
                 response = await client.post(
                     url,
                     headers={
@@ -180,7 +185,7 @@ class TinkoffRepository:
         body["Token"] = self._token(body, password)
         url = f"{self._base_url}/GetCardList"
         try:
-            async with httpx.AsyncClient(timeout=30.0) as client:
+            async with self._client() as client:
                 response = await client.post(
                     url,
                     headers={

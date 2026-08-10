@@ -24,7 +24,8 @@ class Settings(BaseSettings):
 
     host: str = "0.0.0.0"
     port: int = 8000
-    subscription_cleanup_interval_sec: int = 300
+    # Раз в сутки: полный scan Users дорогой по квоте Firestore.
+    subscription_cleanup_interval_sec: int = 86400
 
     tinkoff_base_url: str = "https://securepay.tinkoff.ru/v2"
 

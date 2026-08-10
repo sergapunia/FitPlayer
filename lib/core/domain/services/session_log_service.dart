@@ -19,15 +19,28 @@ class SessionLogService {
   static const int _maxBufferedLines = 20000;
   DebugPrintCallback? _previousDebugPrint;
 
+  /// Не триггерить авто-репорт на собственные логи отправки.
+  bool _suppressAutoReport = false;
+
+  /// Колбэк на критические ошибки (автоотправка в TG). Вешается из bootstrap.
+  void Function(String reason)? onCriticalError;
+
   File? get logFile => _file;
+  bool get isInitialized => _initialized;
+  int get bufferedLineCount => _buffer.length;
 
   Future<void> init() async {
     if (_initialized) return;
     final dir = await getApplicationDocumentsDirectory();
     _file = File('${dir.path}/session_logs.txt');
-    await _file!.writeAsString(
-      '=== Fit Player session start ${DateTime.now().toIso8601String()} ===\n',
-    );
+
+    // Новая сессия: буфер — источник истины для экспорта в TG.
+    final header =
+        '=== Fit Player session start ${DateTime.now().toIso8601String()} ===';
+    _buffer
+      ..clear()
+      ..add(header);
+    await _file!.writeAsString('$header\n');
     _sink = _file!.openWrite(mode: FileMode.append);
     _initialized = true;
     _installGlobalHooks();
@@ -113,35 +126,58 @@ class SessionLogService {
     } catch (_) {
       // ignore IO issues during shutdown
     }
+
+    if (!_suppressAutoReport &&
+        (level == 'error' || level == 'fatal') &&
+        name != 'support' &&
+        name != 'auto_report') {
+      onCriticalError?.call('$name: $message');
+    }
+  }
+
+  /// Вызывать вокруг отправки отчёта, чтобы не зациклить авто-репорт.
+  Future<T> runWithoutAutoReport<T>(Future<T> Function() action) async {
+    _suppressAutoReport = true;
+    try {
+      return await action();
+    } finally {
+      _suppressAutoReport = false;
+    }
   }
 
   Future<String> readAll() async {
     await _sink?.flush();
+    if (_buffer.isNotEmpty) {
+      return '${_buffer.join('\n')}\n';
+    }
     if (_file != null && await _file!.exists()) {
       return _file!.readAsString();
     }
-    return _buffer.join('\n');
+    return '';
   }
 
-  /// Снимок логов на момент вызова (байты UTF-8), без гонки с дозаписью.
+  /// Снимок логов: буфер сессии (все appLog/log/print/ошибки), не только файл.
   Future<List<int>> snapshotUtf8Bytes() async {
     if (!_initialized) await init();
     await _sink?.flush();
+    if (_buffer.isNotEmpty) {
+      return utf8.encode('${_buffer.join('\n')}\n');
+    }
     if (_file != null && await _file!.exists()) {
       return _file!.readAsBytes();
     }
-    return utf8.encode('${_buffer.join('\n')}\n');
+    return utf8.encode('');
   }
 
   Future<File> ensureFile() async {
     if (!_initialized) await init();
     await _sink?.flush();
+    await _sink?.close();
     if (_file == null) {
       throw StateError('Session log file is not ready');
     }
-    if (!await _file!.exists() || await _file!.length() == 0) {
-      await _file!.writeAsString('${_buffer.join('\n')}\n');
-    }
+    await _file!.writeAsString('${_buffer.join('\n')}\n');
+    _sink = _file!.openWrite(mode: FileMode.append);
     return _file!;
   }
 

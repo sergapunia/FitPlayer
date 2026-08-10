@@ -120,20 +120,21 @@ class PremiumNotifier extends StateNotifier<PremiumState> {
 
   Future<void> chekIsPremium() async {
     UserModel? user = ref.read(userDataProvider);
-    if (user != null) {
-      chekTimeForDemo();
-      if (user.subscription != null) {
-        chekTimeForSubscription();
-        chekPremiumComplitedDays();
-      } else {
-        state = state.copyWith(
-          demoDuration: null,
-          premiumDuration: null,
-          complitedPremiumDays: null,
-          isPremium: false,
-        );
-      }
+    if (user == null) return;
+
+    chekTimeForDemo();
+    if (user.subscription != null) {
+      chekTimeForSubscription();
+      chekPremiumComplitedDays();
+      return;
     }
+
+    // Нет платной подписки — демо (если активно) не трогаем.
+    state = state.copyWith(
+      premiumDuration: null,
+      complitedPremiumDays: null,
+      isPremium: false,
+    );
   }
 
   bool isActive() {
@@ -182,16 +183,23 @@ class PremiumNotifier extends StateNotifier<PremiumState> {
     final remaining = _status.demoRemaining(user);
     if (remaining != null) {
       state = state.copyWith(demoDuration: remaining);
+      log(
+        'Осталось времени Demo: '
+        '${remaining.inDays}д ${remaining.inHours % 24}ч '
+        '${remaining.inMinutes % 60}м',
+      );
     } else {
       state = state.copyWith(demoDuration: null);
+      final timeCreated = DateTime.fromMillisecondsSinceEpoch(
+        user.createDate?.millisecondsSinceEpoch ??
+            DateTime.now().millisecondsSinceEpoch,
+      );
+      final rem =
+          timeCreated.add(const Duration(days: 3)).difference(DateTime.now());
+      log(
+        'Demo истекло (createDate=$timeCreated, остаток ${rem.inHours} ч)',
+      );
     }
-    final timeCreated = DateTime.fromMillisecondsSinceEpoch(
-      user.createDate?.millisecondsSinceEpoch ??
-          DateTime.now().millisecondsSinceEpoch,
-    );
-    final rem =
-        timeCreated.add(const Duration(days: 3)).difference(DateTime.now());
-    log('Осталось времени Demo: ${rem.inHours} часов');
   }
 
   int chekDurationSubscription() {

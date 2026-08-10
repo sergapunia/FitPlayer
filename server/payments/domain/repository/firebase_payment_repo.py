@@ -58,6 +58,72 @@ class FirebasePaymentRepository:
                 return data
         return None
 
+    def list_subscription_plans(self) -> list[dict[str, Any]]:
+        plans: list[dict[str, Any]] = []
+        for snap in get_firestore().collection(SUBSCRIPTIONS).stream():
+            data = snap.to_dict() or {}
+            data.setdefault("id", snap.id)
+            if _as_int(data.get("durationDays")) <= 0 and _as_int(data.get("amount")) <= 0:
+                continue
+            plans.append(data)
+        plans.sort(key=lambda p: (_as_int(p.get("durationDays")), _as_int(p.get("amount"))))
+        return plans
+
+    def find_user_by_email(self, email: str) -> Optional[tuple[str, dict[str, Any]]]:
+        """Ищет Users по полю email (точное совпадение + lower)."""
+        needle = (email or "").strip()
+        if not needle or "@" not in needle:
+            return None
+        variants = [needle]
+        lower = needle.lower()
+        if lower not in variants:
+            variants.append(lower)
+
+        db = get_firestore()
+        for variant in variants:
+            snaps = list(
+                db.collection(USERS).where("email", "==", variant).limit(5).stream()
+            )
+            if snaps:
+                snap = snaps[0]
+                return snap.id, snap.to_dict() or {}
+        return None
+
+    def grant_manual_subscription(
+        self,
+        *,
+        user_id: str,
+        plan: dict[str, Any],
+    ) -> SubscriptionData:
+        """Ручная выдача тарифа (без Tinkoff). autoRenew=False — нет карты."""
+        now = int(time.time() * 1000)
+        plan_id = _as_str(plan.get("id"))
+        duration_days = max(_as_int(plan.get("durationDays")), 1)
+        amount = _as_int(plan.get("amount"))
+        name = _as_str(plan.get("name"), "Подписка")
+        subscription = SubscriptionData(
+            idSubscription=plan_id,
+            idUser=user_id,
+            paymentId=f"manual_{now}",
+            dateStart=now,
+            dateEnd=now + duration_days * 24 * 60 * 60 * 1000,
+            amount=amount,
+            name=name,
+            durationDays=duration_days,
+            isActive=True,
+            updatedAtMs=now,
+            rebillId="",
+            autoRenew=False,
+            customerKey=user_id,
+            lastChargeAtMs=now,
+            lastChargeStatus="MANUAL_GRANT",
+            renewAttempts=0,
+            isDebug=False,
+            durationMs=0,
+        )
+        self.set_user_subscription(user_id, subscription)
+        return subscription
+
     def save_pending_payment(self, pending: PendingPayment) -> None:
         get_firestore().collection(PENDING_PAYMENTS).document(pending.payment_id).set(
             pending.to_firestore()

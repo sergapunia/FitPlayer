@@ -9,6 +9,7 @@ import 'package:fitplayer_flutter/core/routes/go_router_service.dart';
 import 'package:fitplayer_flutter/core/ui_kit/app_theme.dart';
 import 'package:fitplayer_flutter/firebase_options.dart';
 import 'package:fitplayer_flutter/modules/payment/riverpod/premium_state.dart';
+import 'package:fitplayer_flutter/modules/support/domain/services/critical_log_reporter.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -22,6 +23,11 @@ late BuildContext globalContext;
 
 Future<void> _bootstrap() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Логи как можно раньше — до Firebase/аудио, чтобы снимок для TG был полным.
+  await SessionLogService.instance.init();
+  SessionLogService.instance.onCriticalError = (reason) {
+    CriticalLogReporter.instance.schedule(reason: reason);
+  };
   try {
     await JustAudioBackground.init(
       androidNotificationChannelId: 'com.example.fitplayer_flutter.audio',
@@ -37,7 +43,6 @@ Future<void> _bootstrap() async {
     );
   }
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-  await SessionLogService.instance.init();
   appLog('App starting', name: 'main');
   isConnectInterner = await ConnectivityService.isConnectedToInternet();
   await SharedService.init();
