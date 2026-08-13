@@ -31,16 +31,9 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     init_firebase()
 
     payment_service = PaymentService()
-    bootstrap = payment_service.bootstrap_subscriptions()
-    logger.info(
-        "Subscriptions bootstrap done: active=%s expired=%s migrated=%s",
-        bootstrap.active,
-        bootstrap.expired,
-        bootstrap.migrated,
-    )
     logger.info("Tinkoff terminals: per-request isDebug (default prod)")
 
-    # Сразу после старта — попытка автопродления просроченных
+    # Один проход при старте (не bootstrap+cycle = 2 полных чтения).
     await payment_service.process_subscription_cycle()
 
     scheduler = AsyncIOScheduler()

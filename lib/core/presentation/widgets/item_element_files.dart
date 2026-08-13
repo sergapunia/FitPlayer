@@ -18,6 +18,7 @@ import 'package:fitplayer_flutter/modules/media_service/riverpod/local_files_sta
 import 'package:fitplayer_flutter/modules/play_lists/presentation/widgets/select_playlist_dialog.dart';
 import 'package:fitplayer_flutter/modules/video_player/riverpod/video_player_controller.dart';
 import 'package:fitplayer_flutter/modules/yandex_disc/riverpod/yandex_disc_state.dart';
+import 'package:fitplayer_flutter/modules/payment/riverpod/premium_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -39,6 +40,11 @@ class ItemElementFiles extends ConsumerStatefulWidget {
 class _ItemElementFilesState extends ConsumerState<ItemElementFiles> {
   TypeFile? typeFile;
   Future<void> _onItemTap() async {
+    if (typeFile == TypeFile.dir &&
+        ref.read(yandexDiscState).lockedFolderPaths.contains(widget.item.path)) {
+      AppSnack.show(context, 'Выпуск пока недоступен');
+      return;
+    }
     switch (typeFile) {
       case null:
         break;
@@ -151,12 +157,19 @@ class _ItemElementFilesState extends ConsumerState<ItemElementFiles> {
         (widget.item.preview != null && widget.item.preview!.isNotEmpty);
 
     final programLabel = ProgramLabelService.fromPath(widget.item.path);
+    final discState = ref.watch(yandexDiscState);
+    final isAdmin = ref.watch(premiumProvider).isAdmin;
     final isNewFolder = typeFile == TypeFile.dir &&
-        ref.watch(yandexDiscState).novelFolderPaths.contains(widget.item.path);
+        discState.novelFolderPaths.contains(widget.item.path);
+    final isLocked = !isAdmin &&
+        typeFile == TypeFile.dir &&
+        discState.lockedFolderPaths.contains(widget.item.path);
 
     return WithNewFolderBadge(
-      show: isNewFolder,
+      show: isLocked || isNewFolder,
+      badge: isLocked ? const SoonFolderBadge() : const NewFolderBadge(),
       child: AppListRow(
+        enabled: !isLocked,
         indexLabel: typeFile == TypeFile.dir ? null : indexLabel,
         leading: showCover
             ? TrackCoverThumb(
@@ -167,7 +180,11 @@ class _ItemElementFilesState extends ConsumerState<ItemElementFiles> {
                 fallbackPreview:
                     (isAudio || isMusicFolder) ? null : widget.item.preview,
               )
-            : Icon(fallbackIcon, color: AppColors.ink, size: 22),
+            : Icon(
+                fallbackIcon,
+                color: isLocked ? AppColors.secondaryText : AppColors.ink,
+                size: 22,
+              ),
         title: PathService.nameWithoutExtension(widget.item.name),
         meta: typeFile == TypeFile.dir ? null : programLabel,
         subtitle: typeFile == TypeFile.dir
@@ -180,7 +197,15 @@ class _ItemElementFilesState extends ConsumerState<ItemElementFiles> {
                         ? 'PDF'
                         : null,
         onTap: _onItemTap,
-        trailing: isDownloadingMode ? downloadButton() : null,
+        trailing: isLocked
+            ? Icon(
+                Icons.lock_outline_rounded,
+                color: AppColors.secondaryText,
+                size: 20,
+              )
+            : isDownloadingMode
+                ? downloadButton()
+                : null,
         onTrailingTap: null,
       ),
     );

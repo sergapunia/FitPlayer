@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 import time
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Request
 
 from payments.domain.exceptions import PaymentError
 from payments.domain.models.schemas import (
@@ -54,6 +54,45 @@ def _http_from_payment_error(exc: PaymentError) -> HTTPException:
         status_code=exc.status_code,
         detail=_error_detail(code=exc.code, message=exc.message, logs=[entry]),
     )
+
+
+@router.post("/notification")
+async def tinkoff_notification(request: Request) -> dict:
+    """
+    NotificationURL для Tinkoff Acquiring.
+    Нужен для T-Pay/СБП: подписка активируется без SuccessURL в WebView.
+    """
+    payload: dict = {}
+    content_type = (request.headers.get("content-type") or "").lower()
+    try:
+        if "application/json" in content_type:
+            raw = await request.json()
+            if isinstance(raw, dict):
+                payload = raw
+        else:
+            form = await request.form()
+            payload = {str(k): form.get(k) for k in form.keys()}
+    except Exception:  # noqa: BLE001
+        logger.exception("tinkoff_notification parse failed")
+        return {"Success": True}
+
+    # form values may be UploadFile-like; stringify
+    normalized: dict = {}
+    for key, value in payload.items():
+        if hasattr(value, "read"):
+            continue
+        normalized[str(key)] = value
+    logger.info(
+        "Tinkoff notification: PaymentId=%s Status=%s Success=%s",
+        normalized.get("PaymentId"),
+        normalized.get("Status"),
+        normalized.get("Success"),
+    )
+    try:
+        return await _service.handle_tinkoff_notification(normalized)
+    except Exception:  # noqa: BLE001
+        logger.exception("tinkoff_notification handler failed")
+        return {"Success": True}
 
 
 @router.post("/init", response_model=InitPaymentResponse)

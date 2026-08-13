@@ -28,6 +28,9 @@ class Settings(BaseSettings):
     subscription_cleanup_interval_sec: int = 86400
 
     tinkoff_base_url: str = "https://securepay.tinkoff.ru/v2"
+    # Публичный URL API для NotificationURL Tinkoff (T-Pay / СБП).
+    # Пример: http://83.222.26.36:8000
+    public_base_url: str = "http://83.222.26.36:8000"
 
     @property
     def firebase_credentials_abs_path(self) -> Path:

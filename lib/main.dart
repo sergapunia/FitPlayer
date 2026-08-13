@@ -8,6 +8,8 @@ import 'package:fitplayer_flutter/core/domain/services/shared_service.dart';
 import 'package:fitplayer_flutter/core/routes/go_router_service.dart';
 import 'package:fitplayer_flutter/core/ui_kit/app_theme.dart';
 import 'package:fitplayer_flutter/firebase_options.dart';
+import 'package:fitplayer_flutter/modules/payment/presentation/widgets/dialog_info_payment.dart';
+import 'package:fitplayer_flutter/modules/payment/riverpod/payment_tinkof_state.dart';
 import 'package:fitplayer_flutter/modules/payment/riverpod/premium_state.dart';
 import 'package:fitplayer_flutter/modules/support/domain/services/critical_log_reporter.dart';
 import 'package:flutter/material.dart';
@@ -15,6 +17,7 @@ import 'package:flutter/services.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:just_audio_background/just_audio_background.dart';
+import 'package:media_kit/media_kit.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 bool isConnectInterner = false;
@@ -23,6 +26,7 @@ late BuildContext globalContext;
 
 Future<void> _bootstrap() async {
   WidgetsFlutterBinding.ensureInitialized();
+  MediaKit.ensureInitialized();
   // Логи как можно раньше — до Firebase/аудио, чтобы снимок для TG был полным.
   await SessionLogService.instance.init();
   SessionLogService.instance.onCriticalError = (reason) {
@@ -119,8 +123,21 @@ class _FitPlayerAppState extends ConsumerState<FitPlayerApp>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      ref.read(premiumProvider.notifier).init();
+      unawaited(_onAppResumed());
     }
+  }
+
+  Future<void> _onAppResumed() async {
+    // T-Pay: после банка дожимаем confirm, затем обычный sync премиума.
+    final confirmed = await ref
+        .read(paymentTinkofProvider.notifier)
+        .resumePendingPaymentIfNeeded();
+    await ref.read(premiumProvider.notifier).init();
+    if (!mounted || !confirmed) return;
+    await showDialog<void>(
+      context: context,
+      builder: (_) => const DialogInfoPayment(),
+    );
   }
 
   @override

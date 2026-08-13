@@ -11,8 +11,30 @@ class CriticalLogReporter {
   CriticalLogReporter._();
   static final CriticalLogReporter instance = CriticalLogReporter._();
 
-  static const Duration _cooldown = Duration(minutes: 3);
-  static const Duration _debounce = Duration(seconds: 2);
+  static const Duration _cooldown = Duration(minutes: 5);
+  static const Duration _debounce = Duration(seconds: 3);
+
+  /// Сетевой/медиа шум: в session-лог пишется, в TG не шлём.
+  static final List<RegExp> _noisePatterns = [
+    RegExp(r'VideoError|MediaCodecVideoRenderer|Failed to load video', caseSensitive: false),
+    RegExp(r'video/avc|ExoPlaybackException|MediaCodec', caseSensitive: false),
+    RegExp(
+      r'SocketException|ClientException|TimeoutException|HandshakeException|HttpException',
+      caseSensitive: false,
+    ),
+    RegExp(
+      r'Network is unreachable|Connection (reset|failed|refused|abort)|'
+      r'Operation timed out|Software caused connection abort|'
+      r'Internet connection appears to be offline|Failed host lookup',
+      caseSensitive: false,
+    ),
+    RegExp(r'cloud-api\.yandex\.net|yandex\.net/v1/disk', caseSensitive: false),
+    RegExp(
+      r'cloud_firestore/(unavailable|permission-denied)|'
+      r'firestore/unavailable|RESOURCE_EXHAUSTED|Quota exceeded',
+      caseSensitive: false,
+    ),
+  ];
 
   DateTime? _lastSentAt;
   bool _sending = false;
@@ -20,6 +42,8 @@ class CriticalLogReporter {
   String? _pendingReason;
 
   void schedule({required String reason}) {
+    if (isNoise(reason)) return;
+
     _pendingReason = reason;
     _debounceTimer?.cancel();
     _debounceTimer = Timer(_debounce, () {
@@ -29,8 +53,18 @@ class CriticalLogReporter {
     });
   }
 
+  static bool isNoise(String reason) {
+    final text = reason.trim();
+    if (text.isEmpty) return true;
+    for (final re in _noisePatterns) {
+      if (re.hasMatch(text)) return true;
+    }
+    return false;
+  }
+
   Future<void> _send(String reason) async {
     if (_sending) return;
+    if (isNoise(reason)) return;
     final now = DateTime.now();
     if (_lastSentAt != null && now.difference(_lastSentAt!) < _cooldown) {
       return;

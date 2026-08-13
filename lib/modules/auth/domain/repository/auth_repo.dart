@@ -12,14 +12,19 @@ class AuthRepo {
         email: email,
         password: password,
       );
-      if (cred.user != null) {
-        await setNewUserToDatabase(cred.user!.email!, cred.user!.uid);
-        return "ok";
-      } else {
-        return "Ошибка при регстрации.попробуйте позже";
+      if (cred.user == null) {
+        return 'Ошибка при регистрации. Попробуйте позже';
       }
+      await setNewUserToDatabase(cred.user!.email!, cred.user!.uid);
+      try {
+        await FirebaseAuthService.shared.sendEmailVerification();
+      } on FirebaseAuthException catch (e) {
+        log('sendEmailVerification failed: ${e.code}');
+        // Аккаунт создан — пусть пользователь запросит письмо снова.
+      }
+      return 'verify-email-sent';
     } on FirebaseAuthException catch (e) {
-      log("Error register user $e");
+      log('Error register user $e');
       return e.code;
     }
   }
@@ -30,15 +35,45 @@ class AuthRepo {
         email: email,
         password: password,
       );
-      if (cred.user != null) {
-        await setNewUserToDatabase(cred.user!.email!, cred.user!.uid);
-        return "ok";
-      } else {
-        return "Ошибка при входе.попробуйте позже";
+      if (cred.user == null) {
+        return 'Ошибка при входе. Попробуйте позже';
       }
+      await setNewUserToDatabase(cred.user!.email!, cred.user!.uid);
+      if (!cred.user!.emailVerified) {
+        return 'email-not-verified';
+      }
+      return 'ok';
     } on FirebaseAuthException catch (e) {
-      log("Error login user $e");
+      log('Error login user $e');
+      return e.code;
+    }
+  }
 
+  static Future<String> resendVerificationEmail() async {
+    try {
+      await FirebaseAuthService.shared.sendEmailVerification();
+      return 'verify-email-sent';
+    } on FirebaseAuthException catch (e) {
+      log('resendVerificationEmail: ${e.code}');
+      return e.code;
+    }
+  }
+
+  static Future<bool> refreshEmailVerified() async {
+    try {
+      return await FirebaseAuthService.shared.reloadAndCheckEmailVerified();
+    } catch (e) {
+      log('refreshEmailVerified: $e');
+      return false;
+    }
+  }
+
+  static Future<String> sendPasswordReset(String email) async {
+    try {
+      await FirebaseAuthService.shared.sendPasswordResetEmail(email);
+      return 'reset-email-sent';
+    } on FirebaseAuthException catch (e) {
+      log('sendPasswordReset: ${e.code}');
       return e.code;
     }
   }

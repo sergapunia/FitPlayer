@@ -11,6 +11,7 @@ import 'package:fitplayer_flutter/modules/payment/domain/models/payment_data_mod
 import 'package:fitplayer_flutter/modules/payment/domain/models/premium_item.dart';
 import 'package:fitplayer_flutter/modules/payment/domain/models/status_pay_model.dart';
 import 'package:fitplayer_flutter/modules/payment/domain/repository/payment_api_repo.dart';
+import 'package:fitplayer_flutter/modules/payment/domain/services/pending_payment_store.dart';
 import 'package:fitplayer_flutter/modules/payment/domain/services/subscription_status_service.dart';
 import 'package:fitplayer_flutter/modules/payment/domain/use_case/confirm_payment_use_case.dart';
 import 'package:fitplayer_flutter/modules/payment/riverpod/premium_state.dart';
@@ -29,6 +30,7 @@ class PaymentTinkNotif extends StateNotifier<PaymentTinkofState> {
   final PaymentApiRepo _api = PaymentApiRepo();
   final ConfirmPaymentUseCase _confirm = ConfirmPaymentUseCase();
   final SubscriptionStatusService _status = const SubscriptionStatusService();
+  bool _confirmInFlight = false;
 
   PaymentTinkNotif({required this.ref})
     : super(
@@ -54,6 +56,11 @@ class PaymentTinkNotif extends StateNotifier<PaymentTinkofState> {
     );
     final payData = initResult.payData;
     state = state.copyWith(payData: payData, currentPayStatus: null);
+    if (payData != null &&
+        payData.success == true &&
+        payData.paymentId.isNotEmpty) {
+      await PendingPaymentStore.save(payData);
+    }
     return resolvePayDataUi(payData);
   }
 
@@ -83,50 +90,87 @@ class PaymentTinkNotif extends StateNotifier<PaymentTinkofState> {
     }
   }
 
+  /// После возврата из T-Pay / банка: дожать confirm по сохранённому платежу.
+  Future<bool> resumePendingPaymentIfNeeded() async {
+    if (_confirmInFlight || state.isLoad) return false;
+
+    var payData = state.payData;
+    payData ??= PendingPaymentStore.read();
+    if (payData == null || payData.paymentId.isEmpty) return false;
+
+    final status = state.currentPayStatus?.status;
+    if (status == 'CONFIRMED') {
+      await PendingPaymentStore.clear();
+      return false;
+    }
+
+    if (state.payData == null) {
+      state = state.copyWith(payData: payData);
+    }
+    log('Resume pending payment confirm: ${payData.paymentId}');
+    await chekCurrentPayment();
+    return state.currentPayStatus?.status == 'CONFIRMED';
+  }
+
   Future<void> chekCurrentPayment({int attempt = 0}) async {
     final userId = ref.read(uidUserFirebase);
-    final payData = state.payData;
+    var payData = state.payData ?? PendingPaymentStore.read();
     if (payData == null || userId == null) return;
 
+    if (state.payData == null) {
+      state = state.copyWith(payData: payData);
+    }
+
     if (attempt == 0) {
+      if (_confirmInFlight) return;
+      _confirmInFlight = true;
       state = state.copyWith(isLoad: true);
     }
 
-    final outcome = await _confirm.step(
-      userId: userId,
-      payData: payData,
-      attempt: attempt,
-    );
+    try {
+      final outcome = await _confirm.step(
+        userId: userId,
+        payData: payData,
+        attempt: attempt,
+      );
 
-    switch (outcome.phase) {
-      case ConfirmPaymentPhase.pending:
-        await Future.delayed(ConfirmPaymentUseCase.retryDelay);
-        await chekCurrentPayment(attempt: outcome.nextAttempt);
-        return;
-      case ConfirmPaymentPhase.timeout:
-        state = state.copyWith(
-          isLoad: false,
-          currentPayStatus: outcome.status,
-        );
-        return;
-      case ConfirmPaymentPhase.finished:
-        final status = outcome.status;
-        final result = outcome.result;
-        state = state.copyWith(currentPayStatus: status, isLoad: false);
-        if (status?.status == 'CONFIRMED' &&
-            result != null &&
-            result.subscriptionApplied) {
-          if (result.subscription != null) {
-            final current = ref.read(userDataProvider);
-            if (current != null) {
-              ref.read(userDataProvider.notifier).update(
-                (_) => current.copyWith(subscription: result.subscription),
-              );
-            }
+      switch (outcome.phase) {
+        case ConfirmPaymentPhase.pending:
+          await Future.delayed(ConfirmPaymentUseCase.retryDelay);
+          await chekCurrentPayment(attempt: outcome.nextAttempt);
+          return;
+        case ConfirmPaymentPhase.timeout:
+          state = state.copyWith(
+            isLoad: false,
+            currentPayStatus: outcome.status,
+          );
+          return;
+        case ConfirmPaymentPhase.finished:
+          final status = outcome.status;
+          final result = outcome.result;
+          state = state.copyWith(currentPayStatus: status, isLoad: false);
+          if (status?.status == 'CONFIRMED') {
+            await PendingPaymentStore.clear();
           }
-          await _reloadUserAfterServerUpdate();
-        }
-        return;
+          if (status?.status == 'CONFIRMED' &&
+              result != null &&
+              result.subscriptionApplied) {
+            if (result.subscription != null) {
+              final current = ref.read(userDataProvider);
+              if (current != null) {
+                ref.read(userDataProvider.notifier).update(
+                  (_) => current.copyWith(subscription: result.subscription),
+                );
+              }
+            }
+            await _reloadUserAfterServerUpdate();
+          }
+          return;
+      }
+    } finally {
+      if (!state.isLoad) {
+        _confirmInFlight = false;
+      }
     }
   }
 

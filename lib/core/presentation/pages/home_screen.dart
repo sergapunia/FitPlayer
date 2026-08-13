@@ -2,6 +2,7 @@ import 'package:fitplayer_flutter/core/domain/services/dev_log.dart';
 import 'package:fitplayer_flutter/core/presentation/widgets/list_files_and_dir_widget.dart';
 import 'package:fitplayer_flutter/core/ui_kit/ui_kit.dart';
 import 'package:fitplayer_flutter/main.dart';
+import 'package:fitplayer_flutter/modules/media_service/presentation/widgets/sort_direction_button.dart';
 import 'package:fitplayer_flutter/modules/yandex_disc/riverpod/yandex_disc_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -79,23 +80,34 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   Widget backButton(YandexDiscState state) {
-    if (state.pathStack.isNotEmpty ||
-        (state.currentPath != 'disk:/$baseFolderYandex/')) {
-      return Padding(
-        padding: const EdgeInsets.only(
-          left: AppSpacing.page,
-          top: AppSpacing.xs,
-        ),
-        child: TextButton.icon(
-          onPressed: () {
-            ref.read(yandexDiscState.notifier).goBack();
-          },
-          icon: const Icon(Icons.chevron_left_rounded),
-          label: Text('Назад', style: AppTypography.buttonSecondary),
-        ),
-      );
-    }
-    return const SizedBox.shrink();
+    final canGoBack = state.pathStack.isNotEmpty ||
+        (state.currentPath != 'disk:/$baseFolderYandex/');
+    if (!canGoBack) return const SizedBox.shrink();
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.page - 8,
+        AppSpacing.xs,
+        AppSpacing.page,
+        0,
+      ),
+      child: Row(
+        children: [
+          TextButton.icon(
+            onPressed: () {
+              ref.read(yandexDiscState.notifier).goBack();
+            },
+            icon: const Icon(Icons.chevron_left_rounded),
+            label: Text('Назад', style: AppTypography.buttonSecondary),
+          ),
+          const Spacer(),
+          SortDirectionButton(
+            descending: state.sortDescending,
+            onPressed: () => ref.read(yandexDiscState.notifier).toggleSort(),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget folderTitle() {

@@ -33,6 +33,20 @@ class TinkoffRepository:
         concatenated = "".join(str(token_params[k]) for k in sorted(token_params))
         return hashlib.sha256(concatenated.encode("utf-8")).hexdigest()
 
+    def verify_notification_token(
+        self,
+        payload: dict[str, Any],
+        *,
+        is_debug: bool = False,
+    ) -> bool:
+        """Проверка Token из webhook NotificationURL."""
+        received = str(payload.get("Token", "") or "")
+        if not received:
+            return False
+        _, password = self._credentials(is_debug=is_debug)
+        expected = self._token(payload, password)
+        return expected.lower() == received.lower()
+
     def _client(self) -> httpx.AsyncClient:
         return httpx.AsyncClient(timeout=30.0, verify=self._verify)
 

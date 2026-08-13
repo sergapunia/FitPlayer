@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:fitplayer_flutter/core/domain/services/dev_log.dart';
 import 'package:fitplayer_flutter/core/routes/go_router_service.dart';
 import 'package:fitplayer_flutter/modules/auth/domain/models/user_model.dart';
@@ -19,20 +20,46 @@ class AuthNotifier extends StateNotifier<AuthState> {
   final AuthErrorMapper _errorMapper = const AuthErrorMapper();
 
   AuthNotifier({required this.ref})
-    : super(AuthState(error: null, isLoading: false, isRegistrate: false));
+      : super(
+          const AuthState(
+            error: null,
+            isLoading: false,
+            isRegistrate: false,
+            awaitingEmailVerification: false,
+            infoMessage: null,
+          ),
+        );
+
   void initEmpty() {
-    state = AuthState(error: null, isLoading: false, isRegistrate: false);
+    state = const AuthState(
+      error: null,
+      isLoading: false,
+      isRegistrate: false,
+      awaitingEmailVerification: false,
+      infoMessage: null,
+    );
   }
 
   Future<bool> loginUser(String email, String password) async {
     if (_chekEmptyValidate(email, password)) {
       return false;
     }
-    String result = _errorMapper.map(
-      await AuthRepo.loginUser(email, password),
-    );
-    if (result != "ok") {
-      state = state.copyWith(error: result);
+    final code = await AuthRepo.loginUser(email, password);
+    if (code == 'email-not-verified') {
+      state = state.copyWith(
+        awaitingEmailVerification: true,
+        error: null,
+        infoMessage: _errorMapper.map('email-not-verified'),
+      );
+      return false;
+    }
+    final result = _errorMapper.map(code);
+    if (result != 'ok') {
+      state = state.copyWith(
+        error: result,
+        awaitingEmailVerification: false,
+        infoMessage: null,
+      );
       return false;
     }
     return true;
@@ -42,55 +69,139 @@ class AuthNotifier extends StateNotifier<AuthState> {
     if (_chekEmptyValidate(email, password)) {
       return false;
     }
-    String result = await AuthRepo.registerUser(email, password);
-    if (result == "email-already-in-use") {
-      return await loginUser(email, password);
-    } else {
-      result = _errorMapper.map(result);
-    }
-    if (result != "ok") {
-      state = state.copyWith(error: result);
+    final code = await AuthRepo.registerUser(email, password);
+    if (code == 'email-already-in-use') {
+      state = state.copyWith(
+        error: _errorMapper.map(code),
+        awaitingEmailVerification: false,
+        infoMessage: null,
+      );
       return false;
     }
-    updateProvidersUser();
+    if (code == 'verify-email-sent') {
+      state = state.copyWith(
+        awaitingEmailVerification: true,
+        error: null,
+        infoMessage: _errorMapper.map('verify-email-sent'),
+      );
+      return false;
+    }
+    final result = _errorMapper.map(code);
+    if (result != 'ok') {
+      state = state.copyWith(error: result, infoMessage: null);
+      return false;
+    }
+    await updateProvidersUser();
     return true;
+  }
+
+  Future<void> resendVerificationEmail() async {
+    state = state.copyWith(isLoading: true, error: null);
+    final code = await AuthRepo.resendVerificationEmail();
+    state = state.copyWith(
+      isLoading: false,
+      awaitingEmailVerification: true,
+      infoMessage: code == 'verify-email-sent' || code == 'ok'
+          ? _errorMapper.map('verify-email-sent')
+          : null,
+      error: code == 'verify-email-sent' || code == 'ok'
+          ? null
+          : _errorMapper.map(code),
+    );
+  }
+
+  Future<bool> checkEmailVerified() async {
+    state = state.copyWith(isLoading: true, error: null);
+    final ok = await AuthRepo.refreshEmailVerified();
+    state = state.copyWith(isLoading: false);
+    if (!ok) {
+      state = state.copyWith(
+        error: 'Почта ещё не подтверждена. Проверьте письмо и попробуйте снова',
+        awaitingEmailVerification: true,
+      );
+      return false;
+    }
+    state = state.copyWith(
+      awaitingEmailVerification: false,
+      infoMessage: null,
+      error: null,
+    );
+    await updateProvidersUser();
+    return true;
+  }
+
+  Future<void> sendPasswordReset(String email) async {
+    final trimmed = email.trim();
+    if (trimmed.isEmpty) {
+      state = state.copyWith(error: 'Введите e-mail для сброса пароля');
+      return;
+    }
+    state = state.copyWith(isLoading: true, error: null, infoMessage: null);
+    final code = await AuthRepo.sendPasswordReset(trimmed);
+    final mapped = _errorMapper.map(code);
+    state = state.copyWith(
+      isLoading: false,
+      infoMessage: code == 'reset-email-sent' ? mapped : null,
+      error: code == 'reset-email-sent' ? null : mapped,
+    );
   }
 
   Future<void> updateProvidersUser() async {
     ref.read(premiumProvider.notifier).init();
     String? id = ref.read(uidUserFirebase);
     if (id != null) {
-      UserModel? user = await AuthRepo.userExist("Users", id);
+      UserModel? user = await AuthRepo.userExist('Users', id);
       ref.read(userDataProvider.notifier).update((o) => user);
     }
   }
 
   bool _chekEmptyValidate(String email, String password) {
     if (email.isEmpty || password.isEmpty) {
-      state = state.copyWith(error: "Все поля должны быть заполнены");
-      log("Empry fields auth");
+      state = state.copyWith(error: 'Все поля должны быть заполнены');
+      log('Empty fields auth');
       return true;
     }
     return false;
   }
 
   void changeMethod() {
-    state = state.copyWith(isRegistrate: !state.isRegistrate);
+    state = state.copyWith(
+      isRegistrate: !state.isRegistrate,
+      error: null,
+      infoMessage: null,
+      awaitingEmailVerification: false,
+    );
+  }
+
+  /// Если юзер уже вошёл, но почта не подтверждена (редирект на /auth).
+  void syncPendingVerificationFromSession() {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user != null && !user.emailVerified) {
+      state = state.copyWith(
+        awaitingEmailVerification: true,
+        infoMessage: _errorMapper.map('email-not-verified'),
+        error: null,
+      );
+    }
   }
 
   Future<void> auth(String email, String password, BuildContext context) async {
-    state = state.copyWith(isLoading: true);
+    state = state.copyWith(
+      isLoading: true,
+      error: null,
+      infoMessage: null,
+    );
     bool result = false;
     if (state.isRegistrate) {
-      log("Start register user");
+      log('Start register user');
       result = await registerUser(email, password);
     } else {
-      log("Start login user");
+      log('Start login user');
       result = await loginUser(email, password);
     }
-    log("Result auth $result");
+    log('Result auth $result');
     state = state.copyWith(isLoading: false);
-    if (result) {
+    if (result && context.mounted) {
       initEmpty();
       toYandexMain(context);
     }
@@ -101,17 +212,35 @@ class AuthState {
   final bool isRegistrate;
   final bool isLoading;
   final String? error;
-  AuthState({
+  final bool awaitingEmailVerification;
+  final String? infoMessage;
+
+  const AuthState({
     required this.isRegistrate,
     required this.isLoading,
     required this.error,
+    this.awaitingEmailVerification = false,
+    this.infoMessage,
   });
 
-  AuthState copyWith({bool? isRegistrate, bool? isLoading, String? error}) {
+  static const _unset = Object();
+
+  AuthState copyWith({
+    bool? isRegistrate,
+    bool? isLoading,
+    Object? error = _unset,
+    bool? awaitingEmailVerification,
+    Object? infoMessage = _unset,
+  }) {
     return AuthState(
       isRegistrate: isRegistrate ?? this.isRegistrate,
       isLoading: isLoading ?? this.isLoading,
-      error: error ?? this.error,
+      error: identical(error, _unset) ? this.error : error as String?,
+      awaitingEmailVerification:
+          awaitingEmailVerification ?? this.awaitingEmailVerification,
+      infoMessage: identical(infoMessage, _unset)
+          ? this.infoMessage
+          : infoMessage as String?,
     );
   }
 }

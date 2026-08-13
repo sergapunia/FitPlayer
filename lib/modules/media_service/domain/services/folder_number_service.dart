@@ -11,17 +11,18 @@ class FolderNumberService {
     return int.tryParse(matches.last.group(1)!);
   }
 
-  static int _cmpDescByNumber(String a, String b) {
+  static int _cmpByNumber(String a, String b, {required bool descending}) {
     final na = numberFromName(a) ?? 0;
     final nb = numberFromName(b) ?? 0;
-    return nb.compareTo(na);
+    return descending ? nb.compareTo(na) : na.compareTo(nb);
   }
 
-  /// Папки с номером (desc) → остальные папки → файлы с номером (desc) → остальное.
+  /// Папки с номером → остальные папки → файлы с номером → остальное.
   static List<T> sortFoldersByNumberDesc<T>({
     required List<T> items,
     required String Function(T) nameOf,
     required bool Function(T) isDirectory,
+    bool descending = true,
   }) {
     final numberedDirs = <T>[];
     final otherDirs = <T>[];
@@ -43,9 +44,13 @@ class FolderNumberService {
       }
     }
 
-    numberedDirs.sort((a, b) => _cmpDescByNumber(nameOf(a), nameOf(b)));
+    numberedDirs.sort(
+      (a, b) => _cmpByNumber(nameOf(a), nameOf(b), descending: descending),
+    );
     otherDirs.sort((a, b) => nameOf(a).compareTo(nameOf(b)));
-    numberedFiles.sort((a, b) => _cmpDescByNumber(nameOf(a), nameOf(b)));
+    numberedFiles.sort(
+      (a, b) => _cmpByNumber(nameOf(a), nameOf(b), descending: descending),
+    );
 
     return [
       ...numberedDirs,

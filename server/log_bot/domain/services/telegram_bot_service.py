@@ -7,6 +7,7 @@ import re
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Optional
+from zoneinfo import ZoneInfo
 
 import httpx
 
@@ -19,9 +20,12 @@ logger = logging.getLogger(__name__)
 TELEGRAM_API = f"https://api.telegram.org/bot{TOKEN}"
 
 BTN_GRANT = "Выдать подписку"
+BTN_EDIT_DATE = "Изменить дату подписки"
 BTN_CANCEL = "Отмена"
 
 _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+_DATE_RE = re.compile(r"^(\d{1,2})\.(\d{1,2})\.(\d{4})$")
+_MSK = ZoneInfo("Europe/Moscow")
 
 
 class TelegramBotService:
@@ -121,7 +125,8 @@ class TelegramBotService:
                 text=(
                     "Бот подключён к Fit Player.\n"
                     "Сюда приходят отчёты о проблемах.\n\n"
-                    "Кнопка «Выдать подписку» — ручная выдача при сбоях оплаты."
+                    "«Выдать подписку» — ручная выдача при сбоях оплаты.\n"
+                    "«Изменить дату подписки» — сдвиг dateEnd по email."
                 ),
                 reply_markup=self._main_keyboard(),
             )
@@ -145,9 +150,24 @@ class TelegramBotService:
             )
             return
 
+        if text == BTN_EDIT_DATE or text.startswith("/editdate"):
+            self._dialogs[chat_id] = {"state": "awaiting_date_email"}
+            await self.send_message(
+                chat_id=chat_id,
+                text="Введите email пользователя, которому меняем дату подписки:",
+                reply_markup=self._cancel_keyboard(),
+            )
+            return
+
         dialog = self._dialogs.get(chat_id)
         if dialog and dialog.get("state") == "awaiting_email":
             await self._handle_email_input(chat_id, text)
+            return
+        if dialog and dialog.get("state") == "awaiting_date_email":
+            await self._handle_date_email_input(chat_id, text)
+            return
+        if dialog and dialog.get("state") == "awaiting_date_value":
+            await self._handle_date_value_input(chat_id, text)
             return
 
     async def _handle_email_input(self, chat_id: int, text: str) -> None:
@@ -220,6 +240,145 @@ class TelegramBotService:
             reply_markup=self._plans_inline_keyboard(plans),
         )
 
+    async def _handle_date_email_input(self, chat_id: int, text: str) -> None:
+        email = text.strip()
+        if not _EMAIL_RE.match(email):
+            await self.send_message(
+                chat_id=chat_id,
+                text="Некорректный email. Пример: user@mail.ru\nПопробуйте ещё раз или нажмите Отмена.",
+                reply_markup=self._cancel_keyboard(),
+            )
+            return
+
+        try:
+            found = self._firebase.find_user_by_email(email)
+        except Exception:  # noqa: BLE001
+            logger.exception("find_user_by_email failed")
+            await self.send_message(
+                chat_id=chat_id,
+                text="Ошибка поиска в Firebase (возможно квота). Попробуйте позже.",
+                reply_markup=self._main_keyboard(),
+            )
+            self._dialogs.pop(chat_id, None)
+            return
+
+        if found is None:
+            await self.send_message(
+                chat_id=chat_id,
+                text=f"Пользователь с email «{email}» не найден.",
+                reply_markup=self._main_keyboard(),
+            )
+            self._dialogs.pop(chat_id, None)
+            return
+
+        user_id, user_data = found
+        sub = self._firebase.parse_subscription(user_data, fallback_user_id=user_id)
+        current_end = (
+            self._format_end_date(sub.date_end) if sub is not None else "нет подписки"
+        )
+        self._dialogs[chat_id] = {
+            "state": "awaiting_date_value",
+            "user_id": user_id,
+            "email": str(user_data.get("email") or email),
+            "user_data": user_data,
+        }
+        await self.send_message(
+            chat_id=chat_id,
+            text=(
+                f"Найден: {user_data.get('email') or email}\n"
+                f"uid: {user_id}\n"
+                f"Подписка сейчас до: {current_end}\n\n"
+                "Введите новую дату окончания в формате ДД.ММ.ГГГГ\n"
+                "Пример: 25.12.2026\n"
+                "(конец этого дня, время Москва)"
+            ),
+            reply_markup=self._cancel_keyboard(),
+        )
+
+    async def _handle_date_value_input(self, chat_id: int, text: str) -> None:
+        dialog = self._dialogs.get(chat_id) or {}
+        parsed = self._parse_end_date(text)
+        if parsed is None:
+            await self.send_message(
+                chat_id=chat_id,
+                text="Некорректная дата. Нужен формат ДД.ММ.ГГГГ, например 25.12.2026.",
+                reply_markup=self._cancel_keyboard(),
+            )
+            return
+
+        now_ms = int(datetime.now(tz=_MSK).timestamp() * 1000)
+        if parsed < now_ms:
+            await self.send_message(
+                chat_id=chat_id,
+                text=(
+                    "Дата в прошлом — изменения не делаю.\n"
+                    "Введите сегодняшнюю или будущую дату в формате ДД.ММ.ГГГГ."
+                ),
+                reply_markup=self._cancel_keyboard(),
+            )
+            return
+
+        user_id = str(dialog.get("user_id") or "")
+        email = str(dialog.get("email") or "")
+        user_data = dialog.get("user_data")
+        if not user_id:
+            self._dialogs.pop(chat_id, None)
+            await self.send_message(
+                chat_id=chat_id,
+                text="Сессия устарела. Нажмите «Изменить дату подписки» снова.",
+                reply_markup=self._main_keyboard(),
+            )
+            return
+
+        try:
+            sub = self._firebase.set_subscription_end_date(
+                user_id=user_id,
+                date_end_ms=parsed,
+                user_data=user_data if isinstance(user_data, dict) else None,
+            )
+        except Exception as exc:  # noqa: BLE001
+            logger.exception("set_subscription_end_date failed")
+            await self.send_message(
+                chat_id=chat_id,
+                text=f"Не удалось обновить дату: {exc}",
+                reply_markup=self._main_keyboard(),
+            )
+            self._dialogs.pop(chat_id, None)
+            return
+
+        self._dialogs.pop(chat_id, None)
+        await self.send_message(
+            chat_id=chat_id,
+            text=(
+                f"✅ Дата подписки обновлена\n"
+                f"Email: {email}\n"
+                f"Тариф: {sub.name}\n"
+                f"Новая дата окончания: {self._format_end_date(sub.date_end)}"
+            ),
+            reply_markup=self._main_keyboard(),
+        )
+
+    @staticmethod
+    def _parse_end_date(text: str) -> Optional[int]:
+        match = _DATE_RE.match(text.strip())
+        if not match:
+            return None
+        day, month, year = (int(match.group(1)), int(match.group(2)), int(match.group(3)))
+        try:
+            end = datetime(year, month, day, tzinfo=_MSK).replace(
+                hour=23, minute=59, second=59, microsecond=999000
+            )
+        except ValueError:
+            return None
+        return int(end.timestamp() * 1000)
+
+    @staticmethod
+    def _format_end_date(date_end_ms: int) -> str:
+        if date_end_ms <= 0:
+            return "нет"
+        dt = datetime.fromtimestamp(date_end_ms / 1000, tz=_MSK)
+        return dt.strftime("%d.%m.%Y %H:%M") + " МСК"
+
     async def _handle_callback(self, callback: dict[str, Any]) -> None:
         callback_id = str(callback.get("id") or "")
         data = str(callback.get("data") or "")
@@ -288,7 +447,10 @@ class TelegramBotService:
     @staticmethod
     def _main_keyboard() -> dict[str, Any]:
         return {
-            "keyboard": [[{"text": BTN_GRANT}]],
+            "keyboard": [
+                [{"text": BTN_GRANT}],
+                [{"text": BTN_EDIT_DATE}],
+            ],
             "resize_keyboard": True,
             "is_persistent": True,
         }

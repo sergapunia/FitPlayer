@@ -18,6 +18,7 @@ from payments.domain.models.schemas import (
 from payments.domain.repository.firebase_payment_repo import FirebasePaymentRepository
 from payments.domain.repository.tinkoff_repo import TinkoffRepository
 from payments.domain.services.operation_trace import OperationTrace
+from config.settings import settings
 
 TERMINAL_STATUSES = {"REJECTED", "CANCELED", "DEADLINE_EXPIRED", "AUTH_FAIL", "REVERSED"}
 PENDING_STATUSES = {
@@ -41,6 +42,156 @@ class PaymentService:
     ) -> None:
         self._tinkoff = tinkoff or TinkoffRepository()
         self._firebase = firebase or FirebasePaymentRepository()
+
+    def _notification_url(self) -> Optional[str]:
+        base = (settings.public_base_url or "").strip().rstrip("/")
+        if not base:
+            return None
+        return f"{base}/payments/notification"
+
+    async def _finalize_pending_for_user(
+        self,
+        user_id: str,
+        *,
+        trace: Optional[OperationTrace] = None,
+        limit: int = 5,
+    ) -> Optional[SubscriptionData]:
+        """Дожимает pending-платежи (T-Pay и т.п., когда SuccessURL не дошёл)."""
+        pendings = self._firebase.list_pending_payments_for_user(user_id)
+        if not pendings:
+            return None
+        if trace:
+            trace.info(
+                "pending_scan",
+                "Найдены pending-платежи",
+                count=len(pendings),
+            )
+        applied: Optional[SubscriptionData] = None
+        for pending in pendings[:limit]:
+            # Не трогаем слишком старые pending (> 7 суток).
+            age_ms = int(time.time() * 1000) - int(pending.created_at_ms or 0)
+            if age_ms > 7 * DAY_MS:
+                continue
+            result = await self.confirm_payment(
+                user_id=user_id,
+                payment_id=pending.payment_id,
+                is_debug=pending.is_debug,
+            )
+            if result.subscription_applied and result.subscription is not None:
+                applied = result.subscription
+                if trace:
+                    trace.info(
+                        "pending_confirmed",
+                        "Pending платёж подтверждён и подписка применена",
+                        paymentId=pending.payment_id,
+                        status=result.status,
+                    )
+                break
+            if trace:
+                trace.info(
+                    "pending_not_ready",
+                    "Pending ещё не CONFIRMED",
+                    paymentId=pending.payment_id,
+                    status=result.status,
+                )
+        return applied
+
+    async def handle_tinkoff_notification(
+        self,
+        payload: dict[str, Any],
+    ) -> dict[str, Any]:
+        """
+        Webhook NotificationURL от Tinkoff.
+        Активирует подписку без участия WebView (критично для T-Pay).
+        """
+        payment_id = str(payload.get("PaymentId", "") or "")
+        status = str(payload.get("Status", "") or "")
+        success = payload.get("Success")
+        success_bool = (
+            success is True
+            or str(success).strip().lower() in {"true", "1", "yes"}
+        )
+        trace = OperationTrace(
+            "tinkoff_notification",
+            paymentId=payment_id,
+            status=status,
+            success=success_bool,
+        )
+        if not payment_id:
+            trace.error("missing_payment_id", "В notification нет PaymentId")
+            return {"Success": True}  # Tinkoff ждёт Success=true чтобы не ретраить вечно
+
+        pending = self._firebase.get_pending_payment(payment_id)
+        is_debug = pending.is_debug if pending is not None else False
+        # Пробуем оба терминала, если pending нет / token не сошёлся.
+        token_ok = self._tinkoff.verify_notification_token(payload, is_debug=is_debug)
+        if not token_ok and pending is None:
+            token_ok = self._tinkoff.verify_notification_token(payload, is_debug=not is_debug)
+            if token_ok:
+                is_debug = not is_debug
+        if not token_ok:
+            trace.error("bad_token", "Невалидный Token notification")
+            # Всё равно отвечаем Success, но не применяем — иначе Tinkoff будет долбить.
+            return {"Success": True}
+
+        trace.update_details(isDebug=is_debug, tinkoffMode="test" if is_debug else "prod")
+        if not success_bool:
+            trace.warning("not_success", "Notification Success=false", status=status)
+            return {"Success": True}
+
+        if status == "CONFIRMED":
+            user_id = pending.user_id if pending is not None else ""
+            if not user_id:
+                # Fallback: CustomerKey часто = userId
+                user_id = str(payload.get("CustomerKey", "") or "")
+            if not user_id:
+                trace.error("no_user", "Не удалось определить userId для notification")
+                return {"Success": True}
+            rebill_id = str(payload.get("RebillId", "") or "")
+            if not rebill_id:
+                rebill_id = await self._resolve_rebill_id(
+                    payment_state=payload,
+                    user_id=user_id,
+                    payment_id=payment_id,
+                    is_debug=is_debug,
+                    trace=trace,
+                )
+            subscription = await self._apply_confirmed_payment(
+                user_id=user_id,
+                payment_id=payment_id,
+                rebill_id=rebill_id,
+                trace=trace,
+            )
+            if subscription:
+                trace.info(
+                    "subscription_applied",
+                    "Подписка активирована из notification",
+                    userId=user_id,
+                )
+            else:
+                # Возможно pending уже удалён — дожимаем через GetState/confirm.
+                result = await self.confirm_payment(
+                    user_id=user_id,
+                    payment_id=payment_id,
+                    is_debug=is_debug,
+                )
+                if result.subscription_applied:
+                    trace.info("subscription_via_confirm", "Подписка через confirm после notification")
+                else:
+                    trace.warning(
+                        "apply_skipped",
+                        "Notification CONFIRMED, но подписка не применена",
+                        message=result.message,
+                    )
+        elif status in TERMINAL_STATUSES:
+            if pending:
+                self._firebase.delete_pending_payment(payment_id)
+                trace.info("pending_deleted", "Pending удалён после terminal notification", status=status)
+        else:
+            trace.info("ignored_status", "Notification статус без активации", status=status)
+
+        trace.finish("Notification обработан")
+        return {"Success": True}
 
     async def init_payment(
         self,
@@ -144,6 +295,13 @@ class PaymentService:
             recurrent=True,
             customerKey=user_id,
         )
+        notification_url = self._notification_url()
+        if notification_url:
+            trace.info(
+                "notification_url",
+                "NotificationURL будет передан в Init",
+                notificationURL=notification_url,
+            )
         try:
             data = await self._tinkoff.init_payment(
                 amount=amount,
@@ -152,6 +310,7 @@ class PaymentService:
                 customer_key=user_id,
                 email=email,
                 phone=phone,
+                notification_url=notification_url,
                 recurrent=True,
                 is_debug=is_debug,
             )
@@ -595,6 +754,19 @@ class PaymentService:
             )
 
         subscription = self._firebase.parse_subscription(user, fallback_user_id=user_id)
+        now_ms = int(time.time() * 1000)
+        # Pending дожимаем только если подписки нет/истекла.
+        # Активным юзерам на каждый open/resume не нужен query PendingPayments
+        # (клиент уже делает confirm через PendingPaymentStore).
+        needs_pending = subscription is None or subscription.date_end <= now_ms
+        if needs_pending:
+            pending_applied = await self._finalize_pending_for_user(
+                user_id, trace=trace
+            )
+            if pending_applied is not None:
+                user = self._firebase.get_user(user_id) or user
+                subscription = pending_applied
+
         if not subscription:
             if user.get("subscriptionActive") is True:
                 self._firebase.clear_user_subscription(user_id)
@@ -607,7 +779,6 @@ class PaymentService:
                 details=trace.details,
             )
 
-        now_ms = int(time.time() * 1000)
         remaining = subscription.date_end - now_ms
         trace.update_details(
             subscription=subscription.model_dump(by_alias=True),

@@ -1,0 +1,190 @@
+=== Fit Player session start 2026-08-12T19:46:25.241669 ===
+[2026-08-12T19:46:25.279380][info][session] SessionLogService initialized
+[2026-08-12T19:46:25.349688][info][main] App starting
+[2026-08-12T19:46:25.474940][info][log] User IP: 95.24.130.151
+[2026-08-12T19:46:25.474980][info][log] Country: Russian Federation
+[2026-08-12T19:46:25.474995][info][log] Country Code: RU
+[2026-08-12T19:46:25.474998][info][log] User is from Russia
+[2026-08-12T19:46:25.480065][info][log] NAVIGATOR PATH: /yandexMain
+[2026-08-12T19:46:25.493915][info][log] GET local files from dir Directory: '/data/user/0/com.example.fitplayer_flutter/app_flutter/downloads'
+[2026-08-12T19:46:25.780994][info][log] Start state user:
+uid:S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2
+info:User(displayName: , email: ntyurkina@gmail.com, isEmailVerified: false, isAnonymous: false, metadata: UserMetadata(creationTime: 2026-08-02 09:10:34.158Z, lastSignInTime: 2026-08-11 15:49:47.020Z), phoneNumber: , photoURL: null, providerData, [UserInfo(displayName: , email: ntyurkina@gmail.com, phoneNumber: , photoURL: null, providerId: password, uid: ntyurkina@gmail.com)], refreshToken: null, tenantId: null, uid: S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2)
+data:UserModel(email: ntyurkina@gmail.com, telegramNick: @BLACKKOIIIKA, createDate: Timestamp(seconds=1785661835, nanoseconds=810000000), subscription: SubscriptionUserModel(idSubscription: NsycKuSZi0R1AkofknST, idUser: S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2, paymentId: 9033629235, dateStart: 1786550313360, dateEnd: 1789142313360, amount: 30000, name: 1 Месяц, durationDays: 30, isActive: true, autoRenew: true))
+[2026-08-12T19:46:25.936706][info][cover] Loaded 19 items, 0 with preview at disk:/LM/
+[2026-08-12T19:46:25.936958][info][log] Update list programms : [BODYATTACK, BODYBALANCE, BODYCOMBAT, BODYJAM, BODYPUMP, BODYPUMP HEAVY, BODYSTEP, CEREMONY, CORE, DANCE, GRIT, PILATES, RPM, SHAPES, SPRINT, STRENGTH DEVELOPMENT, TONE, TRIP, YOGA]
+[2026-08-12T19:46:26.030986][info][payments.client] syncSubscription HTTP 200
+[2026-08-12T19:46:26.031177][info][payments.server] [syncSubscription] server details: {"operation":"sync_subscription","userId":"S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2","subscription":{"idSubscription":"NsycKuSZi0R1AkofknST","idUser":"S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2","paymentId":"9033629235","dateStart":1786550313360,"dateEnd":1789142313360,"amount":30000,"name":"1 Месяц","durationDays":30,"isActive":true,"updatedAtMs":1786550313360,"rebillId":"1856703493","autoRenew":true,"customerKey":"S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2","lastChargeAtMs":1786550313360,"lastChargeStatus":"CONFIRMED","renewAttempts":0,"isDebug":false,"durationMs":0},"remainingMs":2589127541,"nowMs":1786553185819,"requestIsDebug":false,"storedIsDebug":false,"refundAmount":29000}
+[2026-08-12T19:46:26.031196][info][payments.server.syncSubscription] [info] start: Старт операции sync_subscription | {userId: S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2}
+[2026-08-12T19:46:26.031205][info][payments.server.syncSubscription] [info] subscription_loaded: Подписка загружена | {remainingMs: 2589127541, autoRenew: true, hasRebillId: true}
+[2026-08-12T19:46:26.031210][info][payments.server.syncSubscription] [info] finish: Подписка активна
+[2026-08-12T19:46:26.249469][info][log] Is connect interner: true
+[2026-08-12T19:46:26.428620][info][log] Demo истекло (createDate=2026-08-02 12:10:35.810, остаток -175 ч)
+[2026-08-12T19:46:26.428715][info][log] Осталось времени до конца подписки: 29д 23ч 12м 6с
+[2026-08-12T19:46:26.428727][info][log] С момента покупки подписки прошло: 0 дней
+[2026-08-12T19:46:26.729108][info][log] Status premium:
+isAdmin: false
+isLoading: true
+complitedPremiumDays:null
+premiumItems:[PremiumItem(id: NsycKuSZi0R1AkofknST, name: 1 Месяц, amount: 30000, durationDays: 30), PremiumItem(id: RpHtgkeECgUdDz3nvx7q, name: 3 Месяца, amount: 79900, durationDays: 90), PremiumItem(id: HrcmldkLFY0MckNfaLUp, name: 1 Год, amount: 299900, durationDays: 365)]
+demoDuration:null
+premiumDuration:719:12:06.931297
+isPremium:true
+[2026-08-12T19:46:30.863092][info][log] NAVIGATOR PATH: /profile
+[2026-08-12T19:46:30.877765][info][log] Is connect interner: true
+[2026-08-12T19:46:37.318421][info][log] NAVIGATOR PATH: /localMain
+[2026-08-12T19:46:39.467479][info][log] NAVIGATOR PATH: /profile
+[2026-08-12T19:46:59.293570][info][log] NAVIGATOR PATH: /localMain
+[2026-08-12T19:47:00.285655][info][log] NAVIGATOR PATH: /yandexMain
+[2026-08-12T19:47:00.293108][info][log] Is connect interner: true
+[2026-08-12T19:47:04.191922][info][log] NAVIGATOR PATH: /localMain
+[2026-08-12T19:47:04.208206][info][log] Is connect interner: true
+[2026-08-12T19:47:05.143536][info][log] GET local files from dir Directory: '/data/user/0/com.example.fitplayer_flutter/app_flutter/downloads/BODYCOMBAT'
+[2026-08-12T19:47:06.068563][info][log] GET local files from dir Directory: '/data/user/0/com.example.fitplayer_flutter/app_flutter/downloads/BODYCOMBAT/BODYCOMBAT 106'
+[2026-08-12T19:47:06.484472][info][cover] Scan covers in disk:/LM/BODYCOMBAT (26 items): BODYCOMBAT 100, BODYCOMBAT 101, BODYCOMBAT 102, BODYCOMBAT 103, BODYCOMBAT 104, BODYCOMBAT 105, BODYCOMBAT 106, BODYCOMBAT 107, BODYCOMBAT 108, BODYCOMBAT 70, BODYCOMBAT 71, BODYCOMBAT 72…
+[2026-08-12T19:47:06.485548][info][cover] Cover NOT found for "BODYCOMBAT_106_(Source).m4v" starting at disk:/LM/BODYCOMBAT
+[2026-08-12T19:47:06.567687][info][cover] Scan covers in disk:/LM/BODYCOMBAT/BODYCOMBAT 106 (3 items): BODYCOMBAT 106_Music, BODYCOMBAT_106_(Source).m4v, BODYCOMBAT_106_BODYCOMBAT106ChoreographyNotes_row_en_app_print_pdf.pdf
+[2026-08-12T19:47:06.568186][info][cover] Scan covers in disk:/LM/BODYCOMBAT (26 items): BODYCOMBAT 100, BODYCOMBAT 101, BODYCOMBAT 102, BODYCOMBAT 103, BODYCOMBAT 104, BODYCOMBAT 105, BODYCOMBAT 106, BODYCOMBAT 107, BODYCOMBAT 108, BODYCOMBAT 70, BODYCOMBAT 71, BODYCOMBAT 72…
+[2026-08-12T19:47:06.568784][info][cover] Cover NOT found for "BODYCOMBAT_106_(Source).m4v" starting at disk:/LM/BODYCOMBAT/BODYCOMBAT 106
+[2026-08-12T19:47:07.684149][info][log] NAVIGATOR PATH: /videoPlayer
+[2026-08-12T19:47:08.037542][error][zone] Uncaught zone error: PlatformException(VideoError, Video player had error n0.n: MediaCodecVideoRenderer error, index=0, format=Format(1, null, null, video/avc, avc1.64002A, -1, null, [1280, 720, 24.999998, ColorInfo(BT709, Limited range, SDR SMPTE 170M, false, 8bit Luma, 8bit Chroma)], [-1, -1]), format_supported=YES, null, null)
+  error: PlatformException(VideoError, Video player had error n0.n: MediaCodecVideoRenderer error, index=0, format=Format(1, null, null, video/avc, avc1.64002A, -1, null, [1280, 720, 24.999998, ColorInfo(BT709, Limited range, SDR SMPTE 170M, false, 8bit Luma, 8bit Chroma)], [-1, -1]), format_supported=YES, null, null)
+  stack: 
+[2026-08-12T19:47:10.038719][info][auto_report] Auto-report scheduled: zone: Uncaught zone error: PlatformException(VideoError, Video player had error n0.n: MediaCodecVideoRenderer error, index=0, format=Format(1, null, null, video/avc, avc1.64002A, -1, null, [1280, 720, 24.999998, ColorInfo(BT709, Limited range, SDR SMPTE 170M, false, 8bit Luma, 8bit Chroma)], [-1, -1]), format_supported=YES, null, null)
+[2026-08-12T19:47:10.045287][info][support] Sending support report to http://83.222.26.36:8000/support/report (7283 bytes log, 41 lines)
+[2026-08-12T19:47:11.786039][info][support] Support report HTTP 200: {"success":true,"message":"Отправлено в 2 чат(ов)","sent":2,"failed":0,"chatsTotal":2}
+[2026-08-12T19:47:11.786374][info][auto_report] Auto-report sent (sent=2)
+[2026-08-12T19:47:20.311947][info][log] NAVIGATOR PATH: /localMain
+[2026-08-12T19:47:20.939083][info][log] GET local files from dir Directory: '/data/user/0/com.example.fitplayer_flutter/app_flutter/downloads/BODYCOMBAT'
+[2026-08-12T19:47:22.078523][info][log] GET local files from dir Directory: '/data/user/0/com.example.fitplayer_flutter/app_flutter/downloads'
+[2026-08-12T19:47:22.863882][info][log] GET local files from dir Directory: '/data/user/0/com.example.fitplayer_flutter/app_flutter/downloads/BODYPUMP'
+[2026-08-12T19:47:24.017566][info][log] GET local files from dir Directory: '/data/user/0/com.example.fitplayer_flutter/app_flutter/downloads/BODYPUMP/BODYPUMP 134'
+[2026-08-12T19:47:24.837139][info][cover] Cover scan error in disk:/LM/BODYPUMP: ClientException: Software caused connection abort, uri=https://cloud-api.yandex.net/v1/disk/resources?path=disk%3A%2FLM%2FBODYPUMP&limit=200&preview_size=XL
+  error: ClientException: Software caused connection abort, uri=https://cloud-api.yandex.net/v1/disk/resources?path=disk%3A%2FLM%2FBODYPUMP&limit=200&preview_size=XL
+  stack: #0      IOClient.send (package:http/src/io_client.dart:229)
+<asynchronous suspension>
+#1      BaseClient._sendUnstreamed (package:http/src/base_client.dart:93)
+<asynchronous suspension>
+#2      _withClient (package:http/http.dart:168)
+<asynchronous suspension>
+#3      YandexDiskAPI.fetchFiles (package:fitplayer_flutter/modules/yandex_disc/domain/repository/yandex_disk_api.dart:315)
+<asynchronous suspension>
+#4      YandexDiskAPI._findCoverInFolder (package:fitplayer_flutter/modules/yandex_disc/domain/repository/yandex_disk_api.dart:226)
+<asynchronous suspension>
+#5      YandexDiskAPI.findAlbumArt (package:fitplayer_flutter/modules/yandex_disc/domain/repository/yandex_disk_api.dart:205)
+<asynchronous suspension>
+#6      CoverArtCache.coverForFolder.<anonymous closure> (package:fitplayer_flutter/modules/media_service/domain/services/cover_art_cache.dart:155)
+<asynchronous suspension>
+#7      CoverArtCache.coverFast (package:fitplayer_flutter/modules/media_service/domain/services/cover_art_cache.dart:69)
+<asynchronous suspension>
+#8      _TrackCoverThumbState._load (package:fitplayer_flutter/modules/media_service/presentation/widgets/track_cover_thumb.dart:149)
+<asynchronous suspension>
+
+[2026-08-12T19:47:24.840138][debug][debugPrint] Ошибка поиска обложки: ClientException: Software caused connection abort, uri=https://cloud-api.yandex.net/v1/disk/resources?path=disk%3A%2FLM%2FBODYPUMP&limit=200&preview_size=XL
+[2026-08-12T19:47:24.840231][debug][print] Ошибка поиска обложки: ClientException: Software caused connection abort, uri=https://cloud-api.yandex.net/v1/disk/resources?path=disk%3A%2FLM%2FBODYPUMP&limit=200&preview_size=XL
+[2026-08-12T19:47:24.840296][info][cover] Cover NOT found for "BODYPUMP_134_(Source).m4v" starting at disk:/LM/BODYPUMP
+[2026-08-12T19:47:24.840915][info][cover] Cover scan error in disk:/LM/BODYPUMP/BODYPUMP 134: ClientException: Software caused connection abort, uri=https://cloud-api.yandex.net/v1/disk/resources?path=disk%3A%2FLM%2FBODYPUMP%2FBODYPUMP+134&limit=200&preview_size=XL
+  error: ClientException: Software caused connection abort, uri=https://cloud-api.yandex.net/v1/disk/resources?path=disk%3A%2FLM%2FBODYPUMP%2FBODYPUMP+134&limit=200&preview_size=XL
+  stack: #0      IOClient.send (package:http/src/io_client.dart:229)
+<asynchronous suspension>
+#1      BaseClient._sendUnstreamed (package:http/src/base_client.dart:93)
+<asynchronous suspension>
+#2      _withClient (package:http/http.dart:168)
+<asynchronous suspension>
+#3      YandexDiskAPI.fetchFiles (package:fitplayer_flutter/modules/yandex_disc/domain/repository/yandex_disk_api.dart:315)
+<asynchronous suspension>
+#4      YandexDiskAPI._findCoverInFolder (package:fitplayer_flutter/modules/yandex_disc/domain/repository/yandex_disk_api.dart:226)
+<asynchronous suspension>
+#5      YandexDiskAPI.findAlbumArt (package:fitplayer_flutter/modules/yandex_disc/domain/repository/yandex_disk_api.dart:205)
+<asynchronous suspension>
+#6      CoverArtCache.coverForFolder.<anonymous closure> (package:fitplayer_flutter/modules/media_service/domain/services/cover_art_cache.dart:155)
+<asynchronous suspension>
+#7      CoverArtCache.coverFast (package:fitplayer_flutter/modules/media_service/domain/services/cover_art_cache.dart:69)
+<asynchronous suspension>
+#8      _TrackCoverThumbState._load (package:fitplayer_flutter/modules/media_service/presentation/widgets/track_cover_thumb.dart:149)
+<asynchronous suspension>
+
+[2026-08-12T19:47:24.841055][debug][debugPrint] Ошибка поиска обложки: ClientException: Software caused connection abort, uri=https://cloud-api.yandex.net/v1/disk/resources?path=disk%3A%2FLM%2FBODYPUMP%2FBODYPUMP+134&limit=200&preview_size=XL
+[2026-08-12T19:47:24.841081][debug][print] Ошибка поиска обложки: ClientException: Software caused connection abort, uri=https://cloud-api.yandex.net/v1/disk/resources?path=disk%3A%2FLM%2FBODYPUMP%2FBODYPUMP+134&limit=200&preview_size=XL
+[2026-08-12T19:47:24.855573][info][cover] Cover scan error in disk:/LM/BODYPUMP: ClientException with SocketException: Connection failed (OS Error: Network is unreachable, errno = 101), address = cloud-api.yandex.net, port = 443, uri=https://cloud-api.yandex.net/v1/disk/resources?path=disk%3A%2FLM%2FBODYPUMP&limit=200&preview_size=XL
+  error: ClientException with SocketException: Connection failed (OS Error: Network is unreachable, errno = 101), address = cloud-api.yandex.net, port = 443, uri=https://cloud-api.yandex.net/v1/disk/resources?path=disk%3A%2FLM%2FBODYPUMP&limit=200&preview_size=XL
+  stack: #0      IOClient.send (package:http/src/io_client.dart:227)
+<asynchronous suspension>
+#1      BaseClient._sendUnstreamed (package:http/src/base_client.dart:93)
+<asynchronous suspension>
+#2      _withClient (package:http/http.dart:168)
+<asynchronous suspension>
+#3      YandexDiskAPI.fetchFiles (package:fitplayer_flutter/modules/yandex_disc/domain/repository/yandex_disk_api.dart:315)
+<asynchronous suspension>
+#4      YandexDiskAPI._findCoverInFolder (package:fitplayer_flutter/modules/yandex_disc/domain/repository/yandex_disk_api.dart:226)
+<asynchronous suspension>
+#5      YandexDiskAPI.findAlbumArt (package:fitplayer_flutter/modules/yandex_disc/domain/repository/yandex_disk_api.dart:205)
+<asynchronous suspension>
+#6      CoverArtCache.coverForFolder.<anonymous closure> (package:fitplayer_flutter/modules/media_service/domain/services/cover_art_cache.dart:155)
+<asynchronous suspension>
+#7      CoverArtCache.coverFast (package:fitplayer_flutter/modules/media_service/domain/services/cover_art_cache.dart:69)
+<asynchronous suspension>
+#8      _TrackCoverThumbState._load (package:fitplayer_flutter/modules/media_service/presentation/widgets/track_cover_thumb.dart:149)
+<asynchronous suspension>
+
+[2026-08-12T19:47:24.855768][debug][debugPrint] Ошибка поиска обложки: ClientException with SocketException: Connection failed (OS Error: Network is unreachable, errno = 101), address = cloud-api.yandex.net, port = 443, uri=https://cloud-api.yandex.net/v1/disk/resources?path=disk%3A%2FLM%2FBODYPUMP&limit=200&preview_size=XL
+[2026-08-12T19:47:24.855797][debug][print] Ошибка поиска обложки: ClientException with SocketException: Connection failed (OS Error: Network is unreachable, errno = 101), address = cloud-api.yandex.net, port = 443, uri=https://cloud-api.yandex.net/v1/disk/resources?path=disk%3A%2FLM%2FBODYPUMP&limit=200&preview_size=XL
+[2026-08-12T19:47:24.855846][info][cover] Cover NOT found for "BODYPUMP_134_(Source).m4v" starting at disk:/LM/BODYPUMP/BODYPUMP 134
+[2026-08-12T19:47:30.767203][info][log] NAVIGATOR PATH: /videoPlayer
+[2026-08-12T19:47:30.947941][error][zone] Uncaught zone error: PlatformException(VideoError, Video player had error n0.n: MediaCodecVideoRenderer error, index=0, format=Format(1, null, null, video/avc, avc1.64002A, -1, null, [1280, 720, 25.0, ColorInfo(BT709, Limited range, SDR SMPTE 170M, false, 8bit Luma, 8bit Chroma)], [-1, -1]), format_supported=YES, null, null)
+  error: PlatformException(VideoError, Video player had error n0.n: MediaCodecVideoRenderer error, index=0, format=Format(1, null, null, video/avc, avc1.64002A, -1, null, [1280, 720, 25.0, ColorInfo(BT709, Limited range, SDR SMPTE 170M, false, 8bit Luma, 8bit Chroma)], [-1, -1]), format_supported=YES, null, null)
+  stack: 
+[2026-08-12T19:49:53.626548][info][payments.client] syncSubscription HTTP 200
+[2026-08-12T19:49:53.626772][info][payments.server] [syncSubscription] server details: {"operation":"sync_subscription","userId":"S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2","subscription":{"idSubscription":"NsycKuSZi0R1AkofknST","idUser":"S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2","paymentId":"9033629235","dateStart":1786550313360,"dateEnd":1789142313360,"amount":30000,"name":"1 Месяц","durationDays":30,"isActive":true,"updatedAtMs":1786550313360,"rebillId":"1856703493","autoRenew":true,"customerKey":"S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2","lastChargeAtMs":1786550313360,"lastChargeStatus":"CONFIRMED","renewAttempts":0,"isDebug":false,"durationMs":0},"remainingMs":2588920011,"nowMs":1786553393349,"requestIsDebug":false,"storedIsDebug":false,"refundAmount":29000}
+[2026-08-12T19:49:53.626797][info][payments.server.syncSubscription] [info] start: Старт операции sync_subscription | {userId: S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2}
+[2026-08-12T19:49:53.626806][info][payments.server.syncSubscription] [info] subscription_loaded: Подписка загружена | {remainingMs: 2588920011, autoRenew: true, hasRebillId: true}
+[2026-08-12T19:49:53.626810][info][payments.server.syncSubscription] [info] finish: Подписка активна
+[2026-08-12T19:49:54.765775][info][log] Demo истекло (createDate=2026-08-02 12:10:35.810, остаток -175 ч)
+[2026-08-12T19:49:54.766046][info][log] Осталось времени до конца подписки: 29д 23ч 8м 38с
+[2026-08-12T19:49:54.766112][info][log] С момента покупки подписки прошло: 0 дней
+[2026-08-12T19:49:54.992765][info][log] NAVIGATOR PATH: /videoPlayer
+[2026-08-12T19:49:55.094048][info][log] Status premium:
+isAdmin: false
+isLoading: false
+complitedPremiumDays:null
+premiumItems:[PremiumItem(id: NsycKuSZi0R1AkofknST, name: 1 Месяц, amount: 30000, durationDays: 30), PremiumItem(id: RpHtgkeECgUdDz3nvx7q, name: 3 Месяца, amount: 79900, durationDays: 90), PremiumItem(id: HrcmldkLFY0MckNfaLUp, name: 1 Год, amount: 299900, durationDays: 365)]
+demoDuration:null
+premiumDuration:719:08:38.593992
+isPremium:true
+[2026-08-12T19:49:55.151853][error][zone] Uncaught zone error: PlatformException(VideoError, Video player had error n0.n: MediaCodecVideoRenderer error, index=0, format=Format(1, null, null, video/avc, avc1.64002A, -1, null, [1280, 720, 25.0, ColorInfo(BT709, Limited range, SDR SMPTE 170M, false, 8bit Luma, 8bit Chroma)], [-1, -1]), format_supported=YES, null, null)
+  error: PlatformException(VideoError, Video player had error n0.n: MediaCodecVideoRenderer error, index=0, format=Format(1, null, null, video/avc, avc1.64002A, -1, null, [1280, 720, 25.0, ColorInfo(BT709, Limited range, SDR SMPTE 170M, false, 8bit Luma, 8bit Chroma)], [-1, -1]), format_supported=YES, null, null)
+  stack: 
+[2026-08-12T19:53:01.366621][info][payments.client] syncSubscription HTTP 200
+[2026-08-12T19:53:01.367081][info][payments.server] [syncSubscription] server details: {"operation":"sync_subscription","userId":"S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2","subscription":{"idSubscription":"NsycKuSZi0R1AkofknST","idUser":"S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2","paymentId":"9033629235","dateStart":1786550313360,"dateEnd":1789142313360,"amount":30000,"name":"1 Месяц","durationDays":30,"isActive":true,"updatedAtMs":1786550313360,"rebillId":"1856703493","autoRenew":true,"customerKey":"S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2","lastChargeAtMs":1786550313360,"lastChargeStatus":"CONFIRMED","renewAttempts":0,"isDebug":false,"durationMs":0},"remainingMs":2588732264,"nowMs":1786553581096,"requestIsDebug":false,"storedIsDebug":false,"refundAmount":29000}
+[2026-08-12T19:53:01.367168][info][payments.server.syncSubscription] [info] start: Старт операции sync_subscription | {userId: S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2}
+[2026-08-12T19:53:01.367176][info][payments.server.syncSubscription] [info] subscription_loaded: Подписка загружена | {remainingMs: 2588732264, autoRenew: true, hasRebillId: true}
+[2026-08-12T19:53:01.367183][info][payments.server.syncSubscription] [info] finish: Подписка активна
+[2026-08-12T19:53:11.672272][info][log] Demo истекло (createDate=2026-08-02 12:10:35.810, остаток -175 ч)
+[2026-08-12T19:53:11.672664][info][log] Осталось времени до конца подписки: 29д 23ч 5м 21с
+[2026-08-12T19:53:11.672728][info][log] С момента покупки подписки прошло: 0 дней
+[2026-08-12T19:53:11.690253][info][log] Status premium:
+isAdmin: false
+isLoading: false
+complitedPremiumDays:null
+premiumItems:[PremiumItem(id: NsycKuSZi0R1AkofknST, name: 1 Месяц, amount: 30000, durationDays: 30), PremiumItem(id: RpHtgkeECgUdDz3nvx7q, name: 3 Месяца, amount: 79900, durationDays: 90), PremiumItem(id: HrcmldkLFY0MckNfaLUp, name: 1 Год, amount: 299900, durationDays: 365)]
+demoDuration:null
+premiumDuration:719:05:21.687409
+isPremium:true
+[2026-08-12T19:53:18.532195][info][log] NAVIGATOR PATH: /profile
+[2026-08-12T19:53:59.335550][info][payments.client] syncSubscription HTTP 200
+[2026-08-12T19:53:59.335808][info][payments.server] [syncSubscription] server details: {"operation":"sync_subscription","userId":"S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2","subscription":{"idSubscription":"NsycKuSZi0R1AkofknST","idUser":"S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2","paymentId":"9033629235","dateStart":1786550313360,"dateEnd":1789142313360,"amount":30000,"name":"1 Месяц","durationDays":30,"isActive":true,"updatedAtMs":1786550313360,"rebillId":"1856703493","autoRenew":true,"customerKey":"S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2","lastChargeAtMs":1786550313360,"lastChargeStatus":"CONFIRMED","renewAttempts":0,"isDebug":false,"durationMs":0},"remainingMs":2588674286,"nowMs":1786553639074,"requestIsDebug":false,"storedIsDebug":false,"refundAmount":29000}
+[2026-08-12T19:53:59.335831][info][payments.server.syncSubscription] [info] start: Старт операции sync_subscription | {userId: S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2}
+[2026-08-12T19:53:59.335837][info][payments.server.syncSubscription] [info] subscription_loaded: Подписка загружена | {remainingMs: 2588674286, autoRenew: true, hasRebillId: true}
+[2026-08-12T19:53:59.335843][info][payments.server.syncSubscription] [info] finish: Подписка активна
+[2026-08-12T19:53:59.982945][info][log] Demo истекло (createDate=2026-08-02 12:10:35.810, остаток -175 ч)
+[2026-08-12T19:53:59.983037][info][log] Осталось времени до конца подписки: 29д 23ч 4м 33с
+[2026-08-12T19:53:59.983047][info][log] С момента покупки подписки прошло: 0 дней
+[2026-08-12T19:54:00.293258][info][log] Status premium:
+isAdmin: false
+isLoading: false
+complitedPremiumDays:null
+premiumItems:[PremiumItem(id: NsycKuSZi0R1AkofknST, name: 1 Месяц, amount: 30000, durationDays: 30), PremiumItem(id: RpHtgkeECgUdDz3nvx7q, name: 3 Месяца, amount: 79900, durationDays: 90), PremiumItem(id: HrcmldkLFY0MckNfaLUp, name: 1 Год, amount: 299900, durationDays: 365)]
+demoDuration:null
+premiumDuration:719:04:33.376977
+isPremium:true
+[2026-08-12T19:54:32.344763][info][support] User submitted problem report telegram=@BLACKKOIIIKA commentEmpty=false

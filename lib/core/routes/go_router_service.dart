@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:fitplayer_flutter/core/domain/services/dev_log.dart';
 
 import 'package:fitplayer_flutter/core/domain/services/dialog_service.dart';
@@ -21,6 +22,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+bool _isEmailVerifiedEnough() {
+  if (!isConnectInterner) return true;
+  final user = FirebaseAuth.instance.currentUser;
+  if (user == null) return false;
+  return user.emailVerified;
+}
+
 final GoRouter router = GoRouter(
   initialLocation: "/yandexMain",
   redirect: (context, state) async {
@@ -28,14 +36,15 @@ final GoRouter router = GoRouter(
     final container = ProviderScope.containerOf(context);
     final isUser = container.read(uidUserFirebase);
     final isAuthScreen = state.matchedLocation == "/auth";
+    final verified = _isEmailVerifiedEnough();
     await Future.microtask(() {
       container
           .read(navPathState.notifier)
           .update((o) => state.matchedLocation);
     });
-    if (!isAuthScreen && isUser == null) {
+    if (!isAuthScreen && (isUser == null || !verified)) {
       return "/auth";
-    } else if (isAuthScreen && isUser != null) {
+    } else if (isAuthScreen && isUser != null && verified) {
       return "/yandexMain";
     }
     if (state.matchedLocation == "/payStatus") {

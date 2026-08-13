@@ -105,17 +105,25 @@ class PremiumNotifier extends StateNotifier<PremiumState> {
   }
 
   Future<void> _chekIsAdmin() async {
-    final admins = await _catalog.fetchAdminEmails();
-    state = state.copyWith(
-      isAdmin: admins.contains(ref.read(userDataProvider)?.email),
-    );
+    try {
+      final admins = await _catalog.fetchAdminEmails();
+      state = state.copyWith(
+        isAdmin: admins.contains(ref.read(userDataProvider)?.email),
+      );
+    } catch (e) {
+      log('checkIsAdmin skipped: $e');
+    }
   }
 
   Future<void> initItems() async {
-    final raw = await _catalog.fetchPremiumItems();
-    state = state.copyWith(
-      premiumItems: PremiumPlanPricing.sortedByDuration(raw),
-    );
+    try {
+      final raw = await _catalog.fetchPremiumItems();
+      state = state.copyWith(
+        premiumItems: PremiumPlanPricing.sortedByDuration(raw),
+      );
+    } catch (e) {
+      log('initPremiumItems skipped: $e');
+    }
   }
 
   Future<void> chekIsPremium() async {

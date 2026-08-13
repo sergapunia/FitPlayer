@@ -3,6 +3,7 @@ import 'package:fitplayer_flutter/core/domain/services/dev_log.dart';
 
 import 'package:fitplayer_flutter/modules/media_service/domain/repository/downloader_repository.dart';
 import 'package:fitplayer_flutter/modules/media_service/domain/services/folder_novelty_service.dart';
+import 'package:fitplayer_flutter/modules/media_service/domain/services/folder_number_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:path/path.dart' as p;
@@ -28,6 +29,7 @@ class LocalFilesNotifier extends StateNotifier<LocalFilesState> {
           pathStack: [],
           isLoad: true,
           novelFolderPaths: {},
+          sortDescending: true,
         ),
       ) {
     init();
@@ -98,6 +100,12 @@ class LocalFilesNotifier extends StateNotifier<LocalFilesState> {
     state = state.copyWith(isLoad: true);
     List<LocalFileInfo> files = await _repo.listRelative(folderRelativePath);
     files = files.where((f) => !unvisibleDirs.contains(f.name)).toList();
+    files = FolderNumberService.sortFoldersByNumberDesc(
+      items: files,
+      nameOf: (f) => f.name,
+      isDirectory: (f) => f.isDerictory,
+      descending: state.sortDescending,
+    );
     final groupKey =
         FolderNoveltyService.groupKeyFromRelative(folderRelativePath);
     final novel = FolderNoveltyService.consumeNovelty(
@@ -131,6 +139,19 @@ class LocalFilesNotifier extends StateNotifier<LocalFilesState> {
   String getFolderName() {
     if (state.currentPath.isEmpty) return '';
     return p.basename(state.currentPath.replaceAll('\\', '/'));
+  }
+
+  void toggleSort() {
+    final next = !state.sortDescending;
+    state = state.copyWith(
+      sortDescending: next,
+      files: FolderNumberService.sortFoldersByNumberDesc(
+        items: state.files,
+        nameOf: (f) => f.name,
+        isDirectory: (f) => f.isDerictory,
+        descending: next,
+      ),
+    );
   }
 
   Future<void> deleteFile(LocalFileInfo fileInfo) async {
@@ -199,12 +220,14 @@ class LocalFilesState {
   final List<String> pathStack;
   final bool isLoad;
   final Set<String> novelFolderPaths;
+  final bool sortDescending;
   LocalFilesState({
     required this.files,
     required this.currentPath,
     required this.pathStack,
     required this.isLoad,
     this.novelFolderPaths = const {},
+    this.sortDescending = true,
   });
 
   LocalFilesState copyWith({
@@ -213,6 +236,7 @@ class LocalFilesState {
     List<String>? pathStack,
     bool? isLoad,
     Set<String>? novelFolderPaths,
+    bool? sortDescending,
   }) {
     return LocalFilesState(
       files: files ?? this.files,
@@ -220,6 +244,7 @@ class LocalFilesState {
       pathStack: pathStack ?? this.pathStack,
       isLoad: isLoad ?? this.isLoad,
       novelFolderPaths: novelFolderPaths ?? this.novelFolderPaths,
+      sortDescending: sortDescending ?? this.sortDescending,
     );
   }
 }

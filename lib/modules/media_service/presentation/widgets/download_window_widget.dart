@@ -59,11 +59,16 @@ class _DownloadWindowWidgetState extends ConsumerState<DownloadWindowWidget> {
             ),
           ),
           const SizedBox(width: AppSpacing.xs),
-          Text(
-            progress.done ? '100%' : '$percent%',
-            style: AppTypography.caption.copyWith(
-              color: progress.done ? AppColors.ink : AppColors.secondaryText,
-              fontWeight: FontWeight.w600,
+          SizedBox(
+            width: 52,
+            child: Text(
+              progress.done ? '100%' : '$percent%',
+              textAlign: TextAlign.right,
+              style: AppTypography.caption.copyWith(
+                color: progress.done ? AppColors.ink : AppColors.secondaryText,
+                fontWeight: FontWeight.w600,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
             ),
           ),
           IconButton(

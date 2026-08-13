@@ -50,12 +50,7 @@ class FirebasePaymentRepository:
             data = doc.to_dict() or {}
             data.setdefault("id", subscription_id)
             return data
-
-        for snap in db.collection(SUBSCRIPTIONS).stream():
-            data = snap.to_dict() or {}
-            if _as_str(data.get("id", snap.id)) == subscription_id:
-                data.setdefault("id", snap.id)
-                return data
+        # Без полного stream коллекции — только точечный get.
         return None
 
     def list_subscription_plans(self) -> list[dict[str, Any]]:
@@ -124,6 +119,58 @@ class FirebasePaymentRepository:
         self.set_user_subscription(user_id, subscription)
         return subscription
 
+    def set_subscription_end_date(
+        self,
+        *,
+        user_id: str,
+        date_end_ms: int,
+        user_data: Optional[dict[str, Any]] = None,
+    ) -> SubscriptionData:
+        """Меняет только dateEnd. Если подписки нет — создаёт ручную до этой даты."""
+        now = int(time.time() * 1000)
+        raw = user_data if user_data is not None else self.get_user(user_id) or {}
+        existing = self.parse_subscription(raw, fallback_user_id=user_id)
+        is_active = date_end_ms > now
+        if existing is not None:
+            duration_days = existing.duration_days
+            if existing.date_start > 0 and date_end_ms > existing.date_start:
+                duration_days = max(
+                    (date_end_ms - existing.date_start) // (24 * 60 * 60 * 1000),
+                    1,
+                )
+            subscription = existing.model_copy(
+                update={
+                    "date_end": date_end_ms,
+                    "duration_days": duration_days,
+                    "is_active": is_active,
+                    "updated_at_ms": now,
+                    "last_charge_status": "MANUAL_DATE",
+                }
+            )
+        else:
+            subscription = SubscriptionData(
+                idSubscription="manual",
+                idUser=user_id,
+                paymentId=f"manual_date_{now}",
+                dateStart=now,
+                dateEnd=date_end_ms,
+                amount=0,
+                name="Ручная (дата)",
+                durationDays=max((date_end_ms - now) // (24 * 60 * 60 * 1000), 1),
+                isActive=is_active,
+                updatedAtMs=now,
+                rebillId="",
+                autoRenew=False,
+                customerKey=user_id,
+                lastChargeAtMs=now,
+                lastChargeStatus="MANUAL_DATE",
+                renewAttempts=0,
+                isDebug=False,
+                durationMs=0,
+            )
+        self.set_user_subscription(user_id, subscription)
+        return subscription
+
     def save_pending_payment(self, pending: PendingPayment) -> None:
         get_firestore().collection(PENDING_PAYMENTS).document(pending.payment_id).set(
             pending.to_firestore()
@@ -137,6 +184,23 @@ class FirebasePaymentRepository:
 
     def delete_pending_payment(self, payment_id: str) -> None:
         get_firestore().collection(PENDING_PAYMENTS).document(str(payment_id)).delete()
+
+    def list_pending_payments_for_user(self, user_id: str) -> list[PendingPayment]:
+        """Свежие pending платежи пользователя (новые первыми)."""
+        docs = (
+            get_firestore()
+            .collection(PENDING_PAYMENTS)
+            .where("userId", "==", str(user_id))
+            .stream()
+        )
+        items: list[PendingPayment] = []
+        for doc in docs:
+            data = doc.to_dict() or {}
+            if "paymentId" not in data:
+                data["paymentId"] = doc.id
+            items.append(PendingPayment.from_firestore(data))
+        items.sort(key=lambda p: p.created_at_ms, reverse=True)
+        return items
 
     def get_user(self, user_id: str) -> Optional[dict[str, Any]]:
         doc = get_firestore().collection(USERS).document(user_id).get()
@@ -183,14 +247,17 @@ class FirebasePaymentRepository:
         logger.info("Subscription cleared for user %s", user_id)
 
     def list_users_with_subscription(self) -> list[tuple[str, dict[str, Any]]]:
+        """Только users с subscriptionActive=true (не полный scan Users)."""
         result: list[tuple[str, dict[str, Any]]] = []
-        for snap in get_firestore().collection(USERS).stream():
+        snaps = (
+            get_firestore()
+            .collection(USERS)
+            .where("subscriptionActive", "==", True)
+            .stream()
+        )
+        for snap in snaps:
             data = snap.to_dict() or {}
-            sub = data.get("subscription")
-            if isinstance(sub, dict) and sub:
-                result.append((snap.id, data))
-            elif data.get("subscriptionActive") is True:
-                result.append((snap.id, data))
+            result.append((snap.id, data))
         return result
 
     @classmethod

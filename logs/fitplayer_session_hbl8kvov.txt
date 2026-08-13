@@ -1,0 +1,197 @@
+=== Fit Player session start 2026-08-12T19:06:18.065969 ===
+[2026-08-12T19:06:18.077120][info][session] SessionLogService initialized
+[2026-08-12T19:06:18.183590][info][main] App starting
+[2026-08-12T19:06:18.326623][info][log] User IP: 95.24.130.151
+[2026-08-12T19:06:18.326659][info][log] Country: Russian Federation
+[2026-08-12T19:06:18.326663][info][log] Country Code: RU
+[2026-08-12T19:06:18.326666][info][log] User is from Russia
+[2026-08-12T19:06:18.330105][info][log] NAVIGATOR PATH: /yandexMain
+[2026-08-12T19:06:18.342333][info][log] GET local files from dir Directory: '/data/user/0/com.example.fitplayer_flutter/app_flutter/downloads'
+[2026-08-12T19:06:18.543395][info][log] Start state user:
+uid:S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2
+info:User(displayName: , email: ntyurkina@gmail.com, isEmailVerified: false, isAnonymous: false, metadata: UserMetadata(creationTime: 2026-08-02 09:10:34.158Z, lastSignInTime: 2026-08-11 15:49:47.020Z), phoneNumber: , photoURL: null, providerData, [UserInfo(displayName: , email: ntyurkina@gmail.com, phoneNumber: , photoURL: null, providerId: password, uid: ntyurkina@gmail.com)], refreshToken: null, tenantId: null, uid: S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2)
+data:UserModel(email: ntyurkina@gmail.com, telegramNick: null, createDate: Timestamp(seconds=1785661835, nanoseconds=810000000), subscription: SubscriptionUserModel(idSubscription: NsycKuSZi0R1AkofknST, idUser: S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2, paymentId: 9033629235, dateStart: 1786550313360, dateEnd: 1789142313360, amount: 30000, name: 1 Месяц, durationDays: 30, isActive: true, autoRenew: true))
+[2026-08-12T19:06:18.655494][info][cover] Loaded 19 items, 0 with preview at disk:/LM/
+[2026-08-12T19:06:18.655739][info][log] Update list programms : [BODYATTACK, BODYBALANCE, BODYCOMBAT, BODYJAM, BODYPUMP, BODYPUMP HEAVY, BODYSTEP, CEREMONY, CORE, DANCE, GRIT, PILATES, RPM, SHAPES, SPRINT, STRENGTH DEVELOPMENT, TONE, TRIP, YOGA]
+[2026-08-12T19:06:19.055917][info][payments.client] syncSubscription HTTP 200
+[2026-08-12T19:06:19.056098][info][payments.server] [syncSubscription] server details: {"operation":"sync_subscription","userId":"S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2","subscription":{"idSubscription":"NsycKuSZi0R1AkofknST","idUser":"S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2","paymentId":"9033629235","dateStart":1786550313360,"dateEnd":1789142313360,"amount":30000,"name":"1 Месяц","durationDays":30,"isActive":true,"updatedAtMs":1786550313360,"rebillId":"1856703493","autoRenew":true,"customerKey":"S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2","lastChargeAtMs":1786550313360,"lastChargeStatus":"CONFIRMED","renewAttempts":0,"isDebug":false,"durationMs":0},"remainingMs":2591534859,"nowMs":1786550778501,"requestIsDebug":false,"storedIsDebug":false,"refundAmount":29000}
+[2026-08-12T19:06:19.056118][info][payments.server.syncSubscription] [info] start: Старт операции sync_subscription | {userId: S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2}
+[2026-08-12T19:06:19.056127][info][payments.server.syncSubscription] [info] subscription_loaded: Подписка загружена | {remainingMs: 2591534859, autoRenew: true, hasRebillId: true}
+[2026-08-12T19:06:19.056133][info][payments.server.syncSubscription] [info] finish: Подписка активна
+[2026-08-12T19:06:19.268697][info][log] Is connect interner: true
+[2026-08-12T19:06:19.451436][info][log] Demo истекло (createDate=2026-08-02 12:10:35.810, остаток -174 ч)
+[2026-08-12T19:06:19.451731][info][log] Осталось времени до конца подписки: 29д 23ч 52м 13с
+[2026-08-12T19:06:19.451799][info][log] С момента покупки подписки прошло: 0 дней
+[2026-08-12T19:06:19.682174][info][log] Status premium:
+isAdmin: false
+isLoading: true
+complitedPremiumDays:null
+premiumItems:[PremiumItem(id: NsycKuSZi0R1AkofknST, name: 1 Месяц, amount: 30000, durationDays: 30), PremiumItem(id: RpHtgkeECgUdDz3nvx7q, name: 3 Месяца, amount: 79900, durationDays: 90), PremiumItem(id: HrcmldkLFY0MckNfaLUp, name: 1 Год, amount: 299900, durationDays: 365)]
+demoDuration:null
+premiumDuration:719:52:13.908313
+isPremium:true
+[2026-08-12T19:06:21.839618][info][log] Open Folder: from disk:/LM/ to disk:/LM/BODYPUMP
+[2026-08-12T19:06:21.839944][info][log] Stack path: [disk:/LM/]
+[2026-08-12T19:06:21.851362][info][log] Is connect interner: true
+[2026-08-12T19:06:22.366077][info][cover] Loaded 70 items, 0 with preview at disk:/LM/BODYPUMP
+[2026-08-12T19:06:22.370052][info][log] Is connect interner: true
+[2026-08-12T19:06:26.154235][info][log] Open Folder: from disk:/LM/BODYPUMP to disk:/LM/BODYPUMP/BODYPUMP 136
+[2026-08-12T19:06:26.154531][info][log] Stack path: [disk:/LM/, disk:/LM/BODYPUMP]
+[2026-08-12T19:06:26.165944][info][log] Is connect interner: true
+[2026-08-12T19:06:26.540839][info][cover] Folder cover from current disk:/LM/BODYPUMP/BODYPUMP 136
+[2026-08-12T19:06:26.541427][info][cover] Loaded 3 items, 2 with preview at disk:/LM/BODYPUMP/BODYPUMP 136
+[2026-08-12T19:06:26.548998][info][log] Is connect interner: true
+[2026-08-12T19:06:26.965186][info][cover] Music folder cover from first track: 01 Let It Be For Love.mp3
+[2026-08-12T19:06:27.540660][info][cover] Embedded cover OK for disk:/LM/BODYPUMP/BODYPUMP 136/BODYPUMP 136_Music/01 Let It Be For Love.mp3 (422791 bytes)
+[2026-08-12T19:06:29.823092][info][cover] Loaded 70 items, 0 with preview at disk:/LM/BODYPUMP
+[2026-08-12T19:06:29.831241][info][log] Is connect interner: true
+[2026-08-12T19:06:32.219481][info][log] Open Folder: from disk:/LM/BODYPUMP to disk:/LM/BODYPUMP/BODYPUMP 134
+[2026-08-12T19:06:32.219850][info][log] Stack path: [disk:/LM/, disk:/LM/BODYPUMP]
+[2026-08-12T19:06:32.231224][info][log] Is connect interner: true
+[2026-08-12T19:06:32.685446][info][cover] Folder cover from current disk:/LM/BODYPUMP/BODYPUMP 134
+[2026-08-12T19:06:32.686214][info][cover] Loaded 3 items, 2 with preview at disk:/LM/BODYPUMP/BODYPUMP 134
+[2026-08-12T19:06:32.696820][info][log] Is connect interner: true
+[2026-08-12T19:06:33.069428][info][cover] Music folder cover from first track: 01 Tell Me.mp3
+[2026-08-12T19:06:33.756644][info][cover] Embedded cover OK for disk:/LM/BODYPUMP/BODYPUMP 134/MUSIC/01 Tell Me.mp3 (455019 bytes)
+[2026-08-12T19:06:36.821167][info][log] Saving file to folder: /data/user/0/com.example.fitplayer_flutter/app_flutter/downloads/BODYPUMP/BODYPUMP 134
+[2026-08-12T19:06:36.821330][info][log] File name: BODYPUMP_134_(Source).m4v
+[2026-08-12T19:06:36.848552][info][log] Start download file from yandex disk:/LM/BODYPUMP/BODYPUMP 134/BODYPUMP_134_(Source).m4v
+[2026-08-12T19:06:52.913939][info][log] Open Folder: from disk:/LM/BODYPUMP/BODYPUMP 134 to disk:/LM/BODYPUMP/BODYPUMP 134/MUSIC
+[2026-08-12T19:06:52.914023][info][log] Stack path: [disk:/LM/, disk:/LM/BODYPUMP, disk:/LM/BODYPUMP/BODYPUMP 134]
+[2026-08-12T19:06:52.914091][info][cover] Folder cover from parent disk:/LM/BODYPUMP/BODYPUMP 134 for disk:/LM/BODYPUMP/BODYPUMP 134/MUSIC
+[2026-08-12T19:06:52.914250][info][cover] Loaded 14 items, 0 with preview at disk:/LM/BODYPUMP/BODYPUMP 134/MUSIC
+[2026-08-12T19:06:52.928560][info][log] Is connect interner: true
+[2026-08-12T19:07:08.423022][info][cover] Folder cover from current disk:/LM/BODYPUMP/BODYPUMP 134
+[2026-08-12T19:07:08.423196][info][cover] Loaded 3 items, 2 with preview at disk:/LM/BODYPUMP/BODYPUMP 134
+[2026-08-12T19:07:08.424748][info][log] Is connect interner: true
+[2026-08-12T19:07:31.597890][info][log] Open Folder: from disk:/LM/BODYPUMP/BODYPUMP 134 to disk:/LM/BODYPUMP/BODYPUMP 134/MUSIC
+[2026-08-12T19:07:31.598004][info][log] Stack path: [disk:/LM/, disk:/LM/BODYPUMP, disk:/LM/BODYPUMP/BODYPUMP 134]
+[2026-08-12T19:07:31.598095][info][cover] Folder cover from parent disk:/LM/BODYPUMP/BODYPUMP 134 for disk:/LM/BODYPUMP/BODYPUMP 134/MUSIC
+[2026-08-12T19:07:31.598327][info][cover] Loaded 14 items, 0 with preview at disk:/LM/BODYPUMP/BODYPUMP 134/MUSIC
+[2026-08-12T19:07:31.600934][info][log] Is connect interner: true
+[2026-08-12T19:07:35.171700][info][cover] Folder cover from current disk:/LM/BODYPUMP/BODYPUMP 134
+[2026-08-12T19:07:35.171845][info][cover] Loaded 3 items, 2 with preview at disk:/LM/BODYPUMP/BODYPUMP 134
+[2026-08-12T19:07:35.181198][info][log] Is connect interner: true
+[2026-08-12T19:07:37.923731][info][cover] Loaded 70 items, 0 with preview at disk:/LM/BODYPUMP
+[2026-08-12T19:07:37.925829][info][log] Is connect interner: true
+[2026-08-12T19:07:39.963860][info][log] Open Folder: from disk:/LM/BODYPUMP to disk:/LM/BODYPUMP/BODYPUMP 134
+[2026-08-12T19:07:39.963948][info][log] Stack path: [disk:/LM/, disk:/LM/BODYPUMP]
+[2026-08-12T19:07:39.964003][info][cover] Folder cover from current disk:/LM/BODYPUMP/BODYPUMP 134
+[2026-08-12T19:07:39.964072][info][cover] Loaded 3 items, 2 with preview at disk:/LM/BODYPUMP/BODYPUMP 134
+[2026-08-12T19:07:39.973405][info][log] Is connect interner: true
+[2026-08-12T19:10:11.031475][info][log] File yandex download success!
+[2026-08-12T19:10:11.035169][info][log] GET local files from dir Directory: '/data/user/0/com.example.fitplayer_flutter/app_flutter/downloads'
+[2026-08-12T19:10:11.037042][info][log] Local files after download: /data/user/0/com.example.fitplayer_flutter/app_flutter/downloads/BODYPUMP
+[2026-08-12T19:10:17.069120][info][log] NAVIGATOR PATH: /videoPlayer
+[2026-08-12T19:10:17.107522][info][log] Is connect interner: true
+[2026-08-12T19:10:17.416671][error][zone] Uncaught zone error: PlatformException(VideoError, Video player had error n0.n: MediaCodecVideoRenderer error, index=0, format=Format(1, null, null, video/avc, avc1.64002A, -1, null, [1280, 720, 25.0, ColorInfo(BT709, Limited range, SDR SMPTE 170M, false, 8bit Luma, 8bit Chroma)], [-1, -1]), format_supported=YES, null, null)
+  error: PlatformException(VideoError, Video player had error n0.n: MediaCodecVideoRenderer error, index=0, format=Format(1, null, null, video/avc, avc1.64002A, -1, null, [1280, 720, 25.0, ColorInfo(BT709, Limited range, SDR SMPTE 170M, false, 8bit Luma, 8bit Chroma)], [-1, -1]), format_supported=YES, null, null)
+  stack: 
+[2026-08-12T19:10:19.417727][info][auto_report] Auto-report scheduled: zone: Uncaught zone error: PlatformException(VideoError, Video player had error n0.n: MediaCodecVideoRenderer error, index=0, format=Format(1, null, null, video/avc, avc1.64002A, -1, null, [1280, 720, 25.0, ColorInfo(BT709, Limited range, SDR SMPTE 170M, false, 8bit Luma, 8bit Chroma)], [-1, -1]), format_supported=YES, null, null)
+[2026-08-12T19:10:19.425313][info][support] Sending support report to http://83.222.26.36:8000/support/report (10453 bytes log, 78 lines)
+[2026-08-12T19:10:29.193980][info][payments.client] syncSubscription HTTP 200
+[2026-08-12T19:10:29.194733][info][payments.server] [syncSubscription] server details: {"operation":"sync_subscription","userId":"S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2","subscription":{"idSubscription":"NsycKuSZi0R1AkofknST","idUser":"S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2","paymentId":"9033629235","dateStart":1786550313360,"dateEnd":1789142313360,"amount":30000,"name":"1 Месяц","durationDays":30,"isActive":true,"updatedAtMs":1786550313360,"rebillId":"1856703493","autoRenew":true,"customerKey":"S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2","lastChargeAtMs":1786550313360,"lastChargeStatus":"CONFIRMED","renewAttempts":0,"isDebug":false,"durationMs":0},"remainingMs":2591284719,"nowMs":1786551028641,"requestIsDebug":false,"storedIsDebug":false,"refundAmount":29000}
+[2026-08-12T19:10:29.194791][info][payments.server.syncSubscription] [info] start: Старт операции sync_subscription | {userId: S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2}
+[2026-08-12T19:10:29.194828][info][payments.server.syncSubscription] [info] subscription_loaded: Подписка загружена | {remainingMs: 2591284719, autoRenew: true, hasRebillId: true}
+[2026-08-12T19:10:29.194841][info][payments.server.syncSubscription] [info] finish: Подписка активна
+[2026-08-12T19:10:29.670850][info][log] Demo истекло (createDate=2026-08-02 12:10:35.810, остаток -174 ч)
+[2026-08-12T19:10:29.670994][info][log] Осталось времени до конца подписки: 29д 23ч 48м 3с
+[2026-08-12T19:10:29.671015][info][log] С момента покупки подписки прошло: 0 дней
+[2026-08-12T19:10:29.892728][info][log] Status premium:
+isAdmin: false
+isLoading: false
+complitedPremiumDays:null
+premiumItems:[PremiumItem(id: NsycKuSZi0R1AkofknST, name: 1 Месяц, amount: 30000, durationDays: 30), PremiumItem(id: RpHtgkeECgUdDz3nvx7q, name: 3 Месяца, amount: 79900, durationDays: 90), PremiumItem(id: HrcmldkLFY0MckNfaLUp, name: 1 Год, amount: 299900, durationDays: 365)]
+demoDuration:null
+premiumDuration:719:48:03.689027
+isPremium:true
+[2026-08-12T19:11:19.855423][info][log] Is connect interner: true
+[2026-08-12T19:11:20.833692][info][support] Support report HTTP 200: {"success":true,"message":"Отправлено в 1 чат(ов)","sent":1,"failed":1,"chatsTotal":2}
+[2026-08-12T19:11:20.833886][info][auto_report] Auto-report sent (sent=1)
+[2026-08-12T19:11:21.161830][info][log] NAVIGATOR PATH: /localMain
+[2026-08-12T19:11:21.169402][info][log] Is connect interner: true
+[2026-08-12T19:11:22.590109][info][log] GET local files from dir Directory: '/data/user/0/com.example.fitplayer_flutter/app_flutter/downloads/BODYPUMP'
+[2026-08-12T19:11:23.893198][info][log] GET local files from dir Directory: '/data/user/0/com.example.fitplayer_flutter/app_flutter/downloads/BODYPUMP/BODYPUMP 134'
+[2026-08-12T19:11:23.919735][info][cover] Scan covers in disk:/LM/BODYPUMP (70 items): BODYPUMP  Nano, BODYPUMP 100, BODYPUMP 101, BODYPUMP 102, BODYPUMP 103, BODYPUMP 104, BODYPUMP 105, BODYPUMP 106, BODYPUMP 107, BODYPUMP 108, BODYPUMP 109, BODYPUMP 110…
+[2026-08-12T19:11:23.920159][info][cover] Cover NOT found for "BODYPUMP_134_(Source).m4v" starting at disk:/LM/BODYPUMP
+[2026-08-12T19:11:23.931384][info][cover] Scan covers in disk:/LM/BODYPUMP/BODYPUMP 134 (3 items): MUSIC, BODYPUMP 134 Choreography Booklet.pdf, BODYPUMP_134_(Source).m4v
+[2026-08-12T19:11:23.931544][info][cover] Scan covers in disk:/LM/BODYPUMP (70 items): BODYPUMP  Nano, BODYPUMP 100, BODYPUMP 101, BODYPUMP 102, BODYPUMP 103, BODYPUMP 104, BODYPUMP 105, BODYPUMP 106, BODYPUMP 107, BODYPUMP 108, BODYPUMP 109, BODYPUMP 110…
+[2026-08-12T19:11:23.931869][info][cover] Cover NOT found for "BODYPUMP_134_(Source).m4v" starting at disk:/LM/BODYPUMP/BODYPUMP 134
+[2026-08-12T19:11:25.252468][info][log] NAVIGATOR PATH: /videoPlayer
+[2026-08-12T19:11:25.433369][error][zone] Uncaught zone error: PlatformException(VideoError, Video player had error n0.n: MediaCodecVideoRenderer error, index=0, format=Format(1, null, null, video/avc, avc1.64002A, -1, null, [1280, 720, 25.0, ColorInfo(BT709, Limited range, SDR SMPTE 170M, false, 8bit Luma, 8bit Chroma)], [-1, -1]), format_supported=YES, null, null)
+  error: PlatformException(VideoError, Video player had error n0.n: MediaCodecVideoRenderer error, index=0, format=Format(1, null, null, video/avc, avc1.64002A, -1, null, [1280, 720, 25.0, ColorInfo(BT709, Limited range, SDR SMPTE 170M, false, 8bit Luma, 8bit Chroma)], [-1, -1]), format_supported=YES, null, null)
+  stack: 
+[2026-08-12T19:13:51.668587][info][payments.client] syncSubscription HTTP 200
+[2026-08-12T19:13:51.670627][info][payments.server] [syncSubscription] server details: {"operation":"sync_subscription","userId":"S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2","subscription":{"idSubscription":"NsycKuSZi0R1AkofknST","idUser":"S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2","paymentId":"9033629235","dateStart":1786550313360,"dateEnd":1789142313360,"amount":30000,"name":"1 Месяц","durationDays":30,"isActive":true,"updatedAtMs":1786550313360,"rebillId":"1856703493","autoRenew":true,"customerKey":"S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2","lastChargeAtMs":1786550313360,"lastChargeStatus":"CONFIRMED","renewAttempts":0,"isDebug":false,"durationMs":0},"remainingMs":2591082248,"nowMs":1786551231112,"requestIsDebug":false,"storedIsDebug":false,"refundAmount":29000}
+[2026-08-12T19:13:51.670749][info][payments.server.syncSubscription] [info] start: Старт операции sync_subscription | {userId: S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2}
+[2026-08-12T19:13:51.670807][info][payments.server.syncSubscription] [info] subscription_loaded: Подписка загружена | {remainingMs: 2591082248, autoRenew: true, hasRebillId: true}
+[2026-08-12T19:13:51.670915][info][payments.server.syncSubscription] [info] finish: Подписка активна
+[2026-08-12T19:13:52.196782][info][log] Demo истекло (createDate=2026-08-02 12:10:35.810, остаток -175 ч)
+[2026-08-12T19:13:52.196929][info][log] Осталось времени до конца подписки: 29д 23ч 44м 41с
+[2026-08-12T19:13:52.196953][info][log] С момента покупки подписки прошло: 0 дней
+[2026-08-12T19:13:52.437510][info][log] Status premium:
+isAdmin: false
+isLoading: false
+complitedPremiumDays:null
+premiumItems:[PremiumItem(id: NsycKuSZi0R1AkofknST, name: 1 Месяц, amount: 30000, durationDays: 30), PremiumItem(id: RpHtgkeECgUdDz3nvx7q, name: 3 Месяца, amount: 79900, durationDays: 90), PremiumItem(id: HrcmldkLFY0MckNfaLUp, name: 1 Год, amount: 299900, durationDays: 365)]
+demoDuration:null
+premiumDuration:719:44:41.163088
+isPremium:true
+[2026-08-12T19:13:53.601881][info][log] NAVIGATOR PATH: /videoPlayer
+[2026-08-12T19:13:53.759059][error][zone] Uncaught zone error: PlatformException(VideoError, Video player had error n0.n: MediaCodecVideoRenderer error, index=0, format=Format(1, null, null, video/avc, avc1.64002A, -1, null, [1280, 720, 25.0, ColorInfo(BT709, Limited range, SDR SMPTE 170M, false, 8bit Luma, 8bit Chroma)], [-1, -1]), format_supported=YES, null, null)
+  error: PlatformException(VideoError, Video player had error n0.n: MediaCodecVideoRenderer error, index=0, format=Format(1, null, null, video/avc, avc1.64002A, -1, null, [1280, 720, 25.0, ColorInfo(BT709, Limited range, SDR SMPTE 170M, false, 8bit Luma, 8bit Chroma)], [-1, -1]), format_supported=YES, null, null)
+  stack: 
+[2026-08-12T19:13:55.206822][info][log] GET local files from dir Directory: '/data/user/0/com.example.fitplayer_flutter/app_flutter/downloads/BODYPUMP'
+[2026-08-12T19:13:56.550286][info][log] GET local files from dir Directory: '/data/user/0/com.example.fitplayer_flutter/app_flutter/downloads'
+[2026-08-12T19:13:57.623118][info][log] GET local files from dir Directory: '/data/user/0/com.example.fitplayer_flutter/app_flutter/downloads/BODYPUMP'
+[2026-08-12T19:13:58.433139][info][log] GET local files from dir Directory: '/data/user/0/com.example.fitplayer_flutter/app_flutter/downloads/BODYPUMP/BODYPUMP 134'
+[2026-08-12T19:13:59.575335][info][log] NAVIGATOR PATH: /videoPlayer
+[2026-08-12T19:13:59.728625][error][zone] Uncaught zone error: PlatformException(VideoError, Video player had error n0.n: MediaCodecVideoRenderer error, index=0, format=Format(1, null, null, video/avc, avc1.64002A, -1, null, [1280, 720, 25.0, ColorInfo(BT709, Limited range, SDR SMPTE 170M, false, 8bit Luma, 8bit Chroma)], [-1, -1]), format_supported=YES, null, null)
+  error: PlatformException(VideoError, Video player had error n0.n: MediaCodecVideoRenderer error, index=0, format=Format(1, null, null, video/avc, avc1.64002A, -1, null, [1280, 720, 25.0, ColorInfo(BT709, Limited range, SDR SMPTE 170M, false, 8bit Luma, 8bit Chroma)], [-1, -1]), format_supported=YES, null, null)
+  stack: 
+[2026-08-12T19:14:03.508128][info][payments.client] syncSubscription HTTP 200
+[2026-08-12T19:14:03.508554][info][payments.server] [syncSubscription] server details: {"operation":"sync_subscription","userId":"S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2","subscription":{"idSubscription":"NsycKuSZi0R1AkofknST","idUser":"S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2","paymentId":"9033629235","dateStart":1786550313360,"dateEnd":1789142313360,"amount":30000,"name":"1 Месяц","durationDays":30,"isActive":true,"updatedAtMs":1786550313360,"rebillId":"1856703493","autoRenew":true,"customerKey":"S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2","lastChargeAtMs":1786550313360,"lastChargeStatus":"CONFIRMED","renewAttempts":0,"isDebug":false,"durationMs":0},"remainingMs":2591070405,"nowMs":1786551242955,"requestIsDebug":false,"storedIsDebug":false,"refundAmount":29000}
+[2026-08-12T19:14:03.508606][info][payments.server.syncSubscription] [info] start: Старт операции sync_subscription | {userId: S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2}
+[2026-08-12T19:14:03.508631][info][payments.server.syncSubscription] [info] subscription_loaded: Подписка загружена | {remainingMs: 2591070405, autoRenew: true, hasRebillId: true}
+[2026-08-12T19:14:03.508648][info][payments.server.syncSubscription] [info] finish: Подписка активна
+[2026-08-12T19:14:04.031434][info][log] Demo истекло (createDate=2026-08-02 12:10:35.810, остаток -175 ч)
+[2026-08-12T19:14:04.031588][info][log] Осталось времени до конца подписки: 29д 23ч 44м 29с
+[2026-08-12T19:14:04.031617][info][log] С момента покупки подписки прошло: 0 дней
+[2026-08-12T19:14:04.260898][info][log] Status premium:
+isAdmin: false
+isLoading: false
+complitedPremiumDays:null
+premiumItems:[PremiumItem(id: NsycKuSZi0R1AkofknST, name: 1 Месяц, amount: 30000, durationDays: 30), PremiumItem(id: RpHtgkeECgUdDz3nvx7q, name: 3 Месяца, amount: 79900, durationDays: 90), PremiumItem(id: HrcmldkLFY0MckNfaLUp, name: 1 Год, amount: 299900, durationDays: 365)]
+demoDuration:null
+premiumDuration:719:44:29.328433
+isPremium:true
+[2026-08-12T19:15:21.521682][info][log] NAVIGATOR PATH: /videoPlayer
+[2026-08-12T19:15:21.709794][error][zone] Uncaught zone error: PlatformException(VideoError, Video player had error n0.n: MediaCodecVideoRenderer error, index=0, format=Format(1, null, null, video/avc, avc1.64002A, -1, null, [1280, 720, 25.0, ColorInfo(BT709, Limited range, SDR SMPTE 170M, false, 8bit Luma, 8bit Chroma)], [-1, -1]), format_supported=YES, null, null)
+  error: PlatformException(VideoError, Video player had error n0.n: MediaCodecVideoRenderer error, index=0, format=Format(1, null, null, video/avc, avc1.64002A, -1, null, [1280, 720, 25.0, ColorInfo(BT709, Limited range, SDR SMPTE 170M, false, 8bit Luma, 8bit Chroma)], [-1, -1]), format_supported=YES, null, null)
+  stack: 
+[2026-08-12T19:15:23.487689][info][log] GET local files from dir Directory: '/data/user/0/com.example.fitplayer_flutter/app_flutter/downloads/BODYPUMP'
+[2026-08-12T19:15:23.710959][info][auto_report] Auto-report scheduled: zone: Uncaught zone error: PlatformException(VideoError, Video player had error n0.n: MediaCodecVideoRenderer error, index=0, format=Format(1, null, null, video/avc, avc1.64002A, -1, null, [1280, 720, 25.0, ColorInfo(BT709, Limited range, SDR SMPTE 170M, false, 8bit Luma, 8bit Chroma)], [-1, -1]), format_supported=YES, null, null)
+[2026-08-12T19:15:23.717064][info][support] Sending support report to http://83.222.26.36:8000/support/report (22919 bytes log, 132 lines)
+[2026-08-12T19:15:24.672104][info][log] GET local files from dir Directory: '/data/user/0/com.example.fitplayer_flutter/app_flutter/downloads'
+[2026-08-12T19:15:27.113222][info][log] NAVIGATOR PATH: /playlistMain
+[2026-08-12T19:15:29.160827][info][log] NAVIGATOR PATH: /localMain
+[2026-08-12T19:15:30.386873][info][log] GET local files from dir Directory: '/data/user/0/com.example.fitplayer_flutter/app_flutter/downloads/BODYPUMP'
+[2026-08-12T19:15:31.537090][info][log] GET local files from dir Directory: '/data/user/0/com.example.fitplayer_flutter/app_flutter/downloads'
+[2026-08-12T19:15:32.916088][info][log] NAVIGATOR PATH: /yandexMain
+[2026-08-12T19:15:32.930532][info][log] Is connect interner: true
+[2026-08-12T19:15:34.171812][info][support] Support report HTTP 200: {"success":true,"message":"Отправлено в 2 чат(ов)","sent":2,"failed":0,"chatsTotal":2}
+[2026-08-12T19:15:34.172537][info][auto_report] Auto-report sent (sent=2)
+[2026-08-12T19:15:38.652132][info][cover] Loaded 70 items, 0 with preview at disk:/LM/BODYPUMP
+[2026-08-12T19:15:38.660252][info][log] Is connect interner: true
+[2026-08-12T19:15:57.409800][info][cover] Loaded 19 items, 0 with preview at disk:/LM/
+[2026-08-12T19:15:57.421118][info][log] Is connect interner: true
+[2026-08-12T19:15:58.850668][info][log] NAVIGATOR PATH: /localMain
+[2026-08-12T19:15:58.855337][info][log] Is connect interner: true
+[2026-08-12T19:15:59.767660][info][log] GET local files from dir Directory: '/data/user/0/com.example.fitplayer_flutter/app_flutter/downloads/BODYPUMP'
+[2026-08-12T19:16:00.988808][info][log] GET local files from dir Directory: '/data/user/0/com.example.fitplayer_flutter/app_flutter/downloads/BODYPUMP/BODYPUMP 134'
+[2026-08-12T19:16:02.224585][info][log] NAVIGATOR PATH: /videoPlayer
+[2026-08-12T19:16:02.402645][error][zone] Uncaught zone error: PlatformException(VideoError, Video player had error n0.n: MediaCodecVideoRenderer error, index=0, format=Format(1, null, null, video/avc, avc1.64002A, -1, null, [1280, 720, 25.0, ColorInfo(BT709, Limited range, SDR SMPTE 170M, false, 8bit Luma, 8bit Chroma)], [-1, -1]), format_supported=YES, null, null)
+  error: PlatformException(VideoError, Video player had error n0.n: MediaCodecVideoRenderer error, index=0, format=Format(1, null, null, video/avc, avc1.64002A, -1, null, [1280, 720, 25.0, ColorInfo(BT709, Limited range, SDR SMPTE 170M, false, 8bit Luma, 8bit Chroma)], [-1, -1]), format_supported=YES, null, null)
+  stack: 
+[2026-08-12T19:16:09.404593][info][log] NAVIGATOR PATH: /profile
+[2026-08-12T19:17:01.261757][info][support] User submitted problem report telegram=@наталья commentEmpty=false

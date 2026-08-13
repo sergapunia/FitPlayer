@@ -1,10 +1,14 @@
+import 'dart:async';
+
 import 'package:fitplayer_flutter/core/domain/services/orientation_service.dart';
-import 'package:fitplayer_flutter/core/routes/go_router_service.dart';
 import 'package:fitplayer_flutter/core/ui_kit/ui_kit.dart';
+import 'package:fitplayer_flutter/modules/video_player/presentation/widgets/video_seek_controls.dart';
 import 'package:fitplayer_flutter/modules/video_player/riverpod/video_player_controller.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:video_player/video_player.dart';
+import 'package:go_router/go_router.dart';
+import 'package:media_kit_video/media_kit_video.dart';
 
 class VideoPlayerScreen extends ConsumerStatefulWidget {
   const VideoPlayerScreen({super.key});
@@ -14,209 +18,251 @@ class VideoPlayerScreen extends ConsumerStatefulWidget {
 }
 
 class _VideoPlayerScreenState extends ConsumerState<VideoPlayerScreen> {
+  static const _hideAfter = Duration(seconds: 3);
+
+  bool _controlsVisible = true;
+  Timer? _hideTimer;
+
   @override
   void initState() {
     super.initState();
-    OrientationService.allowVideoFullscreen();
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    unawaited(OrientationService.allowVideoFullscreen());
+    WidgetsBinding.instance.addPostFrameCallback((_) => _bumpControls());
   }
 
   @override
   void dispose() {
-    OrientationService.lockPortrait();
+    _hideTimer?.cancel();
+    unawaited(OrientationService.lockPortrait());
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     super.dispose();
   }
 
-  Future<void> _minimize() async {
-    await OrientationService.lockPortrait();
-    if (!mounted) return;
-    toYandexMain(context);
-  }
-
-  Future<void> _close() async {
-    await OrientationService.lockPortrait();
-    await ref.read(videoPlayerProvider.notifier).stop();
-    if (!mounted) return;
-    toYandexMain(context);
-  }
-
-  String formatDuration(Duration position) {
-    String twoDigits(int n) => n.toString().padLeft(2, '0');
-    final hours = position.inHours;
-    final minutes = position.inMinutes.remainder(60);
-    final seconds = position.inSeconds.remainder(60);
-    if (hours > 0) {
-      return '${twoDigits(hours)}:${twoDigits(minutes)}:${twoDigits(seconds)}';
+  void _bumpControls({bool forceShow = true}) {
+    _hideTimer?.cancel();
+    if (forceShow && !_controlsVisible) {
+      setState(() => _controlsVisible = true);
+    } else if (forceShow) {
+      setState(() => _controlsVisible = true);
     }
-    return '${twoDigits(minutes)}:${twoDigits(seconds)}';
+    final playing = ref.read(videoPlayerProvider).isPlaying;
+    if (!playing) return;
+    _hideTimer = Timer(_hideAfter, () {
+      if (!mounted) return;
+      if (!ref.read(videoPlayerProvider).isPlaying) return;
+      setState(() => _controlsVisible = false);
+    });
   }
 
-  Widget _scrubber(BuildContext context, VideoPlayerController controller) {
-    final position = controller.value.position;
-    final duration = controller.value.duration;
-    return Material(
-      color: Colors.black.withValues(alpha: 0.45),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-          child: Row(
-            children: [
-              Text(
-                formatDuration(position),
-                style: AppTypography.caption.copyWith(
-                  color: AppColors.onPrimary,
-                ),
-              ),
-              Expanded(
-                child: SliderTheme(
-                  data: SliderTheme.of(context).copyWith(
-                    trackHeight: 4,
-                    thumbShape: const RoundSliderThumbShape(
-                      enabledThumbRadius: 8,
-                    ),
-                    thumbColor: AppColors.onPrimary,
-                    activeTrackColor: AppColors.onPrimary,
-                    inactiveTrackColor: AppColors.secondaryText,
-                  ),
-                  child: Slider(
-                    min: 0,
-                    max: duration.inMilliseconds
-                        .toDouble()
-                        .clamp(1, double.infinity),
-                    value: position.inMilliseconds
-                        .clamp(0, duration.inMilliseconds)
-                        .toDouble(),
-                    onChanged: (value) {
-                      controller.seekTo(
-                        Duration(milliseconds: value.toInt()),
-                      );
-                    },
-                  ),
-                ),
-              ),
-              Text(
-                formatDuration(duration),
-                style: AppTypography.caption.copyWith(
-                  color: AppColors.onPrimary,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+  void _toggleControls() {
+    if (_controlsVisible) {
+      _hideTimer?.cancel();
+      setState(() => _controlsVisible = false);
+    } else {
+      _bumpControls();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(videoPlayerProvider);
-    if (state.isLoading) {
-      return const Scaffold(
-        backgroundColor: Colors.black,
-        body: Center(child: CircularProgressIndicator()),
-      );
-    }
-    if (state.controller == null) {
-      return const Scaffold(
-        backgroundColor: Colors.black,
-        body: AppEmptyState(message: 'Видео не загружено'),
-      );
-    }
+    final videoController = state.videoController;
+    final bottomPad = MediaQuery.paddingOf(context).bottom;
 
-    final controller = state.controller!;
-    final aspectRatio =
-        controller.value.aspectRatio <= 0 ? 16 / 9 : controller.value.aspectRatio;
+    ref.listen(videoPlayerProvider.select((s) => s.isPlaying), (prev, next) {
+      if (next) {
+        _bumpControls();
+      } else {
+        _hideTimer?.cancel();
+        if (!_controlsVisible) {
+          setState(() => _controlsVisible = true);
+        }
+      }
+    });
 
     return Scaffold(
       backgroundColor: Colors.black,
-      body: PopScope(
-        canPop: false,
-        onPopInvokedWithResult: (didPop, _) {
-          if (!didPop) _minimize();
-        },
+      body: SafeArea(
+        top: false,
+        bottom: false,
         child: Stack(
           fit: StackFit.expand,
           children: [
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final maxWidth = constraints.maxWidth;
-                final maxHeight = constraints.maxHeight;
-                var height = maxWidth / aspectRatio;
-                var width = maxWidth;
-                if (height > maxHeight) {
-                  height = maxHeight;
-                  width = height * aspectRatio;
-                }
+            if (videoController != null)
+              Center(
+                child: AspectRatio(
+                  aspectRatio:
+                      state.aspectRatio <= 0 ? 16 / 9 : state.aspectRatio,
+                  child: Video(
+                    controller: videoController,
+                    controls: NoVideoControls,
+                    fill: Colors.black,
+                  ),
+                ),
+              )
+            else if (state.errorMessage == null)
+              const ColoredBox(color: Colors.black),
 
-                return Center(
-                  child: GestureDetector(
-                    onTap: () {
-                      if (state.isPlaying) {
-                        controller.pause();
-                      } else {
-                        controller.play();
-                      }
-                    },
-                    child: SizedBox(
-                      width: width,
-                      height: height,
-                      child: Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          VideoPlayer(controller),
-                          if (!state.isPlaying)
-                            Icon(
-                              Icons.play_arrow_rounded,
-                              color: AppColors.onPrimary,
-                              size: 64,
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                );
-              },
-            ),
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              child: SafeArea(
-                bottom: false,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.sm,
-                    vertical: AppSpacing.xs,
-                  ),
-                  child: Row(
+            if (state.errorMessage != null)
+              _ErrorOverlay(
+                message: state.errorMessage!,
+                onRetry: () => ref.read(videoPlayerProvider.notifier).retry(),
+                onClose: () {
+                  ref.read(videoPlayerProvider.notifier).stop();
+                  context.pop();
+                },
+              )
+            else ...[
+              VideoDoubleTapSeekLayer(
+                onTap: _toggleControls,
+                onSeekInteraction: () => _bumpControls(),
+              ),
+              if (state.showLoader) const VideoLoadingOverlay(),
+              AnimatedOpacity(
+                opacity: _controlsVisible ? 1 : 0,
+                duration: const Duration(milliseconds: 200),
+                child: IgnorePointer(
+                  ignoring: !_controlsVisible,
+                  child: Stack(
+                    fit: StackFit.expand,
                     children: [
-                      AppCircleIconButton(
-                        icon: Icons.close_rounded,
-                        backgroundColor: AppColors.ink.withValues(alpha: 0.55),
-                        iconColor: AppColors.onPrimary,
-                        onPressed: _close,
-                        size: 44,
-                        iconSize: 22,
+                      Positioned(
+                        top: MediaQuery.paddingOf(context).top + AppSpacing.sm,
+                        left: AppSpacing.md,
+                        right: AppSpacing.md,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            AppCircleIconButton(
+                              icon: Icons.close_rounded,
+                              backgroundColor: AppColors.ink.withValues(
+                                alpha: 0.5,
+                              ),
+                              iconColor: AppColors.onPrimary,
+                              size: 40,
+                              iconSize: 20,
+                              onPressed: () {
+                                ref.read(videoPlayerProvider.notifier).stop();
+                                context.pop();
+                              },
+                            ),
+                            AppCircleIconButton(
+                              icon: Icons.picture_in_picture_alt_rounded,
+                              backgroundColor: AppColors.ink.withValues(
+                                alpha: 0.5,
+                              ),
+                              iconColor: AppColors.onPrimary,
+                              size: 40,
+                              iconSize: 20,
+                              onPressed: () => context.pop(),
+                            ),
+                          ],
+                        ),
                       ),
-                      const Spacer(),
-                      AppCircleIconButton(
-                        icon: Icons.keyboard_arrow_down_rounded,
-                        backgroundColor: AppColors.ink.withValues(alpha: 0.55),
-                        iconColor: AppColors.onPrimary,
-                        onPressed: _minimize,
-                        size: 44,
-                        iconSize: 28,
+                      Positioned(
+                        left: AppSpacing.md,
+                        right: AppSpacing.md,
+                        bottom: bottomPad + AppSpacing.md,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            VideoTransportControls(
+                              onInteraction: () => _bumpControls(),
+                            ),
+                            const SizedBox(height: AppSpacing.sm),
+                            VideoBufferedProgressBar(
+                              onInteraction: () => _bumpControls(),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: AppSpacing.xs,
+                              ),
+                              child: Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    formatVideoTime(state.position),
+                                    style: AppTypography.caption.copyWith(
+                                      color: AppColors.onPrimary.withValues(
+                                        alpha: 0.85,
+                                      ),
+                                    ),
+                                  ),
+                                  Text(
+                                    formatVideoTime(state.duration),
+                                    style: AppTypography.caption.copyWith(
+                                      color: AppColors.onPrimary.withValues(
+                                        alpha: 0.85,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ),
                 ),
               ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ErrorOverlay extends StatelessWidget {
+  const _ErrorOverlay({
+    required this.message,
+    required this.onRetry,
+    required this.onClose,
+  });
+
+  final String message;
+  final VoidCallback onRetry;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    return ColoredBox(
+      color: Colors.black.withValues(alpha: 0.82),
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.page),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.error_outline_rounded,
+              color: AppColors.onPrimary,
+              size: 48,
             ),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: _scrubber(context, controller),
+            const SizedBox(height: AppSpacing.md),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: AppTypography.body.copyWith(color: AppColors.onPrimary),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                AppPrimaryButton(label: 'Повторить', onPressed: onRetry),
+                const SizedBox(width: AppSpacing.md),
+                TextButton(
+                  onPressed: onClose,
+                  child: Text(
+                    'Закрыть',
+                    style: AppTypography.body.copyWith(
+                      color: AppColors.onPrimary,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ],
         ),

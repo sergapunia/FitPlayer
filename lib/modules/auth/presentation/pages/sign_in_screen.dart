@@ -1,3 +1,4 @@
+import 'package:fitplayer_flutter/core/routes/go_router_service.dart';
 import 'package:fitplayer_flutter/core/ui_kit/ui_kit.dart';
 import 'package:fitplayer_flutter/modules/auth/riverpod/auth_state.dart';
 import 'package:flutter/material.dart';
@@ -15,8 +16,23 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   final _passwordController = TextEditingController();
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.read(authProvider.notifier).syncPendingVerificationFromSession();
+    });
+  }
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    AuthState state = ref.watch(authProvider);
+    final state = ref.watch(authProvider);
     return Scaffold(
       backgroundColor: AppColors.background,
       body: ListView(
@@ -46,17 +62,38 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
             keyboardType: TextInputType.visiblePassword,
             autofillHints: const [AutofillHints.password],
           ),
-          const SizedBox(height: AppSpacing.lg),
+          if (!state.isRegistrate)
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: state.isLoading
+                    ? null
+                    : () {
+                        ref.read(authProvider.notifier).sendPasswordReset(
+                              _emailController.text,
+                            );
+                      },
+                child: Text(
+                  'Забыли пароль?',
+                  style: AppTypography.caption.copyWith(
+                    color: AppColors.ink,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            )
+          else
+            const SizedBox(height: AppSpacing.lg),
           AppPrimaryButton(
             label: state.isLoading
                 ? 'Подождите...'
                 : state.isRegistrate
-                ? 'Зарегистрироваться'
-                : 'Войти',
+                    ? 'Зарегистрироваться'
+                    : 'Войти',
             isLoading: state.isLoading,
             onPressed: state.isLoading
                 ? null
-                : () async {
+                : () {
                     ref.read(authProvider.notifier).auth(
                           _emailController.text,
                           _passwordController.text,
@@ -68,11 +105,56 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           AppSecondaryButton(
             label: state.isRegistrate
                 ? 'Есть аккаунт? Войти'
-                : 'Нет аккаутна? Зарегистрироваться',
-            onPressed: () async {
-              ref.read(authProvider.notifier).changeMethod();
-            },
+                : 'Нет аккаунта? Зарегистрироваться',
+            onPressed: state.isLoading
+                ? null
+                : () {
+                    ref.read(authProvider.notifier).changeMethod();
+                  },
           ),
+          if (state.awaitingEmailVerification) ...[
+            const SizedBox(height: AppSpacing.lg),
+            Text(
+              'Мы отправили письмо со ссылкой для подтверждения. '
+              'Откройте почту, подтвердите адрес, затем нажмите кнопку ниже.',
+              textAlign: TextAlign.center,
+              style: AppTypography.caption,
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            AppSecondaryButton(
+              label: 'Отправить письмо ещё раз',
+              onPressed: state.isLoading
+                  ? null
+                  : () {
+                      ref.read(authProvider.notifier).resendVerificationEmail();
+                    },
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            AppPrimaryButton(
+              label: 'Я подтвердил почту',
+              isLoading: state.isLoading,
+              onPressed: state.isLoading
+                  ? null
+                  : () async {
+                      final ok = await ref
+                          .read(authProvider.notifier)
+                          .checkEmailVerified();
+                      if (!context.mounted) return;
+                      if (ok) {
+                        ref.read(authProvider.notifier).initEmpty();
+                        toYandexMain(context);
+                      }
+                    },
+            ),
+          ],
+          if (state.infoMessage != null && state.infoMessage!.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.md),
+            Text(
+              state.infoMessage!,
+              textAlign: TextAlign.center,
+              style: AppTypography.caption.copyWith(color: AppColors.success),
+            ),
+          ],
           if (state.error != null && state.error!.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.md),
             Text(
