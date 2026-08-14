@@ -20,6 +20,7 @@ class PremiumPayScreen extends ConsumerStatefulWidget {
 class _PremiumPayScreenState extends ConsumerState<PremiumPayScreen> {
   List<PremiumItem> items = [];
   int currentItem = -1;
+  bool _payInFlight = false;
 
   void selectItem(int index) {
     ref.read(currentItemSubscription.notifier).update((o) => items[index]);
@@ -81,21 +82,26 @@ class _PremiumPayScreenState extends ConsumerState<PremiumPayScreen> {
   }
 
   Future<void> _onPayTap() async {
-    if (currentItem < 0) return;
-    final result = await ref
-        .read(paymentTinkofProvider.notifier)
-        .initPayment(items[currentItem]);
-    if (!mounted) return;
-    switch (result.action) {
-      case InitPaymentUiAction.notAuthorized:
-      case InitPaymentUiAction.paymentError:
-      case InitPaymentUiAction.missingUrl:
-        AppSnack.show(context, result.message ?? 'Ошибка оплаты');
-      case InitPaymentUiAction.openWebView:
-        final url = result.paymentUrl;
-        if (url != null) {
-          await WebViewUseCase.toWebViewPage(context, ref, url);
-        }
+    if (currentItem < 0 || _payInFlight) return;
+    setState(() => _payInFlight = true);
+    try {
+      final result = await ref
+          .read(paymentTinkofProvider.notifier)
+          .initPayment(items[currentItem]);
+      if (!mounted) return;
+      switch (result.action) {
+        case InitPaymentUiAction.notAuthorized:
+        case InitPaymentUiAction.paymentError:
+        case InitPaymentUiAction.missingUrl:
+          AppSnack.show(context, result.message ?? 'Ошибка оплаты');
+        case InitPaymentUiAction.openWebView:
+          final url = result.paymentUrl;
+          if (url != null) {
+            await WebViewUseCase.toWebViewPage(context, ref, url);
+          }
+      }
+    } finally {
+      if (mounted) setState(() => _payInFlight = false);
     }
   }
 
@@ -103,8 +109,9 @@ class _PremiumPayScreenState extends ConsumerState<PremiumPayScreen> {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
       child: AppPrimaryButton(
-        label: 'К оплате',
-        onPressed: currentItem != -1 ? _onPayTap : null,
+        label: _payInFlight ? 'Подождите...' : 'К оплате',
+        isLoading: _payInFlight,
+        onPressed: currentItem != -1 && !_payInFlight ? _onPayTap : null,
       ),
     );
   }

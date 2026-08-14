@@ -1,0 +1,650 @@
+=== Fit Player session start 2026-08-14T16:26:55.395298 ===
+[2026-08-14T16:26:55.398448][info][session] SessionLogService initialized
+[2026-08-14T16:26:55.418004][info][main] App starting
+[2026-08-14T16:26:55.662327][info][log] User IP: 5.137.220.66
+[2026-08-14T16:26:55.662478][info][log] Country: Russian Federation
+[2026-08-14T16:26:55.662492][info][log] Country Code: RU
+[2026-08-14T16:26:55.662501][info][log] User is from Russia
+[2026-08-14T16:26:55.693578][info][log] NAVIGATOR PATH: /yandexMain
+[2026-08-14T16:26:55.748085][info][log] GET local files from dir Directory: '/var/mobile/Containers/Data/Application/146518F0-7435-495E-B307-AFED818BBB96/Documents/downloads'
+[2026-08-14T16:26:56.752282][info][cover] Loaded 19 items, 0 with preview at disk:/LM/
+[2026-08-14T16:26:56.753274][info][log] Update list programms : [BODYATTACK, BODYBALANCE, BODYCOMBAT, BODYJAM, BODYPUMP, BODYPUMP HEAVY, BODYSTEP, CEREMONY, CORE, DANCE, GRIT, PILATES, RPM, SHAPES, SPRINT, STRENGTH DEVELOPMENT, TONE, TRIP, YOGA]
+[2026-08-14T16:26:56.977368][info][log] Start state user:
+uid:pfpdkPemDsU3sCyyJWOv5LBuOCr2
+info:User(displayName: null, email: sashka010496@mail.ru, isEmailVerified: false, isAnonymous: false, metadata: UserMetadata(creationTime: 2026-05-04 07:22:13.301Z, lastSignInTime: 2026-08-10 04:20:57.858Z), phoneNumber: null, photoURL: null, providerData, [UserInfo(displayName: null, email: sashka010496@mail.ru, phoneNumber: null, photoURL: null, providerId: password, uid: sashka010496@mail.ru)], refreshToken: AMf-vBxrBaA6AoQ_Hm5U-am5_8Bf063JM6q9Z6VB3vfcXdRtrkfnMb2ICmrFSTO9d-1o3tTIhz6Ryhh4itjxtt2mIPZ6wsYkGNsksesUAuG-YInOKsv3pszCr7SVsBbtBp2cpoOP0OzAU5qeHN1J0DiTiQXwJm5OE9_6QQiaI5655TqRCqKHE4BMaFNWADdil9zR3lxMu9AnPvcg-oonocyhp9v6mmcPfQ, tenantId: null, uid: pfpdkPemDsU3sCyyJWOv5LBuOCr2)
+data:UserModel(email: sashka010496@mail.ru, telegramNick: null, createDate: Timestamp(seconds=1777879335, nanoseconds=22000000), subscription: SubscriptionUserModel(idSubscription: NsycKuSZi0R1AkofknST, idUser: pfpdkPemDsU3sCyyJWOv5LBuOCr2, paymentId: manual_1786345389293, dateStart: 1786345389293, dateEnd: 1788937389293, amount: 30000, name: 1 Месяц, durationDays: 30, isActive: true, autoRenew: false))
+[2026-08-14T16:26:57.339918][info][payments.client] syncSubscription HTTP 200
+[2026-08-14T16:26:57.341411][info][payments.server] [syncSubscription] server details: {"operation":"sync_subscription","userId":"pfpdkPemDsU3sCyyJWOv5LBuOCr2","subscription":{"idSubscription":"NsycKuSZi0R1AkofknST","idUser":"pfpdkPemDsU3sCyyJWOv5LBuOCr2","paymentId":"manual_1786345389293","dateStart":1786345389293,"dateEnd":1788937389293,"amount":30000,"name":"1 Месяц","durationDays":30,"isActive":true,"updatedAtMs":1786345389293,"rebillId":"","autoRenew":false,"customerKey":"pfpdkPemDsU3sCyyJWOv5LBuOCr2","lastChargeAtMs":1786345389293,"lastChargeStatus":"MANUAL_GRANT","renewAttempts":0,"isDebug":false,"durationMs":0},"remainingMs":2237771975,"nowMs":1786699617318,"requestIsDebug":false,"storedIsDebug":false,"refundAmount":25000}
+[2026-08-14T16:26:57.341501][info][payments.server.syncSubscription] [info] start: Старт операции sync_subscription | {userId: pfpdkPemDsU3sCyyJWOv5LBuOCr2}
+[2026-08-14T16:26:57.341542][info][payments.server.syncSubscription] [info] subscription_loaded: Подписка загружена | {remainingMs: 2237771975, autoRenew: false, hasRebillId: false}
+[2026-08-14T16:26:57.341573][info][payments.server.syncSubscription] [info] finish: Подписка активна
+[2026-08-14T16:26:57.678288][info][log] Is connect interner: true
+[2026-08-14T16:26:57.908002][info][log] Demo истекло (createDate=2026-05-04 14:22:15.022, остаток -2378 ч)
+[2026-08-14T16:26:57.908253][info][log] Осталось времени до конца подписки: 25д 21ч 36м 11с
+[2026-08-14T16:26:57.908298][info][log] С момента покупки подписки прошло: 4 дней
+[2026-08-14T16:26:58.238641][info][log] Status premium:
+isAdmin: false
+isLoading: true
+complitedPremiumDays:4
+premiumItems:[PremiumItem(id: NsycKuSZi0R1AkofknST, name: 1 Месяц, amount: 30000, durationDays: 30), PremiumItem(id: RpHtgkeECgUdDz3nvx7q, name: 3 Месяца, amount: 79900, durationDays: 90), PremiumItem(id: HrcmldkLFY0MckNfaLUp, name: 1 Год, amount: 299900, durationDays: 365)]
+demoDuration:null
+premiumDuration:621:36:11.384787
+isPremium:true
+[2026-08-14T16:27:02.027645][info][log] NAVIGATOR PATH: /localMain
+[2026-08-14T16:27:02.046963][info][log] Is connect interner: true
+[2026-08-14T16:27:04.262069][info][log] GET local files from dir Directory: '/var/mobile/Containers/Data/Application/146518F0-7435-495E-B307-AFED818BBB96/Documents/downloads/CORE'
+[2026-08-14T16:27:05.126871][info][log] GET local files from dir Directory: '/var/mobile/Containers/Data/Application/146518F0-7435-495E-B307-AFED818BBB96/Documents/downloads/CORE/CORE 58'
+[2026-08-14T16:27:05.965773][info][cover] Scan covers in disk:/LM/CORE/CORE 58 (3 items): MUSIC, 2025-05-14 13.46.51.mp4, CORE 58 Choreography Booklet.pdf
+[2026-08-14T16:27:06.576662][info][cover] Scan covers in disk:/LM/CORE (19 items): CORE 45, CORE 46, CORE 47, CORE 48, CORE 49, CORE 50, CORE 51, CORE 52, CORE 53, CORE 54, CORE 55, CORE 56…
+[2026-08-14T16:27:06.576996][info][cover] Cover NOT found for "CORE 58 Choreography Booklet.pdf" starting at disk:/LM/CORE/CORE 58
+[2026-08-14T16:27:07.300270][info][log] GET local files from dir Directory: '/var/mobile/Containers/Data/Application/146518F0-7435-495E-B307-AFED818BBB96/Documents/downloads/CORE/CORE 58/MUSIC'
+[2026-08-14T16:27:07.354287][info][cover] Using local embedded cover
+[2026-08-14T16:27:07.355319][info][cover] Using local embedded cover
+[2026-08-14T16:27:07.355837][info][cover] Using local embedded cover
+[2026-08-14T16:27:07.355847][info][cover] Using local embedded cover
+[2026-08-14T16:27:07.355907][info][cover] Using local embedded cover
+[2026-08-14T16:27:07.355912][info][cover] Using local embedded cover
+[2026-08-14T16:27:07.356300][info][cover] Using local embedded cover
+[2026-08-14T16:27:07.356306][info][cover] Using local embedded cover
+[2026-08-14T16:27:07.356383][info][cover] Using local embedded cover
+[2026-08-14T16:27:07.356614][info][cover] Using local embedded cover
+[2026-08-14T16:27:07.356619][info][cover] Using local embedded cover
+[2026-08-14T16:27:07.357033][info][cover] Using local embedded cover
+[2026-08-14T16:27:07.357076][info][cover] Using local embedded cover
+[2026-08-14T16:27:07.357473][info][cover] Using local embedded cover
+[2026-08-14T16:27:07.357663][info][cover] Using local embedded cover
+[2026-08-14T16:27:07.363540][info][cover] Using local embedded cover
+[2026-08-14T16:27:07.363577][info][cover] Using local embedded cover
+[2026-08-14T16:27:07.363583][info][cover] Using local embedded cover
+[2026-08-14T16:27:07.363589][info][cover] Using local embedded cover
+[2026-08-14T16:27:07.363593][info][cover] Using local embedded cover
+[2026-08-14T16:27:07.363597][info][cover] Using local embedded cover
+[2026-08-14T16:27:07.363600][info][cover] Using local embedded cover
+[2026-08-14T16:27:16.088521][info][cover] Using local embedded cover
+[2026-08-14T16:27:16.112934][info][cover] Using local embedded cover
+[2026-08-14T16:27:16.112979][info][cover] Using local embedded cover
+[2026-08-14T16:27:16.129575][info][cover] Using local embedded cover
+[2026-08-14T16:27:16.170323][info][cover] Using local embedded cover
+[2026-08-14T16:27:16.181062][info][cover] Using local embedded cover
+[2026-08-14T16:27:16.218745][info][cover] Using local embedded cover
+[2026-08-14T16:27:16.234652][info][cover] Using local embedded cover
+[2026-08-14T16:27:50.704269][info][cover] Using local embedded cover
+[2026-08-14T16:27:50.717633][info][cover] Using local embedded cover
+[2026-08-14T16:27:51.400870][info][log] NAVIGATOR PATH: /playlistMain
+[2026-08-14T16:27:52.601323][info][log] NAVIGATOR PATH: /onlyPlaylist
+[2026-08-14T16:27:52.662450][info][cover] Using local embedded cover
+[2026-08-14T16:27:52.662507][info][cover] Using local embedded cover
+[2026-08-14T16:27:52.662515][info][cover] Using local embedded cover
+[2026-08-14T16:27:52.662524][info][cover] Using local embedded cover
+[2026-08-14T16:27:52.662530][info][cover] Using local embedded cover
+[2026-08-14T16:27:52.662535][info][cover] Using local embedded cover
+[2026-08-14T16:27:52.662541][info][cover] Using local embedded cover
+[2026-08-14T16:27:52.662550][info][cover] Using local embedded cover
+[2026-08-14T16:27:52.662555][info][cover] Using local embedded cover
+[2026-08-14T16:27:52.662560][info][cover] Using local embedded cover
+[2026-08-14T16:28:15.691390][info][payments.client] syncSubscription HTTP 200
+[2026-08-14T16:28:15.691961][info][payments.server] [syncSubscription] server details: {"operation":"sync_subscription","userId":"pfpdkPemDsU3sCyyJWOv5LBuOCr2","subscription":{"idSubscription":"NsycKuSZi0R1AkofknST","idUser":"pfpdkPemDsU3sCyyJWOv5LBuOCr2","paymentId":"manual_1786345389293","dateStart":1786345389293,"dateEnd":1788937389293,"amount":30000,"name":"1 Месяц","durationDays":30,"isActive":true,"updatedAtMs":1786345389293,"rebillId":"","autoRenew":false,"customerKey":"pfpdkPemDsU3sCyyJWOv5LBuOCr2","lastChargeAtMs":1786345389293,"lastChargeStatus":"MANUAL_GRANT","renewAttempts":0,"isDebug":false,"durationMs":0},"remainingMs":2237693710,"nowMs":1786699695583,"requestIsDebug":false,"storedIsDebug":false,"refundAmount":25000}
+[2026-08-14T16:28:15.692028][info][payments.server.syncSubscription] [info] start: Старт операции sync_subscription | {userId: pfpdkPemDsU3sCyyJWOv5LBuOCr2}
+[2026-08-14T16:28:15.692049][info][payments.server.syncSubscription] [info] subscription_loaded: Подписка загружена | {remainingMs: 2237693710, autoRenew: false, hasRebillId: false}
+[2026-08-14T16:28:15.692064][info][payments.server.syncSubscription] [info] finish: Подписка активна
+[2026-08-14T16:28:16.642585][info][log] Demo истекло (createDate=2026-05-04 14:22:15.022, остаток -2378 ч)
+[2026-08-14T16:28:16.642752][info][log] Осталось времени до конца подписки: 25д 21ч 34м 52с
+[2026-08-14T16:28:16.642793][info][log] С момента покупки подписки прошло: 4 дней
+[2026-08-14T16:28:16.985674][info][log] Status premium:
+isAdmin: false
+isLoading: false
+complitedPremiumDays:4
+premiumItems:[PremiumItem(id: NsycKuSZi0R1AkofknST, name: 1 Месяц, amount: 30000, durationDays: 30), PremiumItem(id: RpHtgkeECgUdDz3nvx7q, name: 3 Месяца, amount: 79900, durationDays: 90), PremiumItem(id: HrcmldkLFY0MckNfaLUp, name: 1 Год, amount: 299900, durationDays: 365)]
+demoDuration:null
+premiumDuration:621:34:52.650271
+isPremium:true
+[2026-08-14T16:28:45.899981][info][payments.client] syncSubscription HTTP 200
+[2026-08-14T16:28:45.900693][info][payments.server] [syncSubscription] server details: {"operation":"sync_subscription","userId":"pfpdkPemDsU3sCyyJWOv5LBuOCr2","subscription":{"idSubscription":"NsycKuSZi0R1AkofknST","idUser":"pfpdkPemDsU3sCyyJWOv5LBuOCr2","paymentId":"manual_1786345389293","dateStart":1786345389293,"dateEnd":1788937389293,"amount":30000,"name":"1 Месяц","durationDays":30,"isActive":true,"updatedAtMs":1786345389293,"rebillId":"","autoRenew":false,"customerKey":"pfpdkPemDsU3sCyyJWOv5LBuOCr2","lastChargeAtMs":1786345389293,"lastChargeStatus":"MANUAL_GRANT","renewAttempts":0,"isDebug":false,"durationMs":0},"remainingMs":2237663449,"nowMs":1786699725844,"requestIsDebug":false,"storedIsDebug":false,"refundAmount":25000}
+[2026-08-14T16:28:45.901296][info][payments.server.syncSubscription] [info] start: Старт операции sync_subscription | {userId: pfpdkPemDsU3sCyyJWOv5LBuOCr2}
+[2026-08-14T16:28:45.901367][info][payments.server.syncSubscription] [info] subscription_loaded: Подписка загружена | {remainingMs: 2237663449, autoRenew: false, hasRebillId: false}
+[2026-08-14T16:28:45.901382][info][payments.server.syncSubscription] [info] finish: Подписка активна
+[2026-08-14T16:28:46.445660][info][log] Demo истекло (createDate=2026-05-04 14:22:15.022, остаток -2378 ч)
+[2026-08-14T16:28:46.445939][info][log] Осталось времени до конца подписки: 25д 21ч 34м 22с
+[2026-08-14T16:28:46.446003][info][log] С момента покупки подписки прошло: 4 дней
+[2026-08-14T16:28:46.780820][info][log] Status premium:
+isAdmin: false
+isLoading: false
+complitedPremiumDays:4
+premiumItems:[PremiumItem(id: NsycKuSZi0R1AkofknST, name: 1 Месяц, amount: 30000, durationDays: 30), PremiumItem(id: RpHtgkeECgUdDz3nvx7q, name: 3 Месяца, amount: 79900, durationDays: 90), PremiumItem(id: HrcmldkLFY0MckNfaLUp, name: 1 Год, amount: 299900, durationDays: 365)]
+demoDuration:null
+premiumDuration:621:34:22.847122
+isPremium:true
+[2026-08-14T16:29:06.379388][info][payments.client] syncSubscription HTTP 200
+[2026-08-14T16:29:06.379977][info][payments.server] [syncSubscription] server details: {"operation":"sync_subscription","userId":"pfpdkPemDsU3sCyyJWOv5LBuOCr2","subscription":{"idSubscription":"NsycKuSZi0R1AkofknST","idUser":"pfpdkPemDsU3sCyyJWOv5LBuOCr2","paymentId":"manual_1786345389293","dateStart":1786345389293,"dateEnd":1788937389293,"amount":30000,"name":"1 Месяц","durationDays":30,"isActive":true,"updatedAtMs":1786345389293,"rebillId":"","autoRenew":false,"customerKey":"pfpdkPemDsU3sCyyJWOv5LBuOCr2","lastChargeAtMs":1786345389293,"lastChargeStatus":"MANUAL_GRANT","renewAttempts":0,"isDebug":false,"durationMs":0},"remainingMs":2237642972,"nowMs":1786699746321,"requestIsDebug":false,"storedIsDebug":false,"refundAmount":25000}
+[2026-08-14T16:29:06.380025][info][payments.server.syncSubscription] [info] start: Старт операции sync_subscription | {userId: pfpdkPemDsU3sCyyJWOv5LBuOCr2}
+[2026-08-14T16:29:06.380046][info][payments.server.syncSubscription] [info] subscription_loaded: Подписка загружена | {remainingMs: 2237642972, autoRenew: false, hasRebillId: false}
+[2026-08-14T16:29:06.380071][info][payments.server.syncSubscription] [info] finish: Подписка активна
+[2026-08-14T16:29:06.938602][info][log] Demo истекло (createDate=2026-05-04 14:22:15.022, остаток -2378 ч)
+[2026-08-14T16:29:06.938834][info][log] Осталось времени до конца подписки: 25д 21ч 34м 2с
+[2026-08-14T16:29:06.938896][info][log] С момента покупки подписки прошло: 4 дней
+[2026-08-14T16:29:07.280950][info][log] Status premium:
+isAdmin: false
+isLoading: false
+complitedPremiumDays:4
+premiumItems:[PremiumItem(id: NsycKuSZi0R1AkofknST, name: 1 Месяц, amount: 30000, durationDays: 30), PremiumItem(id: RpHtgkeECgUdDz3nvx7q, name: 3 Месяца, amount: 79900, durationDays: 90), PremiumItem(id: HrcmldkLFY0MckNfaLUp, name: 1 Год, amount: 299900, durationDays: 365)]
+demoDuration:null
+premiumDuration:621:34:02.354199
+isPremium:true
+[2026-08-14T16:29:13.742308][info][cover] Using local embedded cover
+[2026-08-14T16:29:13.742943][info][cover] Using local embedded cover
+[2026-08-14T16:29:13.743080][info][cover] Using local embedded cover
+[2026-08-14T16:29:13.743171][info][cover] Using local embedded cover
+[2026-08-14T16:29:13.743238][info][cover] Using local embedded cover
+[2026-08-14T16:29:13.743299][info][cover] Using local embedded cover
+[2026-08-14T16:29:13.743362][info][cover] Using local embedded cover
+[2026-08-14T16:29:13.743447][info][cover] Using local embedded cover
+[2026-08-14T16:29:13.743511][info][cover] Using local embedded cover
+[2026-08-14T16:29:13.743572][info][cover] Using local embedded cover
+[2026-08-14T16:29:24.592569][info][cover] Using local embedded cover
+[2026-08-14T16:29:24.593514][info][cover] Using local embedded cover
+[2026-08-14T16:29:24.593637][info][cover] Using local embedded cover
+[2026-08-14T16:29:24.593705][info][cover] Using local embedded cover
+[2026-08-14T16:29:24.593770][info][cover] Using local embedded cover
+[2026-08-14T16:29:24.593834][info][cover] Using local embedded cover
+[2026-08-14T16:29:24.593918][info][cover] Using local embedded cover
+[2026-08-14T16:29:24.593983][info][cover] Using local embedded cover
+[2026-08-14T16:29:24.594047][info][cover] Using local embedded cover
+[2026-08-14T16:29:24.594111][info][cover] Using local embedded cover
+[2026-08-14T16:29:31.607155][info][cover] Using local embedded cover
+[2026-08-14T16:29:31.607425][info][cover] Using local embedded cover
+[2026-08-14T16:29:31.607476][info][cover] Using local embedded cover
+[2026-08-14T16:29:31.607505][info][cover] Using local embedded cover
+[2026-08-14T16:29:31.607532][info][cover] Using local embedded cover
+[2026-08-14T16:29:31.607557][info][cover] Using local embedded cover
+[2026-08-14T16:29:31.607591][info][cover] Using local embedded cover
+[2026-08-14T16:29:31.607633][info][cover] Using local embedded cover
+[2026-08-14T16:29:31.607659][info][cover] Using local embedded cover
+[2026-08-14T16:29:31.607694][info][cover] Using local embedded cover
+[2026-08-14T16:29:43.510873][info][cover] Using local embedded cover
+[2026-08-14T16:29:43.511731][info][cover] Using local embedded cover
+[2026-08-14T16:29:43.511803][info][cover] Using local embedded cover
+[2026-08-14T16:29:43.511862][info][cover] Using local embedded cover
+[2026-08-14T16:29:43.511906][info][cover] Using local embedded cover
+[2026-08-14T16:29:43.511948][info][cover] Using local embedded cover
+[2026-08-14T16:29:43.511991][info][cover] Using local embedded cover
+[2026-08-14T16:29:43.512050][info][cover] Using local embedded cover
+[2026-08-14T16:29:43.512093][info][cover] Using local embedded cover
+[2026-08-14T16:29:43.512136][info][cover] Using local embedded cover
+[2026-08-14T16:29:59.320507][info][payments.client] syncSubscription HTTP 200
+[2026-08-14T16:29:59.321085][info][payments.server] [syncSubscription] server details: {"operation":"sync_subscription","userId":"pfpdkPemDsU3sCyyJWOv5LBuOCr2","subscription":{"idSubscription":"NsycKuSZi0R1AkofknST","idUser":"pfpdkPemDsU3sCyyJWOv5LBuOCr2","paymentId":"manual_1786345389293","dateStart":1786345389293,"dateEnd":1788937389293,"amount":30000,"name":"1 Месяц","durationDays":30,"isActive":true,"updatedAtMs":1786345389293,"rebillId":"","autoRenew":false,"customerKey":"pfpdkPemDsU3sCyyJWOv5LBuOCr2","lastChargeAtMs":1786345389293,"lastChargeStatus":"MANUAL_GRANT","renewAttempts":0,"isDebug":false,"durationMs":0},"remainingMs":2237590026,"nowMs":1786699799267,"requestIsDebug":false,"storedIsDebug":false,"refundAmount":25000}
+[2026-08-14T16:29:59.321135][info][payments.server.syncSubscription] [info] start: Старт операции sync_subscription | {userId: pfpdkPemDsU3sCyyJWOv5LBuOCr2}
+[2026-08-14T16:29:59.321155][info][payments.server.syncSubscription] [info] subscription_loaded: Подписка загружена | {remainingMs: 2237590026, autoRenew: false, hasRebillId: false}
+[2026-08-14T16:29:59.321178][info][payments.server.syncSubscription] [info] finish: Подписка активна
+[2026-08-14T16:29:59.874824][info][log] Demo истекло (createDate=2026-05-04 14:22:15.022, остаток -2378 ч)
+[2026-08-14T16:29:59.875054][info][log] Осталось времени до конца подписки: 25д 21ч 33м 9с
+[2026-08-14T16:29:59.875119][info][log] С момента покупки подписки прошло: 4 дней
+[2026-08-14T16:30:00.370977][info][log] Status premium:
+isAdmin: false
+isLoading: false
+complitedPremiumDays:4
+premiumItems:[PremiumItem(id: NsycKuSZi0R1AkofknST, name: 1 Месяц, amount: 30000, durationDays: 30), PremiumItem(id: RpHtgkeECgUdDz3nvx7q, name: 3 Месяца, amount: 79900, durationDays: 90), PremiumItem(id: HrcmldkLFY0MckNfaLUp, name: 1 Год, amount: 299900, durationDays: 365)]
+demoDuration:null
+premiumDuration:621:33:09.417981
+isPremium:true
+[2026-08-14T16:30:02.577474][info][log] NAVIGATOR PATH: /localMain
+[2026-08-14T16:30:06.328754][info][log] NAVIGATOR PATH: /yandexMain
+[2026-08-14T16:30:06.362585][info][log] Is connect interner: true
+[2026-08-14T16:30:08.495155][info][log] Open Folder: from disk:/LM/ to disk:/LM/CORE
+[2026-08-14T16:30:08.495565][info][log] Stack path: [disk:/LM/]
+[2026-08-14T16:30:08.498170][info][cover] Loaded 19 items, 0 with preview at disk:/LM/CORE
+[2026-08-14T16:30:08.511393][info][log] Is connect interner: true
+[2026-08-14T16:30:09.643379][info][log] Open Folder: from disk:/LM/CORE to disk:/LM/CORE/CORE 58
+[2026-08-14T16:30:09.643596][info][log] Stack path: [disk:/LM/, disk:/LM/CORE]
+[2026-08-14T16:30:09.643713][info][cover] Folder cover from current disk:/LM/CORE/CORE 58
+[2026-08-14T16:30:09.644854][info][cover] Loaded 3 items, 2 with preview at disk:/LM/CORE/CORE 58
+[2026-08-14T16:30:09.660255][info][log] Is connect interner: true
+[2026-08-14T16:30:10.244108][info][cover] Music folder cover from first track: 01 The Door.mp3
+[2026-08-14T16:30:10.763064][info][log] Open Folder: from disk:/LM/CORE/CORE 58 to disk:/LM/CORE/CORE 58/MUSIC
+[2026-08-14T16:30:10.763433][info][log] Stack path: [disk:/LM/, disk:/LM/CORE, disk:/LM/CORE/CORE 58]
+[2026-08-14T16:30:10.763754][info][cover] Folder cover from parent disk:/LM/CORE/CORE 58 for disk:/LM/CORE/CORE 58/MUSIC
+[2026-08-14T16:30:10.764314][info][cover] Loaded 11 items, 0 with preview at disk:/LM/CORE/CORE 58/MUSIC
+[2026-08-14T16:30:10.779927][info][log] Is connect interner: true
+[2026-08-14T16:30:10.842388][info][cover] Using local embedded cover
+[2026-08-14T16:30:10.842447][info][cover] Using local embedded cover
+[2026-08-14T16:30:10.842458][info][cover] Using local embedded cover
+[2026-08-14T16:30:10.842465][info][cover] Using local embedded cover
+[2026-08-14T16:30:10.842471][info][cover] Using local embedded cover
+[2026-08-14T16:30:10.842477][info][cover] Using local embedded cover
+[2026-08-14T16:30:10.842483][info][cover] Using local embedded cover
+[2026-08-14T16:30:10.842489][info][cover] Using local embedded cover
+[2026-08-14T16:30:10.842496][info][cover] Using local embedded cover
+[2026-08-14T16:30:10.842501][info][cover] Using local embedded cover
+[2026-08-14T16:30:10.842508][info][cover] Using local embedded cover
+[2026-08-14T16:30:22.413195][info][log] NAVIGATOR PATH: /playlistMain
+[2026-08-14T16:30:22.442281][info][log] Is connect interner: true
+[2026-08-14T16:31:11.923380][info][payments.client] syncSubscription HTTP 200
+[2026-08-14T16:31:11.924661][info][payments.server] [syncSubscription] server details: {"operation":"sync_subscription","userId":"pfpdkPemDsU3sCyyJWOv5LBuOCr2","subscription":{"idSubscription":"NsycKuSZi0R1AkofknST","idUser":"pfpdkPemDsU3sCyyJWOv5LBuOCr2","paymentId":"manual_1786345389293","dateStart":1786345389293,"dateEnd":1788937389293,"amount":30000,"name":"1 Месяц","durationDays":30,"isActive":true,"updatedAtMs":1786345389293,"rebillId":"","autoRenew":false,"customerKey":"pfpdkPemDsU3sCyyJWOv5LBuOCr2","lastChargeAtMs":1786345389293,"lastChargeStatus":"MANUAL_GRANT","renewAttempts":0,"isDebug":false,"durationMs":0},"remainingMs":2237517393,"nowMs":1786699871900,"requestIsDebug":false,"storedIsDebug":false,"refundAmount":25000}
+[2026-08-14T16:31:11.924758][info][payments.server.syncSubscription] [info] start: Старт операции sync_subscription | {userId: pfpdkPemDsU3sCyyJWOv5LBuOCr2}
+[2026-08-14T16:31:11.924763][info][payments.server.syncSubscription] [info] subscription_loaded: Подписка загружена | {remainingMs: 2237517393, autoRenew: false, hasRebillId: false}
+[2026-08-14T16:31:11.924768][info][payments.server.syncSubscription] [info] finish: Подписка активна
+[2026-08-14T16:31:11.953073][info][cover] Using local embedded cover
+[2026-08-14T16:31:11.953485][info][cover] Using local embedded cover
+[2026-08-14T16:31:11.953496][info][cover] Using local embedded cover
+[2026-08-14T16:31:11.953503][info][cover] Using local embedded cover
+[2026-08-14T16:31:11.953511][info][cover] Using local embedded cover
+[2026-08-14T16:31:11.953516][info][cover] Using local embedded cover
+[2026-08-14T16:31:11.953521][info][cover] Using local embedded cover
+[2026-08-14T16:31:11.953527][info][cover] Using local embedded cover
+[2026-08-14T16:31:11.953533][info][cover] Using local embedded cover
+[2026-08-14T16:31:11.953539][info][cover] Using local embedded cover
+[2026-08-14T16:31:12.876413][info][cover] Using local embedded cover
+[2026-08-14T16:31:12.887080][info][cover] Using local embedded cover
+[2026-08-14T16:31:13.236654][info][log] Demo истекло (createDate=2026-05-04 14:22:15.022, остаток -2378 ч)
+[2026-08-14T16:31:13.236843][info][log] Осталось времени до конца подписки: 25д 21ч 31м 56с
+[2026-08-14T16:31:13.236917][info][log] С момента покупки подписки прошло: 4 дней
+[2026-08-14T16:31:13.620664][info][log] Status premium:
+isAdmin: false
+isLoading: false
+complitedPremiumDays:4
+premiumItems:[PremiumItem(id: NsycKuSZi0R1AkofknST, name: 1 Месяц, amount: 30000, durationDays: 30), PremiumItem(id: RpHtgkeECgUdDz3nvx7q, name: 3 Месяца, amount: 79900, durationDays: 90), PremiumItem(id: HrcmldkLFY0MckNfaLUp, name: 1 Год, amount: 299900, durationDays: 365)]
+demoDuration:null
+premiumDuration:621:31:56.056183
+isPremium:true
+[2026-08-14T16:31:15.735606][info][cover] Using local embedded cover
+[2026-08-14T16:31:15.736271][info][cover] Using local embedded cover
+[2026-08-14T16:31:15.736355][info][cover] Using local embedded cover
+[2026-08-14T16:31:15.736424][info][cover] Using local embedded cover
+[2026-08-14T16:31:15.736509][info][cover] Using local embedded cover
+[2026-08-14T16:31:15.736573][info][cover] Using local embedded cover
+[2026-08-14T16:31:15.736636][info][cover] Using local embedded cover
+[2026-08-14T16:31:15.736724][info][cover] Using local embedded cover
+[2026-08-14T16:31:15.736791][info][cover] Using local embedded cover
+[2026-08-14T16:31:15.736854][info][cover] Using local embedded cover
+[2026-08-14T16:31:22.756716][info][payments.client] syncSubscription HTTP 200
+[2026-08-14T16:31:22.756861][info][payments.server] [syncSubscription] server details: {"operation":"sync_subscription","userId":"pfpdkPemDsU3sCyyJWOv5LBuOCr2","subscription":{"idSubscription":"NsycKuSZi0R1AkofknST","idUser":"pfpdkPemDsU3sCyyJWOv5LBuOCr2","paymentId":"manual_1786345389293","dateStart":1786345389293,"dateEnd":1788937389293,"amount":30000,"name":"1 Месяц","durationDays":30,"isActive":true,"updatedAtMs":1786345389293,"rebillId":"","autoRenew":false,"customerKey":"pfpdkPemDsU3sCyyJWOv5LBuOCr2","lastChargeAtMs":1786345389293,"lastChargeStatus":"MANUAL_GRANT","renewAttempts":0,"isDebug":false,"durationMs":0},"remainingMs":2237506562,"nowMs":1786699882731,"requestIsDebug":false,"storedIsDebug":false,"refundAmount":25000}
+[2026-08-14T16:31:22.756870][info][payments.server.syncSubscription] [info] start: Старт операции sync_subscription | {userId: pfpdkPemDsU3sCyyJWOv5LBuOCr2}
+[2026-08-14T16:31:22.756876][info][payments.server.syncSubscription] [info] subscription_loaded: Подписка загружена | {remainingMs: 2237506562, autoRenew: false, hasRebillId: false}
+[2026-08-14T16:31:22.756879][info][payments.server.syncSubscription] [info] finish: Подписка активна
+[2026-08-14T16:31:23.665951][info][log] Demo истекло (createDate=2026-05-04 14:22:15.022, остаток -2378 ч)
+[2026-08-14T16:31:23.666044][info][log] Осталось времени до конца подписки: 25д 21ч 31м 45с
+[2026-08-14T16:31:23.666065][info][log] С момента покупки подписки прошло: 4 дней
+[2026-08-14T16:31:23.948104][info][log] Status premium:
+isAdmin: false
+isLoading: false
+complitedPremiumDays:4
+premiumItems:[PremiumItem(id: NsycKuSZi0R1AkofknST, name: 1 Месяц, amount: 30000, durationDays: 30), PremiumItem(id: RpHtgkeECgUdDz3nvx7q, name: 3 Месяца, amount: 79900, durationDays: 90), PremiumItem(id: HrcmldkLFY0MckNfaLUp, name: 1 Год, amount: 299900, durationDays: 365)]
+demoDuration:null
+premiumDuration:621:31:45.626968
+isPremium:true
+[2026-08-14T16:31:36.601658][info][cover] Using local embedded cover
+[2026-08-14T16:31:36.602012][info][cover] Using local embedded cover
+[2026-08-14T16:31:36.602045][info][cover] Using local embedded cover
+[2026-08-14T16:31:36.602076][info][cover] Using local embedded cover
+[2026-08-14T16:31:36.602099][info][cover] Using local embedded cover
+[2026-08-14T16:31:36.602121][info][cover] Using local embedded cover
+[2026-08-14T16:31:36.602148][info][cover] Using local embedded cover
+[2026-08-14T16:31:36.602171][info][cover] Using local embedded cover
+[2026-08-14T16:31:36.602193][info][cover] Using local embedded cover
+[2026-08-14T16:31:36.602215][info][cover] Using local embedded cover
+[2026-08-14T16:31:36.684941][info][payments.client] syncSubscription HTTP 200
+[2026-08-14T16:31:36.685052][info][payments.server] [syncSubscription] server details: {"operation":"sync_subscription","userId":"pfpdkPemDsU3sCyyJWOv5LBuOCr2","subscription":{"idSubscription":"NsycKuSZi0R1AkofknST","idUser":"pfpdkPemDsU3sCyyJWOv5LBuOCr2","paymentId":"manual_1786345389293","dateStart":1786345389293,"dateEnd":1788937389293,"amount":30000,"name":"1 Месяц","durationDays":30,"isActive":true,"updatedAtMs":1786345389293,"rebillId":"","autoRenew":false,"customerKey":"pfpdkPemDsU3sCyyJWOv5LBuOCr2","lastChargeAtMs":1786345389293,"lastChargeStatus":"MANUAL_GRANT","renewAttempts":0,"isDebug":false,"durationMs":0},"remainingMs":2237492642,"nowMs":1786699896651,"requestIsDebug":false,"storedIsDebug":false,"refundAmount":25000}
+[2026-08-14T16:31:36.685065][info][payments.server.syncSubscription] [info] start: Старт операции sync_subscription | {userId: pfpdkPemDsU3sCyyJWOv5LBuOCr2}
+[2026-08-14T16:31:36.685069][info][payments.server.syncSubscription] [info] subscription_loaded: Подписка загружена | {remainingMs: 2237492642, autoRenew: false, hasRebillId: false}
+[2026-08-14T16:31:36.685072][info][payments.server.syncSubscription] [info] finish: Подписка активна
+[2026-08-14T16:31:37.679852][info][log] Demo истекло (createDate=2026-05-04 14:22:15.022, остаток -2378 ч)
+[2026-08-14T16:31:37.680096][info][log] Осталось времени до конца подписки: 25д 21ч 31м 31с
+[2026-08-14T16:31:37.680158][info][log] С момента покупки подписки прошло: 4 дней
+[2026-08-14T16:31:38.032280][info][log] Status premium:
+isAdmin: false
+isLoading: false
+complitedPremiumDays:4
+premiumItems:[PremiumItem(id: NsycKuSZi0R1AkofknST, name: 1 Месяц, amount: 30000, durationDays: 30), PremiumItem(id: RpHtgkeECgUdDz3nvx7q, name: 3 Месяца, amount: 79900, durationDays: 90), PremiumItem(id: HrcmldkLFY0MckNfaLUp, name: 1 Год, amount: 299900, durationDays: 365)]
+demoDuration:null
+premiumDuration:621:31:31.612936
+isPremium:true
+[2026-08-14T16:31:38.054601][info][cover] Using local embedded cover
+[2026-08-14T16:31:38.055069][info][cover] Using local embedded cover
+[2026-08-14T16:31:38.055135][info][cover] Using local embedded cover
+[2026-08-14T16:31:38.055214][info][cover] Using local embedded cover
+[2026-08-14T16:31:38.055277][info][cover] Using local embedded cover
+[2026-08-14T16:31:38.055321][info][cover] Using local embedded cover
+[2026-08-14T16:31:38.055384][info][cover] Using local embedded cover
+[2026-08-14T16:31:38.055428][info][cover] Using local embedded cover
+[2026-08-14T16:31:38.055548][info][cover] Using local embedded cover
+[2026-08-14T16:31:38.055685][info][cover] Using local embedded cover
+[2026-08-14T16:31:40.087253][info][cover] Using local embedded cover
+[2026-08-14T16:31:40.106183][info][cover] Using local embedded cover
+[2026-08-14T16:31:52.095784][info][payments.client] syncSubscription HTTP 200
+[2026-08-14T16:31:52.095920][info][payments.server] [syncSubscription] server details: {"operation":"sync_subscription","userId":"pfpdkPemDsU3sCyyJWOv5LBuOCr2","subscription":{"idSubscription":"NsycKuSZi0R1AkofknST","idUser":"pfpdkPemDsU3sCyyJWOv5LBuOCr2","paymentId":"manual_1786345389293","dateStart":1786345389293,"dateEnd":1788937389293,"amount":30000,"name":"1 Месяц","durationDays":30,"isActive":true,"updatedAtMs":1786345389293,"rebillId":"","autoRenew":false,"customerKey":"pfpdkPemDsU3sCyyJWOv5LBuOCr2","lastChargeAtMs":1786345389293,"lastChargeStatus":"MANUAL_GRANT","renewAttempts":0,"isDebug":false,"durationMs":0},"remainingMs":2237477228,"nowMs":1786699912065,"requestIsDebug":false,"storedIsDebug":false,"refundAmount":25000}
+[2026-08-14T16:31:52.095930][info][payments.server.syncSubscription] [info] start: Старт операции sync_subscription | {userId: pfpdkPemDsU3sCyyJWOv5LBuOCr2}
+[2026-08-14T16:31:52.095936][info][payments.server.syncSubscription] [info] subscription_loaded: Подписка загружена | {remainingMs: 2237477228, autoRenew: false, hasRebillId: false}
+[2026-08-14T16:31:52.095953][info][payments.server.syncSubscription] [info] finish: Подписка активна
+[2026-08-14T16:31:53.007160][info][log] Demo истекло (createDate=2026-05-04 14:22:15.022, остаток -2378 ч)
+[2026-08-14T16:31:53.007208][info][log] Осталось времени до конца подписки: 25д 21ч 31м 16с
+[2026-08-14T16:31:53.007218][info][log] С момента покупки подписки прошло: 4 дней
+[2026-08-14T16:31:53.289883][info][log] Status premium:
+isAdmin: false
+isLoading: false
+complitedPremiumDays:4
+premiumItems:[PremiumItem(id: NsycKuSZi0R1AkofknST, name: 1 Месяц, amount: 30000, durationDays: 30), PremiumItem(id: RpHtgkeECgUdDz3nvx7q, name: 3 Месяца, amount: 79900, durationDays: 90), PremiumItem(id: HrcmldkLFY0MckNfaLUp, name: 1 Год, amount: 299900, durationDays: 365)]
+demoDuration:null
+premiumDuration:621:31:16.285796
+isPremium:true
+[2026-08-14T16:31:54.556244][info][cover] Using local embedded cover
+[2026-08-14T16:31:54.557109][info][cover] Using local embedded cover
+[2026-08-14T16:31:54.557212][info][cover] Using local embedded cover
+[2026-08-14T16:31:54.557279][info][cover] Using local embedded cover
+[2026-08-14T16:31:54.557345][info][cover] Using local embedded cover
+[2026-08-14T16:31:54.557439][info][cover] Using local embedded cover
+[2026-08-14T16:31:54.557503][info][cover] Using local embedded cover
+[2026-08-14T16:31:54.557566][info][cover] Using local embedded cover
+[2026-08-14T16:31:54.557645][info][cover] Using local embedded cover
+[2026-08-14T16:31:54.557711][info][cover] Using local embedded cover
+[2026-08-14T16:32:10.256351][info][payments.client] syncSubscription HTTP 200
+[2026-08-14T16:32:10.256680][info][payments.server] [syncSubscription] server details: {"operation":"sync_subscription","userId":"pfpdkPemDsU3sCyyJWOv5LBuOCr2","subscription":{"idSubscription":"NsycKuSZi0R1AkofknST","idUser":"pfpdkPemDsU3sCyyJWOv5LBuOCr2","paymentId":"manual_1786345389293","dateStart":1786345389293,"dateEnd":1788937389293,"amount":30000,"name":"1 Месяц","durationDays":30,"isActive":true,"updatedAtMs":1786345389293,"rebillId":"","autoRenew":false,"customerKey":"pfpdkPemDsU3sCyyJWOv5LBuOCr2","lastChargeAtMs":1786345389293,"lastChargeStatus":"MANUAL_GRANT","renewAttempts":0,"isDebug":false,"durationMs":0},"remainingMs":2237459055,"nowMs":1786699930238,"requestIsDebug":false,"storedIsDebug":false,"refundAmount":25000}
+[2026-08-14T16:32:10.256717][info][payments.server.syncSubscription] [info] start: Старт операции sync_subscription | {userId: pfpdkPemDsU3sCyyJWOv5LBuOCr2}
+[2026-08-14T16:32:10.256731][info][payments.server.syncSubscription] [info] subscription_loaded: Подписка загружена | {remainingMs: 2237459055, autoRenew: false, hasRebillId: false}
+[2026-08-14T16:32:10.256740][info][payments.server.syncSubscription] [info] finish: Подписка активна
+[2026-08-14T16:32:10.697934][info][cover] Using local embedded cover
+[2026-08-14T16:32:10.709284][info][cover] Using local embedded cover
+[2026-08-14T16:32:11.160439][info][log] Demo истекло (createDate=2026-05-04 14:22:15.022, остаток -2378 ч)
+[2026-08-14T16:32:11.160616][info][log] Осталось времени до конца подписки: 25д 21ч 30м 58с
+[2026-08-14T16:32:11.160662][info][log] С момента покупки подписки прошло: 4 дней
+[2026-08-14T16:32:11.464284][info][log] Status premium:
+isAdmin: false
+isLoading: false
+complitedPremiumDays:4
+premiumItems:[PremiumItem(id: NsycKuSZi0R1AkofknST, name: 1 Месяц, amount: 30000, durationDays: 30), PremiumItem(id: RpHtgkeECgUdDz3nvx7q, name: 3 Месяца, amount: 79900, durationDays: 90), PremiumItem(id: HrcmldkLFY0MckNfaLUp, name: 1 Год, amount: 299900, durationDays: 365)]
+demoDuration:null
+premiumDuration:621:30:58.132407
+isPremium:true
+[2026-08-14T16:33:05.611791][info][payments.client] syncSubscription HTTP 200
+[2026-08-14T16:33:05.612565][info][payments.server] [syncSubscription] server details: {"operation":"sync_subscription","userId":"pfpdkPemDsU3sCyyJWOv5LBuOCr2","subscription":{"idSubscription":"NsycKuSZi0R1AkofknST","idUser":"pfpdkPemDsU3sCyyJWOv5LBuOCr2","paymentId":"manual_1786345389293","dateStart":1786345389293,"dateEnd":1788937389293,"amount":30000,"name":"1 Месяц","durationDays":30,"isActive":true,"updatedAtMs":1786345389293,"rebillId":"","autoRenew":false,"customerKey":"pfpdkPemDsU3sCyyJWOv5LBuOCr2","lastChargeAtMs":1786345389293,"lastChargeStatus":"MANUAL_GRANT","renewAttempts":0,"isDebug":false,"durationMs":0},"remainingMs":2237403699,"nowMs":1786699985594,"requestIsDebug":false,"storedIsDebug":false,"refundAmount":25000}
+[2026-08-14T16:33:05.612641][info][payments.server.syncSubscription] [info] start: Старт операции sync_subscription | {userId: pfpdkPemDsU3sCyyJWOv5LBuOCr2}
+[2026-08-14T16:33:05.612701][info][payments.server.syncSubscription] [info] subscription_loaded: Подписка загружена | {remainingMs: 2237403699, autoRenew: false, hasRebillId: false}
+[2026-08-14T16:33:05.612731][info][payments.server.syncSubscription] [info] finish: Подписка активна
+[2026-08-14T16:33:06.810790][info][cover] Using local embedded cover
+[2026-08-14T16:33:06.811407][info][cover] Using local embedded cover
+[2026-08-14T16:33:06.811529][info][cover] Using local embedded cover
+[2026-08-14T16:33:06.811601][info][cover] Using local embedded cover
+[2026-08-14T16:33:06.811667][info][cover] Using local embedded cover
+[2026-08-14T16:33:06.811752][info][cover] Using local embedded cover
+[2026-08-14T16:33:06.811817][info][cover] Using local embedded cover
+[2026-08-14T16:33:06.811881][info][cover] Using local embedded cover
+[2026-08-14T16:33:06.811944][info][cover] Using local embedded cover
+[2026-08-14T16:33:06.812024][info][cover] Using local embedded cover
+[2026-08-14T16:33:07.456333][info][log] Demo истекло (createDate=2026-05-04 14:22:15.022, остаток -2378 ч)
+[2026-08-14T16:33:07.456394][info][log] Осталось времени до конца подписки: 25д 21ч 30м 1с
+[2026-08-14T16:33:07.456404][info][log] С момента покупки подписки прошло: 4 дней
+[2026-08-14T16:33:07.751415][info][log] Status premium:
+isAdmin: false
+isLoading: false
+complitedPremiumDays:4
+premiumItems:[PremiumItem(id: NsycKuSZi0R1AkofknST, name: 1 Месяц, amount: 30000, durationDays: 30), PremiumItem(id: RpHtgkeECgUdDz3nvx7q, name: 3 Месяца, amount: 79900, durationDays: 90), PremiumItem(id: HrcmldkLFY0MckNfaLUp, name: 1 Год, amount: 299900, durationDays: 365)]
+demoDuration:null
+premiumDuration:621:30:01.836612
+isPremium:true
+[2026-08-14T16:33:09.894275][info][cover] Using local embedded cover
+[2026-08-14T16:33:09.894746][info][cover] Using local embedded cover
+[2026-08-14T16:33:09.894817][info][cover] Using local embedded cover
+[2026-08-14T16:33:09.894865][info][cover] Using local embedded cover
+[2026-08-14T16:33:09.894908][info][cover] Using local embedded cover
+[2026-08-14T16:33:09.894950][info][cover] Using local embedded cover
+[2026-08-14T16:33:09.895002][info][cover] Using local embedded cover
+[2026-08-14T16:33:09.895047][info][cover] Using local embedded cover
+[2026-08-14T16:33:09.895091][info][cover] Using local embedded cover
+[2026-08-14T16:33:09.895134][info][cover] Using local embedded cover
+[2026-08-14T16:33:11.045396][info][cover] Using local embedded cover
+[2026-08-14T16:33:11.045871][info][cover] Using local embedded cover
+[2026-08-14T16:33:11.045983][info][cover] Using local embedded cover
+[2026-08-14T16:33:11.046053][info][cover] Using local embedded cover
+[2026-08-14T16:33:11.046120][info][cover] Using local embedded cover
+[2026-08-14T16:33:11.046184][info][cover] Using local embedded cover
+[2026-08-14T16:33:11.046268][info][cover] Using local embedded cover
+[2026-08-14T16:33:11.046334][info][cover] Using local embedded cover
+[2026-08-14T16:33:11.046397][info][cover] Using local embedded cover
+[2026-08-14T16:33:11.046460][info][cover] Using local embedded cover
+[2026-08-14T16:33:31.169384][info][payments.client] syncSubscription HTTP 200
+[2026-08-14T16:33:31.169821][info][payments.server] [syncSubscription] server details: {"operation":"sync_subscription","userId":"pfpdkPemDsU3sCyyJWOv5LBuOCr2","subscription":{"idSubscription":"NsycKuSZi0R1AkofknST","idUser":"pfpdkPemDsU3sCyyJWOv5LBuOCr2","paymentId":"manual_1786345389293","dateStart":1786345389293,"dateEnd":1788937389293,"amount":30000,"name":"1 Месяц","durationDays":30,"isActive":true,"updatedAtMs":1786345389293,"rebillId":"","autoRenew":false,"customerKey":"pfpdkPemDsU3sCyyJWOv5LBuOCr2","lastChargeAtMs":1786345389293,"lastChargeStatus":"MANUAL_GRANT","renewAttempts":0,"isDebug":false,"durationMs":0},"remainingMs":2237378140,"nowMs":1786700011153,"requestIsDebug":false,"storedIsDebug":false,"refundAmount":25000}
+[2026-08-14T16:33:31.169865][info][payments.server.syncSubscription] [info] start: Старт операции sync_subscription | {userId: pfpdkPemDsU3sCyyJWOv5LBuOCr2}
+[2026-08-14T16:33:31.169885][info][payments.server.syncSubscription] [info] subscription_loaded: Подписка загружена | {remainingMs: 2237378140, autoRenew: false, hasRebillId: false}
+[2026-08-14T16:33:31.169908][info][payments.server.syncSubscription] [info] finish: Подписка активна
+[2026-08-14T16:33:31.229486][info][cover] Using local embedded cover
+[2026-08-14T16:33:31.229729][info][cover] Using local embedded cover
+[2026-08-14T16:33:31.229769][info][cover] Using local embedded cover
+[2026-08-14T16:33:31.229797][info][cover] Using local embedded cover
+[2026-08-14T16:33:31.229824][info][cover] Using local embedded cover
+[2026-08-14T16:33:31.229849][info][cover] Using local embedded cover
+[2026-08-14T16:33:31.229882][info][cover] Using local embedded cover
+[2026-08-14T16:33:31.229908][info][cover] Using local embedded cover
+[2026-08-14T16:33:31.229933][info][cover] Using local embedded cover
+[2026-08-14T16:33:31.229958][info][cover] Using local embedded cover
+[2026-08-14T16:33:32.048073][info][log] Demo истекло (createDate=2026-05-04 14:22:15.022, остаток -2378 ч)
+[2026-08-14T16:33:32.048227][info][log] Осталось времени до конца подписки: 25д 21ч 29м 37с
+[2026-08-14T16:33:32.048248][info][log] С момента покупки подписки прошло: 4 дней
+[2026-08-14T16:33:32.359804][info][log] Status premium:
+isAdmin: false
+isLoading: false
+complitedPremiumDays:4
+premiumItems:[PremiumItem(id: NsycKuSZi0R1AkofknST, name: 1 Месяц, amount: 30000, durationDays: 30), PremiumItem(id: RpHtgkeECgUdDz3nvx7q, name: 3 Месяца, amount: 79900, durationDays: 90), PremiumItem(id: HrcmldkLFY0MckNfaLUp, name: 1 Год, amount: 299900, durationDays: 365)]
+demoDuration:null
+premiumDuration:621:29:37.244809
+isPremium:true
+[2026-08-14T16:33:33.213990][info][cover] Using local embedded cover
+[2026-08-14T16:33:33.214398][info][cover] Using local embedded cover
+[2026-08-14T16:33:33.214485][info][cover] Using local embedded cover
+[2026-08-14T16:33:33.214569][info][cover] Using local embedded cover
+[2026-08-14T16:33:33.214694][info][cover] Using local embedded cover
+[2026-08-14T16:33:33.214757][info][cover] Using local embedded cover
+[2026-08-14T16:33:33.214820][info][cover] Using local embedded cover
+[2026-08-14T16:33:33.214942][info][cover] Using local embedded cover
+[2026-08-14T16:33:33.215008][info][cover] Using local embedded cover
+[2026-08-14T16:33:33.215095][info][cover] Using local embedded cover
+[2026-08-14T16:33:38.762287][info][payments.client] syncSubscription HTTP 200
+[2026-08-14T16:33:38.762640][info][payments.server] [syncSubscription] server details: {"operation":"sync_subscription","userId":"pfpdkPemDsU3sCyyJWOv5LBuOCr2","subscription":{"idSubscription":"NsycKuSZi0R1AkofknST","idUser":"pfpdkPemDsU3sCyyJWOv5LBuOCr2","paymentId":"manual_1786345389293","dateStart":1786345389293,"dateEnd":1788937389293,"amount":30000,"name":"1 Месяц","durationDays":30,"isActive":true,"updatedAtMs":1786345389293,"rebillId":"","autoRenew":false,"customerKey":"pfpdkPemDsU3sCyyJWOv5LBuOCr2","lastChargeAtMs":1786345389293,"lastChargeStatus":"MANUAL_GRANT","renewAttempts":0,"isDebug":false,"durationMs":0},"remainingMs":2237370548,"nowMs":1786700018745,"requestIsDebug":false,"storedIsDebug":false,"refundAmount":25000}
+[2026-08-14T16:33:38.762681][info][payments.server.syncSubscription] [info] start: Старт операции sync_subscription | {userId: pfpdkPemDsU3sCyyJWOv5LBuOCr2}
+[2026-08-14T16:33:38.762695][info][payments.server.syncSubscription] [info] subscription_loaded: Подписка загружена | {remainingMs: 2237370548, autoRenew: false, hasRebillId: false}
+[2026-08-14T16:33:38.763954][info][payments.server.syncSubscription] [info] finish: Подписка активна
+[2026-08-14T16:33:39.352771][info][log] Demo истекло (createDate=2026-05-04 14:22:15.022, остаток -2378 ч)
+[2026-08-14T16:33:39.353084][info][log] Осталось времени до конца подписки: 25д 21ч 29м 29с
+[2026-08-14T16:33:39.353146][info][log] С момента покупки подписки прошло: 4 дней
+[2026-08-14T16:33:39.657746][info][log] Status premium:
+isAdmin: false
+isLoading: false
+complitedPremiumDays:4
+premiumItems:[PremiumItem(id: NsycKuSZi0R1AkofknST, name: 1 Месяц, amount: 30000, durationDays: 30), PremiumItem(id: RpHtgkeECgUdDz3nvx7q, name: 3 Месяца, amount: 79900, durationDays: 90), PremiumItem(id: HrcmldkLFY0MckNfaLUp, name: 1 Год, amount: 299900, durationDays: 365)]
+demoDuration:null
+premiumDuration:621:29:29.939950
+isPremium:true
+[2026-08-14T16:33:41.030985][info][cover] Using local embedded cover
+[2026-08-14T16:33:41.031602][info][cover] Using local embedded cover
+[2026-08-14T16:33:41.031697][info][cover] Using local embedded cover
+[2026-08-14T16:33:41.031782][info][cover] Using local embedded cover
+[2026-08-14T16:33:41.031851][info][cover] Using local embedded cover
+[2026-08-14T16:33:41.031914][info][cover] Using local embedded cover
+[2026-08-14T16:33:41.031978][info][cover] Using local embedded cover
+[2026-08-14T16:33:41.032060][info][cover] Using local embedded cover
+[2026-08-14T16:33:41.032126][info][cover] Using local embedded cover
+[2026-08-14T16:33:41.032187][info][cover] Using local embedded cover
+[2026-08-14T16:33:58.826430][info][payments.client] syncSubscription HTTP 200
+[2026-08-14T16:33:58.826790][info][payments.server] [syncSubscription] server details: {"operation":"sync_subscription","userId":"pfpdkPemDsU3sCyyJWOv5LBuOCr2","subscription":{"idSubscription":"NsycKuSZi0R1AkofknST","idUser":"pfpdkPemDsU3sCyyJWOv5LBuOCr2","paymentId":"manual_1786345389293","dateStart":1786345389293,"dateEnd":1788937389293,"amount":30000,"name":"1 Месяц","durationDays":30,"isActive":true,"updatedAtMs":1786345389293,"rebillId":"","autoRenew":false,"customerKey":"pfpdkPemDsU3sCyyJWOv5LBuOCr2","lastChargeAtMs":1786345389293,"lastChargeStatus":"MANUAL_GRANT","renewAttempts":0,"isDebug":false,"durationMs":0},"remainingMs":2237350483,"nowMs":1786700038810,"requestIsDebug":false,"storedIsDebug":false,"refundAmount":25000}
+[2026-08-14T16:33:58.826833][info][payments.server.syncSubscription] [info] start: Старт операции sync_subscription | {userId: pfpdkPemDsU3sCyyJWOv5LBuOCr2}
+[2026-08-14T16:33:58.826848][info][payments.server.syncSubscription] [info] subscription_loaded: Подписка загружена | {remainingMs: 2237350483, autoRenew: false, hasRebillId: false}
+[2026-08-14T16:33:58.826858][info][payments.server.syncSubscription] [info] finish: Подписка активна
+[2026-08-14T16:33:59.675961][info][log] Demo истекло (createDate=2026-05-04 14:22:15.022, остаток -2378 ч)
+[2026-08-14T16:33:59.676081][info][log] Осталось времени до конца подписки: 25д 21ч 29м 9с
+[2026-08-14T16:33:59.676104][info][log] С момента покупки подписки прошло: 4 дней
+[2026-08-14T16:33:59.963745][info][log] Status premium:
+isAdmin: false
+isLoading: false
+complitedPremiumDays:4
+premiumItems:[PremiumItem(id: NsycKuSZi0R1AkofknST, name: 1 Месяц, amount: 30000, durationDays: 30), PremiumItem(id: RpHtgkeECgUdDz3nvx7q, name: 3 Месяца, amount: 79900, durationDays: 90), PremiumItem(id: HrcmldkLFY0MckNfaLUp, name: 1 Год, amount: 299900, durationDays: 365)]
+demoDuration:null
+premiumDuration:621:29:09.616958
+isPremium:true
+[2026-08-14T16:34:43.540432][info][payments.client] syncSubscription HTTP 200
+[2026-08-14T16:34:43.540765][info][payments.server] [syncSubscription] server details: {"operation":"sync_subscription","userId":"pfpdkPemDsU3sCyyJWOv5LBuOCr2","subscription":{"idSubscription":"NsycKuSZi0R1AkofknST","idUser":"pfpdkPemDsU3sCyyJWOv5LBuOCr2","paymentId":"manual_1786345389293","dateStart":1786345389293,"dateEnd":1788937389293,"amount":30000,"name":"1 Месяц","durationDays":30,"isActive":true,"updatedAtMs":1786345389293,"rebillId":"","autoRenew":false,"customerKey":"pfpdkPemDsU3sCyyJWOv5LBuOCr2","lastChargeAtMs":1786345389293,"lastChargeStatus":"MANUAL_GRANT","renewAttempts":0,"isDebug":false,"durationMs":0},"remainingMs":2237305768,"nowMs":1786700083525,"requestIsDebug":false,"storedIsDebug":false,"refundAmount":25000}
+[2026-08-14T16:34:43.540804][info][payments.server.syncSubscription] [info] start: Старт операции sync_subscription | {userId: pfpdkPemDsU3sCyyJWOv5LBuOCr2}
+[2026-08-14T16:34:43.540819][info][payments.server.syncSubscription] [info] subscription_loaded: Подписка загружена | {remainingMs: 2237305768, autoRenew: false, hasRebillId: false}
+[2026-08-14T16:34:43.540828][info][payments.server.syncSubscription] [info] finish: Подписка активна
+[2026-08-14T16:34:43.771443][info][cover] Using local embedded cover
+[2026-08-14T16:34:43.772158][info][cover] Using local embedded cover
+[2026-08-14T16:34:43.772244][info][cover] Using local embedded cover
+[2026-08-14T16:34:43.772292][info][cover] Using local embedded cover
+[2026-08-14T16:34:43.772338][info][cover] Using local embedded cover
+[2026-08-14T16:34:43.772379][info][cover] Using local embedded cover
+[2026-08-14T16:34:43.772435][info][cover] Using local embedded cover
+[2026-08-14T16:34:43.772477][info][cover] Using local embedded cover
+[2026-08-14T16:34:43.772519][info][cover] Using local embedded cover
+[2026-08-14T16:34:43.772560][info][cover] Using local embedded cover
+[2026-08-14T16:34:44.345467][info][log] Demo истекло (createDate=2026-05-04 14:22:15.022, остаток -2378 ч)
+[2026-08-14T16:34:44.345573][info][log] Осталось времени до конца подписки: 25д 21ч 28м 24с
+[2026-08-14T16:34:44.345594][info][log] С момента покупки подписки прошло: 4 дней
+[2026-08-14T16:34:44.611664][info][log] Status premium:
+isAdmin: false
+isLoading: false
+complitedPremiumDays:4
+premiumItems:[PremiumItem(id: NsycKuSZi0R1AkofknST, name: 1 Месяц, amount: 30000, durationDays: 30), PremiumItem(id: RpHtgkeECgUdDz3nvx7q, name: 3 Месяца, amount: 79900, durationDays: 90), PremiumItem(id: HrcmldkLFY0MckNfaLUp, name: 1 Год, amount: 299900, durationDays: 365)]
+demoDuration:null
+premiumDuration:621:28:24.947439
+isPremium:true
+[2026-08-14T16:34:48.472700][info][cover] Using local embedded cover
+[2026-08-14T16:34:48.494464][info][cover] Using local embedded cover
+[2026-08-14T16:34:53.382523][info][payments.client] syncSubscription HTTP 200
+[2026-08-14T16:34:53.382782][info][payments.server] [syncSubscription] server details: {"operation":"sync_subscription","userId":"pfpdkPemDsU3sCyyJWOv5LBuOCr2","subscription":{"idSubscription":"NsycKuSZi0R1AkofknST","idUser":"pfpdkPemDsU3sCyyJWOv5LBuOCr2","paymentId":"manual_1786345389293","dateStart":1786345389293,"dateEnd":1788937389293,"amount":30000,"name":"1 Месяц","durationDays":30,"isActive":true,"updatedAtMs":1786345389293,"rebillId":"","autoRenew":false,"customerKey":"pfpdkPemDsU3sCyyJWOv5LBuOCr2","lastChargeAtMs":1786345389293,"lastChargeStatus":"MANUAL_GRANT","renewAttempts":0,"isDebug":false,"durationMs":0},"remainingMs":2237295926,"nowMs":1786700093367,"requestIsDebug":false,"storedIsDebug":false,"refundAmount":25000}
+[2026-08-14T16:34:53.382813][info][payments.server.syncSubscription] [info] start: Старт операции sync_subscription | {userId: pfpdkPemDsU3sCyyJWOv5LBuOCr2}
+[2026-08-14T16:34:53.382859][info][payments.server.syncSubscription] [info] subscription_loaded: Подписка загружена | {remainingMs: 2237295926, autoRenew: false, hasRebillId: false}
+[2026-08-14T16:34:53.382923][info][payments.server.syncSubscription] [info] finish: Подписка активна
+[2026-08-14T16:34:53.941186][info][log] Demo истекло (createDate=2026-05-04 14:22:15.022, остаток -2378 ч)
+[2026-08-14T16:34:53.941303][info][log] Осталось времени до конца подписки: 25д 21ч 28м 15с
+[2026-08-14T16:34:53.941325][info][log] С момента покупки подписки прошло: 4 дней
+[2026-08-14T16:34:54.242574][info][log] Status premium:
+isAdmin: false
+isLoading: false
+complitedPremiumDays:4
+premiumItems:[PremiumItem(id: NsycKuSZi0R1AkofknST, name: 1 Месяц, amount: 30000, durationDays: 30), PremiumItem(id: RpHtgkeECgUdDz3nvx7q, name: 3 Месяца, amount: 79900, durationDays: 90), PremiumItem(id: HrcmldkLFY0MckNfaLUp, name: 1 Год, amount: 299900, durationDays: 365)]
+demoDuration:null
+premiumDuration:621:28:15.351710
+isPremium:true
+[2026-08-14T16:35:18.212832][info][payments.client] syncSubscription HTTP 200
+[2026-08-14T16:35:18.213065][info][payments.server] [syncSubscription] server details: {"operation":"sync_subscription","userId":"pfpdkPemDsU3sCyyJWOv5LBuOCr2","subscription":{"idSubscription":"NsycKuSZi0R1AkofknST","idUser":"pfpdkPemDsU3sCyyJWOv5LBuOCr2","paymentId":"manual_1786345389293","dateStart":1786345389293,"dateEnd":1788937389293,"amount":30000,"name":"1 Месяц","durationDays":30,"isActive":true,"updatedAtMs":1786345389293,"rebillId":"","autoRenew":false,"customerKey":"pfpdkPemDsU3sCyyJWOv5LBuOCr2","lastChargeAtMs":1786345389293,"lastChargeStatus":"MANUAL_GRANT","renewAttempts":0,"isDebug":false,"durationMs":0},"remainingMs":2237271095,"nowMs":1786700118198,"requestIsDebug":false,"storedIsDebug":false,"refundAmount":25000}
+[2026-08-14T16:35:18.213081][info][payments.server.syncSubscription] [info] start: Старт операции sync_subscription | {userId: pfpdkPemDsU3sCyyJWOv5LBuOCr2}
+[2026-08-14T16:35:18.213086][info][payments.server.syncSubscription] [info] subscription_loaded: Подписка загружена | {remainingMs: 2237271095, autoRenew: false, hasRebillId: false}
+[2026-08-14T16:35:18.213090][info][payments.server.syncSubscription] [info] finish: Подписка активна
+[2026-08-14T16:35:19.586484][info][log] Demo истекло (createDate=2026-05-04 14:22:15.022, остаток -2378 ч)
+[2026-08-14T16:35:19.586623][info][log] Осталось времени до конца подписки: 25д 21ч 27м 49с
+[2026-08-14T16:35:19.586665][info][log] С момента покупки подписки прошло: 4 дней
+[2026-08-14T16:35:19.944938][info][log] Status premium:
+isAdmin: false
+isLoading: false
+complitedPremiumDays:4
+premiumItems:[PremiumItem(id: NsycKuSZi0R1AkofknST, name: 1 Месяц, amount: 30000, durationDays: 30), PremiumItem(id: RpHtgkeECgUdDz3nvx7q, name: 3 Месяца, amount: 79900, durationDays: 90), PremiumItem(id: HrcmldkLFY0MckNfaLUp, name: 1 Год, amount: 299900, durationDays: 365)]
+demoDuration:null
+premiumDuration:621:27:49.706400
+isPremium:true
+[2026-08-14T16:35:24.775138][info][cover] Using local embedded cover
+[2026-08-14T16:35:24.775456][info][cover] Using local embedded cover
+[2026-08-14T16:35:24.775515][info][cover] Using local embedded cover
+[2026-08-14T16:35:24.775547][info][cover] Using local embedded cover
+[2026-08-14T16:35:24.775574][info][cover] Using local embedded cover
+[2026-08-14T16:35:24.775599][info][cover] Using local embedded cover
+[2026-08-14T16:35:24.775636][info][cover] Using local embedded cover
+[2026-08-14T16:35:24.775662][info][cover] Using local embedded cover
+[2026-08-14T16:35:24.775688][info][cover] Using local embedded cover
+[2026-08-14T16:35:24.775713][info][cover] Using local embedded cover
+[2026-08-14T16:35:27.090240][info][cover] Using local embedded cover
+[2026-08-14T16:35:27.090783][info][cover] Using local embedded cover
+[2026-08-14T16:35:27.090841][info][cover] Using local embedded cover
+[2026-08-14T16:35:27.090886][info][cover] Using local embedded cover
+[2026-08-14T16:35:27.090943][info][cover] Using local embedded cover
+[2026-08-14T16:35:27.090989][info][cover] Using local embedded cover
+[2026-08-14T16:35:27.091034][info][cover] Using local embedded cover
+[2026-08-14T16:35:27.091078][info][cover] Using local embedded cover
+[2026-08-14T16:35:27.091135][info][cover] Using local embedded cover
+[2026-08-14T16:35:27.091179][info][cover] Using local embedded cover
+[2026-08-14T16:35:58.389721][info][payments.client] syncSubscription HTTP 200
+[2026-08-14T16:35:58.390289][info][payments.server] [syncSubscription] server details: {"operation":"sync_subscription","userId":"pfpdkPemDsU3sCyyJWOv5LBuOCr2","subscription":{"idSubscription":"NsycKuSZi0R1AkofknST","idUser":"pfpdkPemDsU3sCyyJWOv5LBuOCr2","paymentId":"manual_1786345389293","dateStart":1786345389293,"dateEnd":1788937389293,"amount":30000,"name":"1 Месяц","durationDays":30,"isActive":true,"updatedAtMs":1786345389293,"rebillId":"","autoRenew":false,"customerKey":"pfpdkPemDsU3sCyyJWOv5LBuOCr2","lastChargeAtMs":1786345389293,"lastChargeStatus":"MANUAL_GRANT","renewAttempts":0,"isDebug":false,"durationMs":0},"remainingMs":2237230995,"nowMs":1786700158298,"requestIsDebug":false,"storedIsDebug":false,"refundAmount":25000}
+[2026-08-14T16:35:58.390331][info][payments.server.syncSubscription] [info] start: Старт операции sync_subscription | {userId: pfpdkPemDsU3sCyyJWOv5LBuOCr2}
+[2026-08-14T16:35:58.390346][info][payments.server.syncSubscription] [info] subscription_loaded: Подписка загружена | {remainingMs: 2237230995, autoRenew: false, hasRebillId: false}
+[2026-08-14T16:35:58.390355][info][payments.server.syncSubscription] [info] finish: Подписка активна
+[2026-08-14T16:35:59.384088][info][log] Demo истекло (createDate=2026-05-04 14:22:15.022, остаток -2378 ч)
+[2026-08-14T16:35:59.384292][info][log] Осталось времени до конца подписки: 25д 21ч 27м 9с
+[2026-08-14T16:35:59.384320][info][log] С момента покупки подписки прошло: 4 дней
+[2026-08-14T16:35:59.393440][info][cover] Using local embedded cover
+[2026-08-14T16:35:59.393886][info][cover] Using local embedded cover
+[2026-08-14T16:35:59.393933][info][cover] Using local embedded cover
+[2026-08-14T16:35:59.393977][info][cover] Using local embedded cover
+[2026-08-14T16:35:59.394010][info][cover] Using local embedded cover
+[2026-08-14T16:35:59.394043][info][cover] Using local embedded cover
+[2026-08-14T16:35:59.394075][info][cover] Using local embedded cover
+[2026-08-14T16:35:59.394118][info][cover] Using local embedded cover
+[2026-08-14T16:35:59.394150][info][cover] Using local embedded cover
+[2026-08-14T16:35:59.394182][info][cover] Using local embedded cover
+[2026-08-14T16:35:59.658584][info][log] Status premium:
+isAdmin: false
+isLoading: false
+complitedPremiumDays:4
+premiumItems:[PremiumItem(id: NsycKuSZi0R1AkofknST, name: 1 Месяц, amount: 30000, durationDays: 30), PremiumItem(id: RpHtgkeECgUdDz3nvx7q, name: 3 Месяца, amount: 79900, durationDays: 90), PremiumItem(id: HrcmldkLFY0MckNfaLUp, name: 1 Год, amount: 299900, durationDays: 365)]
+demoDuration:null
+premiumDuration:621:27:09.908733
+isPremium:true
+[2026-08-14T16:36:06.578478][info][cover] Using local embedded cover
+[2026-08-14T16:36:06.578982][info][cover] Using local embedded cover
+[2026-08-14T16:36:06.579064][info][cover] Using local embedded cover
+[2026-08-14T16:36:06.579154][info][cover] Using local embedded cover
+[2026-08-14T16:36:06.579221][info][cover] Using local embedded cover
+[2026-08-14T16:36:06.579283][info][cover] Using local embedded cover
+[2026-08-14T16:36:06.579347][info][cover] Using local embedded cover
+[2026-08-14T16:36:06.579429][info][cover] Using local embedded cover
+[2026-08-14T16:36:06.579491][info][cover] Using local embedded cover
+[2026-08-14T16:36:06.579581][info][cover] Using local embedded cover
+[2026-08-14T16:36:31.562928][info][cover] Using local embedded cover
+[2026-08-14T16:36:31.563469][info][cover] Using local embedded cover
+[2026-08-14T16:36:31.563515][info][cover] Using local embedded cover
+[2026-08-14T16:36:31.563542][info][cover] Using local embedded cover
+[2026-08-14T16:36:31.563568][info][cover] Using local embedded cover
+[2026-08-14T16:36:31.563594][info][cover] Using local embedded cover
+[2026-08-14T16:36:31.563634][info][cover] Using local embedded cover
+[2026-08-14T16:36:31.563659][info][cover] Using local embedded cover
+[2026-08-14T16:36:31.563684][info][cover] Using local embedded cover
+[2026-08-14T16:36:31.563717][info][cover] Using local embedded cover
+[2026-08-14T16:36:31.681668][info][payments.client] syncSubscription HTTP 200
+[2026-08-14T16:36:31.681961][info][payments.server] [syncSubscription] server details: {"operation":"sync_subscription","userId":"pfpdkPemDsU3sCyyJWOv5LBuOCr2","subscription":{"idSubscription":"NsycKuSZi0R1AkofknST","idUser":"pfpdkPemDsU3sCyyJWOv5LBuOCr2","paymentId":"manual_1786345389293","dateStart":1786345389293,"dateEnd":1788937389293,"amount":30000,"name":"1 Месяц","durationDays":30,"isActive":true,"updatedAtMs":1786345389293,"rebillId":"","autoRenew":false,"customerKey":"pfpdkPemDsU3sCyyJWOv5LBuOCr2","lastChargeAtMs":1786345389293,"lastChargeStatus":"MANUAL_GRANT","renewAttempts":0,"isDebug":false,"durationMs":0},"remainingMs":2237197728,"nowMs":1786700191565,"requestIsDebug":false,"storedIsDebug":false,"refundAmount":25000}
+[2026-08-14T16:36:31.681992][info][payments.server.syncSubscription] [info] start: Старт операции sync_subscription | {userId: pfpdkPemDsU3sCyyJWOv5LBuOCr2}
+[2026-08-14T16:36:31.682006][info][payments.server.syncSubscription] [info] subscription_loaded: Подписка загружена | {remainingMs: 2237197728, autoRenew: false, hasRebillId: false}
+[2026-08-14T16:36:31.682016][info][payments.server.syncSubscription] [info] finish: Подписка активна
+[2026-08-14T16:36:32.417143][info][log] Demo истекло (createDate=2026-05-04 14:22:15.022, остаток -2378 ч)
+[2026-08-14T16:36:32.417403][info][log] Осталось времени до конца подписки: 25д 21ч 26м 36с
+[2026-08-14T16:36:32.417467][info][log] С момента покупки подписки прошло: 4 дней
+[2026-08-14T16:36:32.701061][info][log] Status premium:
+isAdmin: false
+isLoading: false
+complitedPremiumDays:4
+premiumItems:[PremiumItem(id: NsycKuSZi0R1AkofknST, name: 1 Месяц, amount: 30000, durationDays: 30), PremiumItem(id: RpHtgkeECgUdDz3nvx7q, name: 3 Месяца, amount: 79900, durationDays: 90), PremiumItem(id: HrcmldkLFY0MckNfaLUp, name: 1 Год, amount: 299900, durationDays: 365)]
+demoDuration:null
+premiumDuration:621:26:36.875630
+isPremium:true
+[2026-08-14T16:48:42.799374][error][payments.client] syncSubscription error: ClientException: Operation timed out, uri=http://83.222.26.36:8000/payments/subscription/pfpdkPemDsU3sCyyJWOv5LBuOCr2?isDebug=false
+  error: ClientException: Operation timed out, uri=http://83.222.26.36:8000/payments/subscription/pfpdkPemDsU3sCyyJWOv5LBuOCr2?isDebug=false
+  stack: #0      IOClient.send (package:http/src/io_client.dart:229)
+<asynchronous suspension>
+#1      BaseClient._sendUnstreamed (package:http/src/base_client.dart:93)
+<asynchronous suspension>
+#2      _withClient (package:http/http.dart:168)
+<asynchronous suspension>
+#3      PaymentApiRepo.syncSubscription (package:fitplayer_flutter/modules/payment/domain/repository/payment_api_repo.dart:241)
+<asynchronous suspension>
+#4      PremiumNotifier._syncSubscriptionWithServer (package:fitplayer_flutter/modules/payment/riverpod/premium_state.dart:70)
+<asynchronous suspension>
+#5      PremiumNotifier._initBody (package:fitplayer_flutter/modules/payment/riverpod/premium_state.dart:54)
+<asynchronous suspension>
+#6      PremiumNotifier.init.<anonymous closure> (package:fitplayer_flutter/modules/payment/riverpod/premium_state.dart:45)
+<asynchronous suspension>
+
+[2026-08-14T16:48:43.733967][info][log] Demo истекло (createDate=2026-05-04 14:22:15.022, остаток -2378 ч)
+[2026-08-14T16:48:43.735370][info][log] Осталось времени до конца подписки: 25д 21ч 14м 25с
+[2026-08-14T16:48:43.735636][info][log] С момента покупки подписки прошло: 4 дней
+[2026-08-14T16:48:44.079050][info][log] Status premium:
+isAdmin: false
+isLoading: false
+complitedPremiumDays:4
+premiumItems:[PremiumItem(id: NsycKuSZi0R1AkofknST, name: 1 Месяц, amount: 30000, durationDays: 30), PremiumItem(id: RpHtgkeECgUdDz3nvx7q, name: 3 Месяца, amount: 79900, durationDays: 90), PremiumItem(id: HrcmldkLFY0MckNfaLUp, name: 1 Год, amount: 299900, durationDays: 365)]
+demoDuration:null
+premiumDuration:621:14:25.558414
+isPremium:true
+[2026-08-14T16:48:44.804768][info][auto_report] Auto-report scheduled: payments.client: syncSubscription error: ClientException: Operation timed out, uri=http://83.222.26.36:8000/payments/subscription/pfpdkPemDsU3sCyyJWOv5LBuOCr2?isDebug=false

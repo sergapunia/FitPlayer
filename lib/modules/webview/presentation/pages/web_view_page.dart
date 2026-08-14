@@ -15,12 +15,15 @@ class WebViewPage extends ConsumerStatefulWidget {
 class _WebViewPageState extends ConsumerState<WebViewPage>
     with WidgetsBindingObserver {
   bool _leftForExternalPay = false;
+  bool _didInitialLoad = false;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_didInitialLoad) return;
+      _didInitialLoad = true;
       ref.read(webViewProvider.notifier).loadPage();
     });
   }
@@ -35,32 +38,23 @@ class _WebViewPageState extends ConsumerState<WebViewPage>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.inactive) {
-      // Ушли в банк (T-Pay) или свернули.
       _leftForExternalPay = true;
     }
     if (state == AppLifecycleState.resumed && _leftForExternalPay) {
       _leftForExternalPay = false;
-      // Не ждём SuccessURL — сразу проверяем статус платежа.
       ref.read(paymentTinkofProvider.notifier).resumePendingPaymentIfNeeded();
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    WebViewState state = ref.watch(webViewProvider);
-    ref.listen(webViewProvider, (old, newData) {
-      if (old?.controller != newData.controller ||
-          old?.currentUrl != newData.currentUrl) {
-        ref.read(webViewProvider.notifier).loadPage();
-      }
-    });
+    final state = ref.watch(webViewProvider);
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
-        child:
-            state.controller == null
-                ? const Center(child: CircularProgressIndicator())
-                : WebViewWidget(controller: state.controller!),
+        child: state.controller == null
+            ? const Center(child: CircularProgressIndicator())
+            : WebViewWidget(controller: state.controller!),
       ),
     );
   }

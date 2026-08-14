@@ -48,11 +48,19 @@ class PaymentApiRepo {
             : 'info',
       );
     }
-    if (map['errorCode'] != null && map['errorCode'].toString().isNotEmpty) {
+    if (map['errorCode'] != null &&
+        map['errorCode'].toString().isNotEmpty &&
+        map['errorCode'].toString() != '0') {
       appLog(
         '[$operation] errorCode=${map['errorCode']} message=${map['message']}',
         name: 'payments.server',
         level: 'error',
+      );
+    } else if (map['message'] != null &&
+        map['message'].toString().isNotEmpty) {
+      appLog(
+        '[$operation] message=${map['message']}',
+        name: 'payments.server',
       );
     }
   }
