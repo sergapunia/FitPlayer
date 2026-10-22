@@ -1,0 +1,34 @@
+=== Fit Player session start 2026-08-18T16:51:47.748459 ===
+[2026-08-18T16:51:47.748916][info][session] SessionLogService initialized
+[2026-08-18T16:51:47.751706][info][main] App starting
+[2026-08-18T16:51:48.305723][info][log] User IP: 159.253.170.111
+[2026-08-18T16:51:48.305767][info][log] Country: Russian Federation
+[2026-08-18T16:51:48.305773][info][log] Country Code: RU
+[2026-08-18T16:51:48.305776][info][log] User is from Russia
+[2026-08-18T16:51:48.312725][info][log] NAVIGATOR PATH: /yandexMain
+[2026-08-18T16:51:48.339188][info][log] GET local files from dir Directory: '/var/mobile/Containers/Data/Application/98F27DE6-10FD-4776-891F-8F82964E17D2/Documents/downloads'
+[2026-08-18T16:51:48.967644][info][cover] Loaded 19 items, 0 with preview at disk:/LM/
+[2026-08-18T16:51:48.968124][info][log] Update list programms : [BODYATTACK, BODYBALANCE, BODYCOMBAT, BODYJAM, BODYPUMP, BODYPUMP HEAVY, BODYSTEP, CEREMONY, CORE, DANCE, GRIT, PILATES, RPM, SHAPES, SPRINT, STRENGTH DEVELOPMENT, TONE, TRIP, YOGA]
+[2026-08-18T16:51:49.058699][info][log] Start state user:
+uid:nuKepvlF0fMCq5vWbfF4v5OoIa13
+info:User(displayName: null, email: leka202@mail.ru, isEmailVerified: false, isAnonymous: false, metadata: UserMetadata(creationTime: 2026-01-29 11:18:57.250Z, lastSignInTime: 2026-08-04 21:57:51.129Z), phoneNumber: null, photoURL: null, providerData, [UserInfo(displayName: null, email: leka202@mail.ru, phoneNumber: null, photoURL: null, providerId: password, uid: leka202@mail.ru)], refreshToken: AMf-vByUbbKMnLx7QTRuO8MkagcQAkvtYX7C46dGtGsA3rkx0-4xiYDe0Lrq_VImfFOPi0wbH3FVhV1tzKuy4-67Sf6reJMDndrAWBdb_q9ToRHvkLzVUPVF8QawAdR_HTfWwg_4wshknwT3f6GbZ43omG1pICqzf16xHDcMEgw7tlcytyWbBZkRzQ_zCn-Nmn0-vUvs3vD9Ggs2GeU0-Qr-hk2QObrGGQ, tenantId: null, uid: nuKepvlF0fMCq5vWbfF4v5OoIa13)
+data:UserModel(email: leka202@mail.ru, telegramNick: null, createDate: Timestamp(seconds=1769685539, nanoseconds=378000000), subscription: null)
+[2026-08-18T16:51:50.134569][info][payments.client] syncSubscription HTTP 200
+[2026-08-18T16:51:50.134783][info][payments.server] [syncSubscription] server details: {"operation":"sync_subscription","userId":"nuKepvlF0fMCq5vWbfF4v5OoIa13"}
+[2026-08-18T16:51:50.134796][info][payments.server.syncSubscription] [info] start: Старт операции sync_subscription | {userId: nuKepvlF0fMCq5vWbfF4v5OoIa13}
+[2026-08-18T16:51:50.134801][info][payments.server.syncSubscription] [info] no_subscription: Подписка отсутствует
+[2026-08-18T16:51:50.852451][info][log] Demo истекло (createDate=2026-01-29 21:18:59.378, остаток -4747 ч)
+[2026-08-18T16:51:51.269930][info][log] Status premium:
+isAdmin: false
+isLoading: true
+complitedPremiumDays:null
+premiumItems:[PremiumItem(id: NsycKuSZi0R1AkofknST, name: 1 Месяц, amount: 30000, durationDays: 30), PremiumItem(id: RpHtgkeECgUdDz3nvx7q, name: 3 Месяца, amount: 79900, durationDays: 90), PremiumItem(id: HrcmldkLFY0MckNfaLUp, name: 1 Год, amount: 299900, durationDays: 365)]
+demoDuration:null
+premiumDuration:null
+isPremium:false
+[2026-08-18T16:51:52.481437][info][log] NAVIGATOR PATH: /premiumPay
+[2026-08-18T16:51:58.947634][info][payments.client] initPayment HTTP 500
+[2026-08-18T16:51:58.947853][info][payments.server] [initPayment.http_error] server details: {}
+[2026-08-18T16:51:58.947873][error][payments.server.initPayment.http_error] [error] unexpected: 'Settings' object has no attribute 'public_base_url'
+[2026-08-18T16:51:58.947899][error][payments.server] [initPayment.http_error] errorCode=INTERNAL_ERROR message='Settings' object has no attribute 'public_base_url'
+[2026-08-18T16:52:00.950171][info][auto_report] Auto-report scheduled: payments.server: [initPayment.http_error] errorCode=INTERNAL_ERROR message='Settings' object has no attribute 'public_base_url'

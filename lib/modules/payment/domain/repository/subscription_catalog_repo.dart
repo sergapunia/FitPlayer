@@ -18,6 +18,14 @@ class SubscriptionCatalogRepo {
 
   Future<List<PremiumItem>> fetchPremiumItems() async {
     final snap = await _firestore.collection('Subscriptions').get();
-    return snap.docs.map((e) => PremiumItem.fromMap(e.data())).toList();
+    return snap.docs
+        .map(
+          (e) => PremiumItem.tryFromMap(
+            Map<String, dynamic>.from(e.data()),
+            documentId: e.id,
+          ),
+        )
+        .whereType<PremiumItem>()
+        .toList();
   }
 }

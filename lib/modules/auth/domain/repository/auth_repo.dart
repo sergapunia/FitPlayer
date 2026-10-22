@@ -39,9 +39,6 @@ class AuthRepo {
         return 'Ошибка при входе. Попробуйте позже';
       }
       await setNewUserToDatabase(cred.user!.email!, cred.user!.uid);
-      if (!cred.user!.emailVerified) {
-        return 'email-not-verified';
-      }
       return 'ok';
     } on FirebaseAuthException catch (e) {
       log('Error login user $e');
@@ -94,10 +91,14 @@ class AuthRepo {
   }
 
   static Future<UserModel?> userExist(String collection, String docId) async {
-    final docRef = FirebaseFirestore.instance.collection(collection).doc(docId);
-    final docSnapshot = await docRef.get();
-    if (docSnapshot.exists) {
-      return UserModel.fromMap(docSnapshot.data() as Map<String, dynamic>);
+    try {
+      final docRef = FirebaseFirestore.instance.collection(collection).doc(docId);
+      final docSnapshot = await docRef.get();
+      if (docSnapshot.exists) {
+        return UserModel.fromMap(docSnapshot.data() as Map<String, dynamic>);
+      }
+    } catch (e) {
+      log('userExist parse failed: $e');
     }
     return null;
   }

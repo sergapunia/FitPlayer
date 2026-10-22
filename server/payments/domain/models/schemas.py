@@ -108,6 +108,21 @@ class CancelSubscriptionResponse(BaseModel):
     details: dict[str, Any] = Field(default_factory=dict)
 
 
+class SubscriptionPlanItem(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, serialize_by_alias=True)
+
+    id: str
+    name: str
+    amount: int
+    duration_days: int = Field(..., alias="durationDays")
+
+
+class SubscriptionPlansResponse(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, serialize_by_alias=True)
+
+    items: list[SubscriptionPlanItem] = Field(default_factory=list)
+
+
 class SubscriptionStatusResponse(BaseModel):
     model_config = ConfigDict(populate_by_name=True, serialize_by_alias=True)
 

@@ -20,11 +20,35 @@ class SubscriptionStatusService {
 
   /// Остаток платной подписки. null если истекла / нет даты.
   Duration? premiumRemaining(SubscriptionUserModel? subscription, {DateTime? now}) {
-    if (subscription?.dateEnd == null) return null;
+    if (subscription == null || subscription.dateEnd <= 0) return null;
     final currentDate = now ?? DateTime.now();
-    final timeEnd = DateTime.fromMillisecondsSinceEpoch(subscription!.dateEnd);
+    final timeEnd = DateTime.fromMillisecondsSinceEpoch(subscription.dateEnd);
     final remaining = timeEnd.difference(currentDate);
     if (remaining.inMinutes > 0) return remaining;
+    return null;
+  }
+
+  /// Контент доступен при платной подписке, демо или админе.
+  bool isContentUnlocked({
+    required Duration? premiumDuration,
+    required Duration? demoDuration,
+    required bool isAdmin,
+  }) {
+    return premiumDuration != null || demoDuration != null || isAdmin;
+  }
+
+  /// Локальный Users.subscription может быть пустым после ручной выдачи,
+  /// пока Firebase/парсер не подтянулся. Серверный remaining не затираем.
+  Duration? resolvePremiumRemaining({
+    required Duration? localRemaining,
+    required Duration? alreadyConfirmed,
+  }) {
+    if (localRemaining != null && localRemaining.inMinutes > 0) {
+      return localRemaining;
+    }
+    if (alreadyConfirmed != null && alreadyConfirmed.inMinutes > 0) {
+      return alreadyConfirmed;
+    }
     return null;
   }
 

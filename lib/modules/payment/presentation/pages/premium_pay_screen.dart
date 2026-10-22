@@ -54,6 +54,15 @@ class _PremiumPayScreenState extends ConsumerState<PremiumPayScreen> {
                       padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
                       child: Text('Выберите план', style: AppTypography.h2),
                     ),
+                    if (items.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
+                        child: Text(
+                          'Тарифы не загрузились. Потяните экран назад и откройте оплату снова.',
+                          textAlign: TextAlign.center,
+                          style: AppTypography.body,
+                        ),
+                      ),
                     ...List.generate(items.length, (index) {
                       final item = items[index];
                       final monthly = PremiumPlanPricing.monthlyBase(items);

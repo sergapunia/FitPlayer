@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:fitplayer_flutter/core/domain/services/dev_log.dart';
+import 'package:fitplayer_flutter/core/domain/services/shared_service.dart';
 import 'package:fitplayer_flutter/modules/audio_player/riverpod/audio_player_service.dart';
 import 'package:fitplayer_flutter/modules/yandex_disc/domain/repository/yandex_disk_api.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -77,11 +78,15 @@ final videoPlayerProvider =
 class VideoPlayerController extends StateNotifier<VideoPlayerState> {
   VideoPlayerController({required this.ref}) : super(VideoPlayerState());
 
+  static const _softwareDecodePref = 'video_force_software_decode';
+
   final Ref ref;
   Player? _player;
   final List<StreamSubscription<dynamic>> _subs = [];
   _VideoSourceKind? _sourceKind;
   String? _sourcePath;
+  int _playGen = 0;
+  bool _usingSoftwareDecode = false;
 
   Future<void> _stopAudioPlayer() async {
     try {
@@ -121,7 +126,48 @@ class VideoPlayerController extends StateNotifier<VideoPlayerState> {
     }
   }
 
-  Future<void> _play(Future<Media> Function() mediaFactory) async {
+  bool _preferSoftwareDecode() {
+    if (!Platform.isAndroid) return false;
+    return SharedService.pref.getBool(_softwareDecodePref) ?? false;
+  }
+
+  void _rememberSoftwareDecode() {
+    if (!Platform.isAndroid) return;
+    SharedService.pref.setBool(_softwareDecodePref, true);
+  }
+
+  bool _isHardwareDecodeError(Object error) {
+    final text = error.toString().toLowerCase();
+    return text.contains('mediacodec') ||
+        text.contains('videoerror') ||
+        text.contains('hwdec') ||
+        text.contains('hevc') ||
+        text.contains('hvc1') ||
+        text.contains('codec') ||
+        text.contains('decode');
+  }
+
+  VideoControllerConfiguration _videoConfig({required bool software}) {
+    if (software) {
+      return const VideoControllerConfiguration(
+        enableHardwareAcceleration: false,
+        hwdec: 'no',
+      );
+    }
+    return VideoControllerConfiguration(
+      enableHardwareAcceleration: true,
+      hwdec: Platform.isAndroid ? 'auto-safe' : 'auto',
+    );
+  }
+
+  Future<void> _play(
+    Future<Media> Function() mediaFactory, {
+    bool software = false,
+  }) async {
+    final useSoftware = software || _preferSoftwareDecode();
+    _usingSoftwareDecode = useSoftware;
+    final gen = ++_playGen;
+
     await _stopAudioPlayer();
     await _disposePlayer();
 
@@ -137,6 +183,7 @@ class VideoPlayerController extends StateNotifier<VideoPlayerState> {
 
     try {
       final media = await mediaFactory();
+      if (gen != _playGen) return;
       final player = Player(
         configuration: const PlayerConfiguration(
           title: 'FitPlayer',
@@ -145,14 +192,18 @@ class VideoPlayerController extends StateNotifier<VideoPlayerState> {
       );
       final videoController = VideoController(
         player,
-        configuration: const VideoControllerConfiguration(
-          enableHardwareAcceleration: true,
-        ),
+        configuration: _videoConfig(software: useSoftware),
       );
 
       _player = player;
-      _attachStreams(player);
+      _attachStreams(player, gen: gen, mediaFactory: mediaFactory);
 
+      log(
+        useSoftware
+            ? 'Video decoder: software'
+            : 'Video decoder: hardware',
+        name: 'video',
+      );
       await player.open(media, play: true);
 
       // Video сразу под лоадером — кадр появится, как только декодер готов.
@@ -169,7 +220,7 @@ class VideoPlayerController extends StateNotifier<VideoPlayerState> {
       );
 
       await _waitUntilReady(player);
-      if (!mounted) return;
+      if (!mounted || gen != _playGen) return;
       if (state.errorMessage != null) return;
 
       final w = player.state.width ?? 0;
@@ -188,7 +239,14 @@ class VideoPlayerController extends StateNotifier<VideoPlayerState> {
         aspectRatio: aspect,
       );
     } catch (e, st) {
+      if (gen != _playGen) return;
       log('Video play failed: $e', error: e, stackTrace: st);
+      if (!useSoftware && _isHardwareDecodeError(e)) {
+        _rememberSoftwareDecode();
+        log('Retry video with software decoder', name: 'video');
+        await _play(mediaFactory, software: true);
+        return;
+      }
       await _disposePlayer();
       if (!mounted) return;
       state = state.copyWith(
@@ -221,40 +279,44 @@ class VideoPlayerController extends StateNotifier<VideoPlayerState> {
     }
   }
 
-  void _attachStreams(Player player) {
+  void _attachStreams(
+    Player player, {
+    required int gen,
+    required Future<Media> Function() mediaFactory,
+  }) {
     _subs.add(
       player.stream.position.listen((position) {
-        if (!mounted) return;
+        if (!mounted || gen != _playGen) return;
         state = state.copyWith(position: position);
       }),
     );
     _subs.add(
       player.stream.duration.listen((duration) {
-        if (!mounted) return;
+        if (!mounted || gen != _playGen) return;
         state = state.copyWith(duration: duration);
       }),
     );
     _subs.add(
       player.stream.buffer.listen((buffer) {
-        if (!mounted) return;
+        if (!mounted || gen != _playGen) return;
         state = state.copyWith(buffer: buffer);
       }),
     );
     _subs.add(
       player.stream.buffering.listen((buffering) {
-        if (!mounted) return;
+        if (!mounted || gen != _playGen) return;
         state = state.copyWith(isBuffering: buffering);
       }),
     );
     _subs.add(
       player.stream.playing.listen((playing) {
-        if (!mounted) return;
+        if (!mounted || gen != _playGen) return;
         state = state.copyWith(isPlaying: playing);
       }),
     );
     _subs.add(
       player.stream.width.listen((_) {
-        if (!mounted || _player == null) return;
+        if (!mounted || gen != _playGen || _player == null) return;
         final w = _player!.state.width ?? 0;
         final h = _player!.state.height ?? 0;
         if (w > 0 && h > 0) {
@@ -265,9 +327,16 @@ class VideoPlayerController extends StateNotifier<VideoPlayerState> {
     _subs.add(
       player.stream.error.listen((error) async {
         if (error.trim().isEmpty) return;
+        if (gen != _playGen) return;
         log('Video runtime error: $error');
+        if (!_usingSoftwareDecode && _isHardwareDecodeError(error)) {
+          _rememberSoftwareDecode();
+          log('Retry video with software decoder', name: 'video');
+          await _play(mediaFactory, software: true);
+          return;
+        }
         await _disposePlayer();
-        if (!mounted) return;
+        if (!mounted || gen != _playGen) return;
         state = state.copyWith(
           clearVideoController: true,
           isLoading: false,

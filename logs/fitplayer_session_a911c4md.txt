@@ -1,0 +1,87 @@
+=== Fit Player session start 2026-08-17T12:38:35.688582 ===
+[2026-08-17T12:38:35.690830][info][session] SessionLogService initialized
+[2026-08-17T12:38:35.700911][info][main] App starting
+[2026-08-17T12:38:35.967967][info][log] User IP: 178.178.245.135
+[2026-08-17T12:38:35.968043][info][log] Country: Russian Federation
+[2026-08-17T12:38:35.968053][info][log] Country Code: RU
+[2026-08-17T12:38:35.968059][info][log] User is from Russia
+[2026-08-17T12:38:35.990810][info][log] NAVIGATOR PATH: /yandexMain
+[2026-08-17T12:38:36.030082][info][log] GET local files from dir Directory: '/var/mobile/Containers/Data/Application/5C79A8D6-7BEE-4A06-BE44-84CDD181813F/Documents/downloads'
+[2026-08-17T12:38:36.563997][info][cover] Loaded 19 items, 0 with preview at disk:/LM/
+[2026-08-17T12:38:36.564336][info][log] Update list programms : [BODYATTACK, BODYBALANCE, BODYCOMBAT, BODYJAM, BODYPUMP, BODYPUMP HEAVY, BODYSTEP, CEREMONY, CORE, DANCE, GRIT, PILATES, RPM, SHAPES, SPRINT, STRENGTH DEVELOPMENT, TONE, TRIP, YOGA]
+[2026-08-17T12:38:37.589120][info][log] Start state user:
+uid:DHENbtkX4qRuXLtW8AtWLBIafLX2
+info:User(displayName: null, email: polyanaelenskaya@mail.ru, isEmailVerified: false, isAnonymous: false, metadata: UserMetadata(creationTime: 2026-08-04 18:00:02.691Z, lastSignInTime: 2026-08-04 18:00:02.691Z), phoneNumber: null, photoURL: null, providerData, [UserInfo(displayName: null, email: polyanaelenskaya@mail.ru, phoneNumber: null, photoURL: null, providerId: password, uid: polyanaelenskaya@mail.ru)], refreshToken: AMf-vByDN5A-iPKy_vxzlnHZpoJqvYEm-uzdJ3lXPX4l7jlUfvT_mcblX3BjVokQKuarYHBhnGcW-LtXDwW0uPfHv86qiaAAJwYoR4bHxbFSvRXz-LWDQSz-skY9g9sW49ff8bbanOy4NaZBw1eu61h3J_kM0AxYA-2OBvqSqcCO6PvWEp9tz5qxuYGV-UXIDtSfaS2wPhF602Kz1fcAcne2aQDz9bNyYg, tenantId: null, uid: DHENbtkX4qRuXLtW8AtWLBIafLX2)
+data:UserModel(email: polyanaelenskaya@mail.ru, telegramNick: null, createDate: Timestamp(seconds=1785866404, nanoseconds=521000000), subscription: SubscriptionUserModel(idSubscription: RpHtgkeECgUdDz3nvx7q, idUser: DHENbtkX4qRuXLtW8AtWLBIafLX2, paymentId: 9001557035, dateStart: 1786090419793, dateEnd: 1793866419793, amount: 79900, name: 3 Месяца, durationDays: 90, isActive: true, autoRenew: true))
+[2026-08-17T12:38:38.224176][info][payments.client] syncSubscription HTTP 200
+[2026-08-17T12:38:38.224580][info][payments.server] [syncSubscription] server details: {"operation":"sync_subscription","userId":"DHENbtkX4qRuXLtW8AtWLBIafLX2","subscription":{"idSubscription":"RpHtgkeECgUdDz3nvx7q","idUser":"DHENbtkX4qRuXLtW8AtWLBIafLX2","paymentId":"9001557035","dateStart":1786090419793,"dateEnd":1793866419793,"amount":79900,"name":"3 Месяца","durationDays":90,"isActive":true,"updatedAtMs":1786090419793,"rebillId":"1855799526","autoRenew":true,"customerKey":"DHENbtkX4qRuXLtW8AtWLBIafLX2","lastChargeAtMs":1786090419793,"lastChargeStatus":"CONFIRMED","renewAttempts":0,"isDebug":false,"durationMs":0},"remainingMs":6906901622,"nowMs":1786959518171,"requestIsDebug":false,"storedIsDebug":false,"refundAmount":70134}
+[2026-08-17T12:38:38.224618][info][payments.server.syncSubscription] [info] start: Старт операции sync_subscription | {userId: DHENbtkX4qRuXLtW8AtWLBIafLX2}
+[2026-08-17T12:38:38.224631][info][payments.server.syncSubscription] [info] subscription_loaded: Подписка загружена | {remainingMs: 6906901622, autoRenew: true, hasRebillId: true}
+[2026-08-17T12:38:38.224642][info][payments.server.syncSubscription] [info] finish: Подписка активна
+[2026-08-17T12:38:38.542730][info][log] Is connect interner: true
+[2026-08-17T12:38:38.869227][info][log] Demo истекло (createDate=2026-08-04 21:00:04.521, остаток -231 ч)
+[2026-08-17T12:38:38.869353][info][log] Осталось времени до конца подписки: 79д 22ч 35м 0с
+[2026-08-17T12:38:38.869372][info][log] С момента покупки подписки прошло: 10 дней
+[2026-08-17T12:38:39.165020][info][log] Status premium:
+isAdmin: false
+isLoading: true
+complitedPremiumDays:10
+premiumItems:[PremiumItem(id: NsycKuSZi0R1AkofknST, name: 1 Месяц, amount: 30000, durationDays: 30), PremiumItem(id: RpHtgkeECgUdDz3nvx7q, name: 3 Месяца, amount: 79900, durationDays: 90), PremiumItem(id: HrcmldkLFY0MckNfaLUp, name: 1 Год, amount: 299900, durationDays: 365)]
+demoDuration:null
+premiumDuration:1918:35:00.923659
+isPremium:true
+[2026-08-17T12:38:41.451466][info][log] Open Folder: from disk:/LM/ to disk:/LM/GRIT
+[2026-08-17T12:38:41.451646][info][log] Stack path: [disk:/LM/]
+[2026-08-17T12:38:41.459678][info][log] Is connect interner: true
+[2026-08-17T12:38:42.021384][info][cover] Loaded 17 items, 0 with preview at disk:/LM/GRIT
+[2026-08-17T12:38:42.026040][info][log] Is connect interner: true
+[2026-08-17T12:38:43.151790][info][log] Open Folder: from disk:/LM/GRIT to disk:/LM/GRIT/GRIT 57
+[2026-08-17T12:38:43.151971][info][log] Stack path: [disk:/LM/, disk:/LM/GRIT]
+[2026-08-17T12:38:43.159831][info][log] Is connect interner: true
+[2026-08-17T12:38:43.706663][info][cover] Folder cover from current disk:/LM/GRIT/GRIT 57
+[2026-08-17T12:38:43.706831][info][cover] Loaded 3 items, 2 with preview at disk:/LM/GRIT/GRIT 57
+[2026-08-17T12:38:43.709747][info][log] Is connect interner: true
+[2026-08-17T12:38:44.280875][info][cover] Music folder cover from first track: 01 S1 Incredible Dub.mp3
+[2026-08-17T12:38:44.860229][info][log] Open Folder: from disk:/LM/GRIT/GRIT 57 to disk:/LM/GRIT/GRIT 57/GRIT 57_Music
+[2026-08-17T12:38:44.860400][info][log] Stack path: [disk:/LM/, disk:/LM/GRIT, disk:/LM/GRIT/GRIT 57]
+[2026-08-17T12:38:44.860512][info][cover] Folder cover from parent disk:/LM/GRIT/GRIT 57 for disk:/LM/GRIT/GRIT 57/GRIT 57_Music
+[2026-08-17T12:38:44.860859][info][cover] Loaded 16 items, 0 with preview at disk:/LM/GRIT/GRIT 57/GRIT 57_Music
+[2026-08-17T12:38:44.868424][info][log] Is connect interner: true
+[2026-08-17T12:38:46.477176][info][cover] Folder cover from current disk:/LM/GRIT/GRIT 57
+[2026-08-17T12:38:46.477483][info][cover] Loaded 3 items, 2 with preview at disk:/LM/GRIT/GRIT 57
+[2026-08-17T12:38:46.478199][info][log] Is connect interner: true
+[2026-08-17T12:38:47.877156][info][log] Is connect interner: true
+[2026-08-17T12:40:31.826654][error][payments.client] syncSubscription error: ClientException: Bad file descriptor, uri=http://83.222.26.36:8000/payments/subscription/DHENbtkX4qRuXLtW8AtWLBIafLX2?isDebug=false
+  error: ClientException: Bad file descriptor, uri=http://83.222.26.36:8000/payments/subscription/DHENbtkX4qRuXLtW8AtWLBIafLX2?isDebug=false
+  stack: #0      IOClient.send (package:http/src/io_client.dart:229)
+<asynchronous suspension>
+#1      BaseClient._sendUnstreamed (package:http/src/base_client.dart:93)
+<asynchronous suspension>
+#2      _withClient (package:http/http.dart:168)
+<asynchronous suspension>
+#3      PaymentApiRepo.syncSubscription (package:fitplayer_flutter/modules/payment/domain/repository/payment_api_repo.dart:241)
+<asynchronous suspension>
+#4      PremiumNotifier._syncSubscriptionWithServer (package:fitplayer_flutter/modules/payment/riverpod/premium_state.dart:70)
+<asynchronous suspension>
+#5      PremiumNotifier._initBody (package:fitplayer_flutter/modules/payment/riverpod/premium_state.dart:54)
+<asynchronous suspension>
+#6      PremiumNotifier.init.<anonymous closure> (package:fitplayer_flutter/modules/payment/riverpod/premium_state.dart:45)
+<asynchronous suspension>
+
+[2026-08-17T12:40:32.318660][info][log] Demo истекло (createDate=2026-08-04 21:00:04.521, остаток -231 ч)
+[2026-08-17T12:40:32.318701][info][log] Осталось времени до конца подписки: 79д 22ч 33м 7с
+[2026-08-17T12:40:32.318708][info][log] С момента покупки подписки прошло: 10 дней
+[2026-08-17T12:40:32.983845][info][log] Status premium:
+isAdmin: false
+isLoading: false
+complitedPremiumDays:10
+premiumItems:[PremiumItem(id: NsycKuSZi0R1AkofknST, name: 1 Месяц, amount: 30000, durationDays: 30), PremiumItem(id: RpHtgkeECgUdDz3nvx7q, name: 3 Месяца, amount: 79900, durationDays: 90), PremiumItem(id: HrcmldkLFY0MckNfaLUp, name: 1 Год, amount: 299900, durationDays: 365)]
+demoDuration:null
+premiumDuration:1918:33:07.474303
+isPremium:true
+[2026-08-17T12:40:33.438598][info][payments.client] syncSubscription HTTP 200
+[2026-08-17T12:40:33.438807][info][payments.server] [syncSubscription] server details: {"operation":"sync_subscription","userId":"DHENbtkX4qRuXLtW8AtWLBIafLX2","subscription":{"idSubscription":"RpHtgkeECgUdDz3nvx7q","idUser":"DHENbtkX4qRuXLtW8AtWLBIafLX2","paymentId":"9001557035","dateStart":1786090419793,"dateEnd":1793866419793,"amount":79900,"name":"3 Месяца","durationDays":90,"isActive":true,"updatedAtMs":1786090419793,"rebillId":"1855799526","autoRenew":true,"customerKey":"DHENbtkX4qRuXLtW8AtWLBIafLX2","lastChargeAtMs":1786090419793,"lastChargeStatus":"CONFIRMED","renewAttempts":0,"isDebug":false,"durationMs":0},"remainingMs":6906786395,"nowMs":1786959633398,"requestIsDebug":false,"storedIsDebug":false,"refundAmount":70134}
+[2026-08-17T12:40:33.438832][info][payments.server.syncSubscription] [info] start: Старт операции sync_subscription | {userId: DHENbtkX4qRuXLtW8AtWLBIafLX2}
+[2026-08-17T12:40:33.438840][info][payments.server.syncSubscription] [info] subscription_loaded: Подписка загружена | {remainingMs: 6906786395, autoRenew: true, hasRebillId: true}
+[2026-08-17T12:40:33.438846][info][payments.server.syncSubscription] [info] finish: Подписка активна
+[2026-08-17T12:40:33.829862][info][auto_report] Auto-report scheduled: payments.client: syncSubscription error: ClientException: Bad file descriptor, uri=http://83.222.26.36:8000/payments/subscription/DHENbtkX4qRuXLtW8AtWLBIafLX2?isDebug=false

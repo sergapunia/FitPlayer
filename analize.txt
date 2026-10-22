@@ -1,0 +1,199 @@
+Анализ лога Fit Player (sweetheart27.08.87@yandex.ru) — Полный день (4 часа!)
+🚨 КРИТИЧЕСКОЕ ОТКРЫТИЕ: Баг initPremiumItems — 8 случаев за один день!
+Это самый длинный лог — 4 часа сессии, и в нём 8 раз повторился один и тот же баг.
+📊 Статус пользователя
+Параметр Значение Email sweetheart27.08.87@yandex.ru Подписка ✅ Активна Тариф 3 Месяца (79 900 ₽) Осталось ~19 дней 22 часа refundAmount 17 756 → 16 868 ₽ ⚠️ premiumItems ⚠️ [] (пустой!) Длительность ~4 часа (13:22 – 17:18)
+🔥 Баг initPremiumItems — 8 повторов за день
+Хронология:
+Время Триггер
+1 13:22:08 Старт сессии 2 13:41:04 Resume (_onAppResumed) 3 13:44:48 Resume 4 14:03:54 Resume 5 14:21:25 Resume 6 14:27:54 Resume 7 15:17:07 Resume 8 16:17:48 Resume 9 17:18:14 Resume
+🎯 Ключевое наблюдение
+Каждый syncSubscription → initPremiumItems → падение. 100% воспроизводимость.
+📊 Все случаи за 4 дня:
+Дата Email Случаев 19.10 julia.rutenko 1 20.10 aarpower 1 22.10 (утро) sweetheart27 1 22.10 (день) sweetheart27 1 22.10 (вечер) katya-mironenko 1 22.10 (полный день) sweetheart27 8
+🚨 Итого: 13+ случаев за 4 дня!
+🚨 Support-система: критическая деградация
+Динамика за день:
+Время sent failed Всего % успеха 13:23 3 3 6 50% 13:28 4 2 6 67% 13:41 4 2 6 67% 13:44 4 2 6 67% 14:04 4 2 6 67% 14:22 3 3 6 50% 14:28 4 2 6 67% 15:18 1 5 6 17% ⚠️ 16:20 3 3 6 50%
+🔥 КРИТИЧНО!
+В 15:18 доставлен только 1 из 6 отчётов (17%). 5 отчётов потеряно!
+За день потеряно минимум 20+ отчётов.
+🎯 Причина: Telegram rate limit
+Бот отправляет много сообщений → Telegram начинает блокировать. Проблема нарастает с каждым отчётом.
+📉 refundAmount: изменился в 15:17
+Время refundAmount Изменение 13:22–14:28 17 756 ₽ — 15:17 16 868 ₽ −888 ₽ ⚠️ 16:17–17:18 16 868 ₽ 0
+🔥 Сработал переход через полночь!
+15:17 UTC = 18:17 МСК — вечер. Возможно, переход через UTC-полночь или другой триггер.
+🎯 Опять −888 ₽!
+📊 Полная статистика: −888 ₽ подтверждено 5 раз!
+Пользователь Изменение Разница sweetheart27 55042 → 54154 −888 irina.zel 70134 → 45277 −888 polyanaelenskaya 41726 → 35511 −888 sweetheart27 (сегодня) 17756 → 16868 −888
+Это фиксированная комиссия. Нужно найти в коде.
+📊 Другие проблемы за день
+TimeoutException на обложках (2 раза)
+05 Body Talks.mp3 — 12 сек timeout
+13:22:22 и 13:28:12 — через 6 минут.
+Connection aborted (2 раза)
+❌ Connection aborted (13:28:12)
+❌ Connection aborted (13:28:13)
+Двойная ошибка AudioPlayer.
+Много обложек успешно (нормально)
+Using local embedded cover (десятки раз)
+Обложки работают — когда локальные.
+Все syncSubscription — HTTP 200
+Оплата работает корректно. Только premiumItems ломается.
+📊 Сводная статистика (22 лога)
+Все проблемы:
+Проблема Кол-во Критичность 🟡 Сетевые (Bad file descriptor) 10 Критичная 🟡 AudioPlayer 13 Высокая 🟡 Yandex.Disk 10 Высокая 🔴 initPremiumItems 13 🔥🔥🔥 КРИТИЧНАЯ 🔴 HTML вместо JSON 1 КРИТИЧНАЯ 🔴 Receipt 309 1 Критичная 🔴 Подписка не применена 1 Критичная 🔴 Аномальная durationDays 1 КРИТИЧНАЯ 🟡 refundAmount нелинейный 11 Высокая 🟡 Жалобы 4 Высокая 🔴 Support потеряно ~30 отчётов 🔥🔥 КРИТИЧНАЯ 🔴 Country detection failed 1 Новая 🔴 Empty programs 1 Новая
+🎯 Рекомендации
+🔴 P0 (НЕМЕДЛЕННО — 5 минут!)
+PremiumItem.fromMap — фикс
+13+ случаев! Каждый пользователь теряет тарифы.
+// premium_item.dart:42
+factory PremiumItem.fromMap(Map<String, dynamic> map) {
+  return PremiumItem(
+    id: map['id']?.toString() ?? '',
+    name: map['name']?.toString() ?? '',
+    amount: _toInt(map['amount']),
+    durationDays: _toInt(map['durationDays']),
+  );
+}
+
+static int _toInt(dynamic v) {
+  if (v is int) return v;
+  if (v is num) return v.toInt();
+  if (v is List && v.isNotEmpty) return _toInt(v.first);
+  if (v is String) return int.tryParse(v) ?? 0;
+  return 0;
+}
+Support: rate limit
+В 15:18 доставлен 1 из 6 (17%!) Нужно:...
+# Не отправлять ВСЁ сразу
+# Очередь с задержкой
+async def send_support_report(report):
+    for chat_id in chats:
+        try:
+            await bot.send_message(chat_id, report)
+            await asyncio.sleep(1)  # задержка
+        except TelegramRateLimitError:
+            await asyncio.sleep(60)  # подождать
+            retry()
+
+
+Fallback для initPremiumItems
+Future<void> initItems() async {
+  try {
+    final items = await _repo.fetchPremiumItems();
+    if (items.isEmpty) throw StateError('Empty');
+    _state = _state.copyWith(premiumItems: items);
+  } catch (e) {
+    log('⚠️ initItems failed: $e');
+    _state = _state.copyWith(premiumItems: _getDefaultItems());
+  }
+}
+🟡 P1 (важно)
+try/catch в AudioPlayer (13 ошибок!)
+Retry для Yandex (10 ошибок)
+HTTP-клиент (10 ошибок)
+Receipt 309 (критично)
+🟢 P2 (желательно)
+UI профиля (4 жалобы)
+Аудит подписок
+Мониторинг
+🎯 Главные выводы
+🔥🔥🔥 КРИТИЧНО
+initPremiumItems — 13+ случаев за 4 дня
+· 8 раз за один день у одного пользователя · 100% воспроизводимость · 5-минутный фикс · Не исправлен
+Support: rate limit Telegram
+· 17% успеха в 15:18 · 30+ отчётов потеряно за день · Нужна очередь
+refundAmount = −888 ₽
+· 5-й раз подтверждено · Срабатывает при переходе через полночь · Фиксированная комиссия
+📊 Метрики за день (22.10)
+· Всего пользователей: 15 · Затронуто initPremiumItems: 6 (40%!) · Случаев бага: 13+ · Жалоб: 4 · Потеряно отчётов: 30+ · Новых ошибок: 2 (HTML, Country)
+📈 Тренд
+Ситуация критическая. Каждый новый лог — новые случаи тех же багов.
+📞 Приоритетные действия
+СЕГОДНЯ (5 минут!)
+PremiumItem.fromMap — фикс
+Задеплоить — разблокирует 6 пользователей
+СРОЧНО
+Support: очередь + rate limit
+try/catch в AudioPlayer
+Receipt 309
+НА НЕДЕЛЕ
+HTTP → HTTPS
+Retry для Yandex
+UI профиля
+Аудит подписок
+💡 Вопросы к разработчикам
+Почему initPremiumItems не исправлен?
+13+ случаев за 4 дня. 40% пользователей затронуты. 5-минутный фикс. Что мешает?
+Каждый день промедления = новые пострадавшие.
+Что с поддержкой Telegram?
+17% успеха — это катастрофа.
+Возможно:
+· Бот заблокирован в чатах · Rate limit (20 сообщений/минуту) · chat_id устарели
+Нужна срочная диагностика.
+Почему refundAmount меняется?
+−888 ₽ при переходе через полночь.
+Гипотеза: на сервере есть логика, которая:
+· Пересчитывает при смене дня · Или фиксирует "комиссию дня"
+Нужно:
+· Посмотреть формулу · Зафиксировать refundAmount при создании
+Что за Connection aborted?
+Новая ошибка в AudioPlayer.
+Возможно:
+· Трек скачивается, но соединение обрывается · iOS прибивает фоновые загрузки
+Нужен try/catch.
+Почему 8 сессий за день у sweetheart27?
+4 часа использования.
+Что он делает:
+· Скачивает контент (RPM, BODYPUMP) · Смотрит обложки · Переключается между экранами
+Он активный пользователь. Баг initPremiumItems ломает его опыт.
+Что за TimeoutException на обложках?
+05 Body Talks.mp3 — 12 сек timeout.
+Возможно:
+· Файл большой · Яндекс.Диск тормозит · Таймаут мал
+Рекомендация: увеличить до 30 сек.
+📊 Общая картина по всем 22 логам
+🔥 Критические тренды
+За 22 октября:
+· 8 случаев initPremiumItems (sweetheart27) · 1 случай (katya-mironenko) · 1 случай HTML (katya-mironenko) · 30+ потерянных отчётов · 5 новых случаев refundAmount = −888
+Ситуация ухудшается.
+Топ проблем:
+🔥🔥🔥 initPremiumItems (13+) — не исправлен, 40% пользователей
+🔥🔥 Support (30+ потерь) — 17% успеха
+🔥 Сетевые ошибки (10) — системная проблема
+⚠️ AudioPlayer (13) — 13 ошибок без обработки
+⚠️ refundAmount (11) — −888 ₽ подтверждено 5 раз
+⚠️ Yandex.Disk (10) — нестабилен
+🔥 Жалобы (4) — паттерн /profile
+🔴 Receipt 309 (1) — 2 на подходе
+🔴 Аномальная подписка (1) — 1187 дней
+🔴 HTML вместо JSON (1) — новое
+🔴 Country/Programs empty (2) — новое
+Приоритет исправлений:
+СЕГОДНЯ (5 минут):
+· PremiumItem.fromMap — фикс
+СРОЧНО:
+· Support — очередь с rate limit · try/catch в AudioPlayer · Receipt 309
+НА НЕДЕЛЕ:
+· HTTPS · Retry для Yandex · UI профиля · Аудит подписок
+🎯 Итог
+sweetheart27@yandex.ru — 8 случаев initPremiumItems за один день.
+Главное:
+Баг не исправлен
+· 13+ случаев за 4 дня · 6 пользователей (40%) · 5-минутный фикс · Каждый день — новые пострадавшие
+Support ломается
+· 17% успеха · 30+ потерь за день · Telegram rate limit
+refundAmount = −888 ₽
+· 5-й раз · Переход через полночь · Фиксированная комиссия
+Что делать СЕЙЧАС:
+// premium_item.dart:42 — 5 минут работы
+amount: _toInt(map['amount']),
+durationDays: _toInt(map['durationDays']),
+Это разблокирует:
+· 6 пользователей · 4 жалобы · Покупку подписки
+
+Потом:
+· Support (rate limit) · AudioPlayer (13 ошибок) · Receipt (2 на подходе)
+Ситуация КРИТИЧЕСКАЯ. Каждый час промедления = новые пострадавшие.

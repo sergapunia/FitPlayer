@@ -2,9 +2,7 @@
 import 'package:fitplayer_flutter/core/domain/services/dev_log.dart';
 
 import 'package:fitplayer_flutter/main.dart';
-import 'package:fitplayer_flutter/modules/media_service/domain/services/episode_access_service.dart';
 import 'package:fitplayer_flutter/modules/media_service/domain/services/folder_number_service.dart';
-import 'package:fitplayer_flutter/modules/payment/riverpod/premium_state.dart';
 import 'package:fitplayer_flutter/modules/yandex_disc/domain/repository/yandex_disc_repo.dart';
 import 'package:fitplayer_flutter/modules/yandex_disc/domain/services/yandex_disc_browse_service.dart';
 import 'package:fitplayer_flutter/modules/yandex_disc/riverpod/programms_name_provider.dart';
@@ -75,34 +73,6 @@ class YandexNotifier extends StateNotifier<YandexDiscState> {
         isDirectory: (f) => f.type == 'dir',
         descending: state.sortDescending,
       );
-      var novel = <String>{};
-      var locked = <String>{};
-      if (EpisodeAccessService.isProgramEpisodeList(
-        state.currentPath,
-        _baseFolder,
-      )) {
-        final groupKey = state.currentPath
-            .substring('disk:/$_baseFolder/'.length)
-            .replaceAll(RegExp(r'^/+'), '')
-            .split('/')
-            .first;
-        final access = EpisodeAccessService.evaluate(
-          groupKey: groupKey,
-          folders: sorted
-              .where((f) => f.type == 'dir')
-              .map((f) => (path: f.path, name: f.name)),
-          bypass: ref.read(premiumProvider).isAdmin,
-        );
-        novel = access.novelPaths;
-        locked = access.lockedPaths;
-        if (novel.isNotEmpty || locked.isNotEmpty) {
-          log(
-            'Episode access $groupKey: locked=${locked.length}, '
-            'novel=${novel.length}',
-            name: 'episode.access',
-          );
-        }
-      }
       final withPreview = sorted.where((f) => f.preview != null).length;
       log(
         'Loaded ${sorted.length} items, $withPreview with preview '
@@ -112,8 +82,8 @@ class YandexNotifier extends StateNotifier<YandexDiscState> {
       state = state.copyWith(
         files: sorted,
         loading: false,
-        novelFolderPaths: novel,
-        lockedFolderPaths: locked,
+        novelFolderPaths: {},
+        lockedFolderPaths: {},
       );
     } catch (e) {
       state = state.copyWith(
@@ -123,11 +93,6 @@ class YandexNotifier extends StateNotifier<YandexDiscState> {
         lockedFolderPaths: {},
       );
     }
-  }
-
-  bool isFolderLocked(String path) {
-    if (ref.read(premiumProvider).isAdmin) return false;
-    return state.lockedFolderPaths.contains(path);
   }
 
   void toggleSort() {
@@ -144,10 +109,6 @@ class YandexNotifier extends StateNotifier<YandexDiscState> {
   }
 
   void openFolder(DiskResource folder) {
-    if (isFolderLocked(folder.path)) {
-      log('Blocked locked episode: ${folder.path}', name: 'episode.access');
-      return;
-    }
     if (_browse.canOpenFolder(
       folder: folder,
       defaultPath: _defaultPat,

@@ -13,9 +13,13 @@ from payments.domain.models.schemas import (
     PendingPayment,
     RenewCycleResult,
     SubscriptionData,
+    SubscriptionPlanItem,
+    SubscriptionPlansResponse,
     SubscriptionStatusResponse,
 )
 from payments.domain.repository.firebase_payment_repo import FirebasePaymentRepository
+from payments.domain.services.value_parse import as_int as _as_int
+from payments.domain.services.value_parse import payable_plans
 from payments.domain.repository.tinkoff_repo import TinkoffRepository
 from payments.domain.services.operation_trace import OperationTrace
 from config.settings import settings
@@ -44,7 +48,8 @@ class PaymentService:
         self._firebase = firebase or FirebasePaymentRepository()
 
     def _notification_url(self) -> Optional[str]:
-        base = (settings.public_base_url or "").strip().rstrip("/")
+        # Совместимость со старыми деплоями, где в Settings ещё нет public_base_url.
+        base = str(getattr(settings, "public_base_url", "") or "").strip().rstrip("/")
         if not base:
             return None
         return f"{base}/payments/notification"
@@ -226,11 +231,8 @@ class PaymentService:
         if not plan:
             return self._init_fail(trace, "PLAN_NOT_FOUND", "Тариф подписки не найден")
 
-        try:
-            amount = int(plan.get("amount", 0))
-            duration_days = int(plan.get("durationDays", 0))
-        except (TypeError, ValueError):
-            return self._init_fail(trace, "INVALID_PLAN", "Некорректные параметры тарифа")
+        amount = _as_int(plan.get("amount"))
+        duration_days = _as_int(plan.get("durationDays"))
 
         # Длительность с фронта принимаем только в debug (test-терминал).
         # На проде всегда период из тарифа Firebase (обычно месяц).
@@ -734,6 +736,18 @@ class PaymentService:
             logs=trace.logs,
             details=trace.details,
         )
+
+    def list_plans(self) -> SubscriptionPlansResponse:
+        items = [
+            SubscriptionPlanItem(
+                id=plan["id"],
+                name=plan["name"],
+                amount=plan["amount"],
+                durationDays=plan["durationDays"],
+            )
+            for plan in payable_plans(self._firebase.list_subscription_plans())
+        ]
+        return SubscriptionPlansResponse(items=items)
 
     async def sync_subscription(
         self,

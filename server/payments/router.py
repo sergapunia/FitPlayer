@@ -13,6 +13,7 @@ from payments.domain.models.schemas import (
     InitPaymentRequest,
     InitPaymentResponse,
     PaymentStatusResponse,
+    SubscriptionPlansResponse,
     SubscriptionStatusResponse,
     TraceLogEntry,
 )
@@ -197,6 +198,28 @@ async def cancel_subscription(body: CancelSubscriptionRequest) -> CancelSubscrip
         raise _http_from_payment_error(exc) from exc
     except Exception as exc:  # noqa: BLE001
         logger.exception("cancel_subscription unexpected error")
+        entry = TraceLogEntry(
+            level="error",
+            step="unexpected",
+            message=str(exc),
+            timestampMs=int(time.time() * 1000),
+        )
+        raise HTTPException(
+            status_code=500,
+            detail=_error_detail(
+                code="INTERNAL_ERROR",
+                message=str(exc),
+                logs=[entry],
+            ),
+        ) from exc
+
+
+@router.get("/plans", response_model=SubscriptionPlansResponse)
+async def list_plans() -> SubscriptionPlansResponse:
+    try:
+        return _service.list_plans()
+    except Exception as exc:  # noqa: BLE001
+        logger.exception("list_plans unexpected error")
         entry = TraceLogEntry(
             level="error",
             step="unexpected",

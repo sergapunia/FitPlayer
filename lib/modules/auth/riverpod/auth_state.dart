@@ -4,6 +4,7 @@ import 'package:fitplayer_flutter/core/routes/go_router_service.dart';
 import 'package:fitplayer_flutter/modules/auth/domain/models/user_model.dart';
 import 'package:fitplayer_flutter/modules/auth/domain/repository/auth_repo.dart';
 import 'package:fitplayer_flutter/modules/auth/domain/services/auth_error_mapper.dart';
+import 'package:fitplayer_flutter/modules/auth/domain/use_case/firebase_auth_service.dart';
 import 'package:fitplayer_flutter/modules/auth/riverpod/uid_state.dart';
 import 'package:fitplayer_flutter/modules/auth/riverpod/user_info_provider.dart';
 import 'package:fitplayer_flutter/modules/payment/riverpod/premium_state.dart';
@@ -26,6 +27,8 @@ class AuthNotifier extends StateNotifier<AuthState> {
             isLoading: false,
             isRegistrate: false,
             awaitingEmailVerification: false,
+            verificationJustSent: false,
+            pendingEmail: null,
             infoMessage: null,
           ),
         );
@@ -36,8 +39,30 @@ class AuthNotifier extends StateNotifier<AuthState> {
       isLoading: false,
       isRegistrate: false,
       awaitingEmailVerification: false,
+      verificationJustSent: false,
+      pendingEmail: null,
       infoMessage: null,
     );
+  }
+
+  /// Чистая форма входа: незавершённую verify-сессию сбрасываем.
+  Future<void> resetToCredentialsForm() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user != null && !user.emailVerified) {
+      try {
+        await FirebaseAuthService.shared.signOut();
+      } catch (_) {}
+      ref.read(uidUserFirebase.notifier).clear();
+    }
+    initEmpty();
+  }
+
+  Future<void> backToCredentialsForm() async {
+    try {
+      await FirebaseAuthService.shared.signOut();
+    } catch (_) {}
+    ref.read(uidUserFirebase.notifier).clear();
+    initEmpty();
   }
 
   Future<bool> loginUser(String email, String password) async {
@@ -45,19 +70,12 @@ class AuthNotifier extends StateNotifier<AuthState> {
       return false;
     }
     final code = await AuthRepo.loginUser(email, password);
-    if (code == 'email-not-verified') {
-      state = state.copyWith(
-        awaitingEmailVerification: true,
-        error: null,
-        infoMessage: _errorMapper.map('email-not-verified'),
-      );
-      return false;
-    }
     final result = _errorMapper.map(code);
     if (result != 'ok') {
       state = state.copyWith(
         error: result,
         awaitingEmailVerification: false,
+        verificationJustSent: false,
         infoMessage: null,
       );
       return false;
@@ -74,6 +92,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
       state = state.copyWith(
         error: _errorMapper.map(code),
         awaitingEmailVerification: false,
+        verificationJustSent: false,
         infoMessage: null,
       );
       return false;
@@ -81,8 +100,10 @@ class AuthNotifier extends StateNotifier<AuthState> {
     if (code == 'verify-email-sent') {
       state = state.copyWith(
         awaitingEmailVerification: true,
+        verificationJustSent: true,
+        pendingEmail: email.trim(),
         error: null,
-        infoMessage: _errorMapper.map('verify-email-sent'),
+        infoMessage: null,
       );
       return false;
     }
@@ -96,17 +117,15 @@ class AuthNotifier extends StateNotifier<AuthState> {
   }
 
   Future<void> resendVerificationEmail() async {
-    state = state.copyWith(isLoading: true, error: null);
+    state = state.copyWith(isLoading: true, error: null, infoMessage: null);
     final code = await AuthRepo.resendVerificationEmail();
+    final ok = code == 'verify-email-sent' || code == 'ok';
     state = state.copyWith(
       isLoading: false,
       awaitingEmailVerification: true,
-      infoMessage: code == 'verify-email-sent' || code == 'ok'
-          ? _errorMapper.map('verify-email-sent')
-          : null,
-      error: code == 'verify-email-sent' || code == 'ok'
-          ? null
-          : _errorMapper.map(code),
+      verificationJustSent: ok,
+      infoMessage: ok ? 'Письмо отправлено повторно' : null,
+      error: ok ? null : _errorMapper.map(code),
     );
   }
 
@@ -123,6 +142,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
     }
     state = state.copyWith(
       awaitingEmailVerification: false,
+      verificationJustSent: false,
       infoMessage: null,
       error: null,
     );
@@ -147,12 +167,12 @@ class AuthNotifier extends StateNotifier<AuthState> {
   }
 
   Future<void> updateProvidersUser() async {
-    ref.read(premiumProvider.notifier).init();
     String? id = ref.read(uidUserFirebase);
     if (id != null) {
       UserModel? user = await AuthRepo.userExist('Users', id);
       ref.read(userDataProvider.notifier).update((o) => user);
     }
+    await ref.read(premiumProvider.notifier).init();
   }
 
   bool _chekEmptyValidate(String email, String password) {
@@ -170,19 +190,8 @@ class AuthNotifier extends StateNotifier<AuthState> {
       error: null,
       infoMessage: null,
       awaitingEmailVerification: false,
+      verificationJustSent: false,
     );
-  }
-
-  /// Если юзер уже вошёл, но почта не подтверждена (редирект на /auth).
-  void syncPendingVerificationFromSession() {
-    final user = FirebaseAuth.instance.currentUser;
-    if (user != null && !user.emailVerified) {
-      state = state.copyWith(
-        awaitingEmailVerification: true,
-        infoMessage: _errorMapper.map('email-not-verified'),
-        error: null,
-      );
-    }
   }
 
   Future<void> auth(String email, String password, BuildContext context) async {
@@ -213,6 +222,8 @@ class AuthState {
   final bool isLoading;
   final String? error;
   final bool awaitingEmailVerification;
+  final bool verificationJustSent;
+  final String? pendingEmail;
   final String? infoMessage;
 
   const AuthState({
@@ -220,6 +231,8 @@ class AuthState {
     required this.isLoading,
     required this.error,
     this.awaitingEmailVerification = false,
+    this.verificationJustSent = false,
+    this.pendingEmail,
     this.infoMessage,
   });
 
@@ -230,6 +243,8 @@ class AuthState {
     bool? isLoading,
     Object? error = _unset,
     bool? awaitingEmailVerification,
+    bool? verificationJustSent,
+    Object? pendingEmail = _unset,
     Object? infoMessage = _unset,
   }) {
     return AuthState(
@@ -238,6 +253,10 @@ class AuthState {
       error: identical(error, _unset) ? this.error : error as String?,
       awaitingEmailVerification:
           awaitingEmailVerification ?? this.awaitingEmailVerification,
+      verificationJustSent: verificationJustSent ?? this.verificationJustSent,
+      pendingEmail: identical(pendingEmail, _unset)
+          ? this.pendingEmail
+          : pendingEmail as String?,
       infoMessage: identical(infoMessage, _unset)
           ? this.infoMessage
           : infoMessage as String?,

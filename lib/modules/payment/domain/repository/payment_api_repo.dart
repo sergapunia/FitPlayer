@@ -1,8 +1,12 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
+
 import 'package:fitplayer_flutter/core/domain/services/api_config.dart';
 import 'package:fitplayer_flutter/core/domain/services/session_log_service.dart';
 import 'package:fitplayer_flutter/modules/payment/domain/models/payment_api_results.dart';
 import 'package:fitplayer_flutter/modules/payment/domain/models/payment_data_model.dart';
+import 'package:fitplayer_flutter/modules/payment/domain/models/premium_item.dart';
 import 'package:fitplayer_flutter/modules/payment/domain/models/status_pay_model.dart';
 import 'package:fitplayer_flutter/modules/payment/domain/models/subscription_user_model.dart';
 import 'package:http/http.dart' as http;
@@ -29,6 +33,42 @@ class PaymentApiRepo {
   Map<String, String> _debugQuery() => {
         'isDebug': ApiConfig.useDebugTinkoffTerminal.toString(),
       };
+
+  static const _retryableClientErrors = [
+    'Bad file descriptor',
+    'Connection reset',
+    'Connection closed',
+    'Connection refused',
+    'Software caused connection abort',
+    'Operation timed out',
+    'TimeoutException',
+    'Failed host lookup',
+  ];
+
+  bool _isRetryableClientError(Object e) {
+    final text = e.toString();
+    if (e is SocketException || e is TimeoutException) return true;
+    return _retryableClientErrors.any(text.contains);
+  }
+
+  Future<T?> _withRetry<T>(
+    Future<T?> Function() action, {
+    int attempts = 3,
+    Duration delay = const Duration(milliseconds: 400),
+  }) async {
+    Object? lastError;
+    for (var i = 0; i < attempts; i++) {
+      try {
+        return await action();
+      } catch (e) {
+        lastError = e;
+        final canRetry = i < attempts - 1 && _isRetryableClientError(e);
+        if (!canRetry) rethrow;
+        await Future<void>.delayed(delay * (i + 1));
+      }
+    }
+    throw lastError ?? StateError('retry failed');
+  }
 
   void _logServerTrace(String operation, Map<String, dynamic> map) {
     final logs = _parseLogs(map['logs']);
@@ -107,6 +147,37 @@ class PaymentApiRepo {
       return SubscriptionUserModel.fromMap(Map<String, dynamic>.from(raw));
     }
     return null;
+  }
+
+  Future<List<PremiumItem>> fetchPremiumItems() async {
+    try {
+      return await _withRetry(() async {
+        final response = await http.get(
+          _uri('/payments/plans'),
+          headers: {'Accept': 'application/json'},
+        );
+        appLog(
+          'fetchPremiumItems HTTP ${response.statusCode}',
+          name: 'payments.client',
+        );
+        if (response.statusCode < 200 || response.statusCode > 299) {
+          _logHttpError('fetchPremiumItems', response);
+          return const <PremiumItem>[];
+        }
+        final decoded = jsonDecode(response.body);
+        return PremiumItem.parsePlansResponse(decoded);
+      }) ??
+          const <PremiumItem>[];
+    } catch (e, st) {
+      appLog(
+        'fetchPremiumItems error: $e',
+        name: 'payments.client',
+        level: 'error',
+        error: e,
+        stackTrace: st,
+      );
+      return const <PremiumItem>[];
+    }
   }
 
   Future<InitPaymentResult> initPayment({
@@ -246,30 +317,32 @@ class PaymentApiRepo {
     required String userId,
   }) async {
     try {
-      final response = await http.get(
-        _uri('/payments/subscription/$userId', _debugQuery()),
-        headers: {'Accept': 'application/json'},
-      );
-      appLog('syncSubscription HTTP ${response.statusCode}', name: 'payments.client');
-      if (response.statusCode < 200 || response.statusCode > 299) {
-        _logHttpError('syncSubscription', response);
-        return null;
-      }
-      final map = jsonDecode(response.body) as Map<String, dynamic>;
-      _logServerTrace('syncSubscription', map);
-      return SubscriptionSyncResult(
-        active: map['active'] == true,
-        expiredAndCleared: map['expiredAndCleared'] == true,
-        renewed: map['renewed'] == true,
-        autoRenew: map['autoRenew'] == true,
-        remainingMs: (map['remainingMs'] as num?)?.toInt() ?? 0,
-        refundAmount: (map['refundAmount'] as num?)?.toInt() ?? 0,
-        subscription: _parseSubscription(map['subscription']),
-        message: map['message']?.toString() ?? '',
-        errorCode: map['errorCode']?.toString() ?? '',
-        logs: _parseLogs(map['logs']),
-        details: _parseDetails(map['details']),
-      );
+      return await _withRetry(() async {
+        final response = await http.get(
+          _uri('/payments/subscription/$userId', _debugQuery()),
+          headers: {'Accept': 'application/json'},
+        );
+        appLog('syncSubscription HTTP ${response.statusCode}', name: 'payments.client');
+        if (response.statusCode < 200 || response.statusCode > 299) {
+          _logHttpError('syncSubscription', response);
+          return null;
+        }
+        final map = jsonDecode(response.body) as Map<String, dynamic>;
+        _logServerTrace('syncSubscription', map);
+        return SubscriptionSyncResult(
+          active: map['active'] == true,
+          expiredAndCleared: map['expiredAndCleared'] == true,
+          renewed: map['renewed'] == true,
+          autoRenew: map['autoRenew'] == true,
+          remainingMs: (map['remainingMs'] as num?)?.toInt() ?? 0,
+          refundAmount: (map['refundAmount'] as num?)?.toInt() ?? 0,
+          subscription: _parseSubscription(map['subscription']),
+          message: map['message']?.toString() ?? '',
+          errorCode: map['errorCode']?.toString() ?? '',
+          logs: _parseLogs(map['logs']),
+          details: _parseDetails(map['details']),
+        );
+      });
     } catch (e, st) {
       appLog('syncSubscription error: $e', name: 'payments.client', level: 'error', error: e, stackTrace: st);
       return null;

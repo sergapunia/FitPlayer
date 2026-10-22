@@ -1,6 +1,8 @@
 // ignore_for_file: public_member_api_docs, sort_constructors_first
 import 'dart:convert';
 
+import 'package:fitplayer_flutter/modules/payment/domain/services/map_value_parser.dart';
+
 class SubscriptionUserModel {
   final String idSubscription;
   final String idUser;
@@ -72,37 +74,21 @@ class SubscriptionUserModel {
     };
   }
 
-  static int _asInt(dynamic value, [int fallback = 0]) {
-    if (value is int) return value;
-    if (value is num) return value.toInt();
-    if (value is String) return int.tryParse(value) ?? fallback;
-    return fallback;
-  }
-
-  static String _asString(dynamic value, [String fallback = '']) {
-    if (value == null) return fallback;
-    return value.toString();
-  }
-
-  static bool _asBool(dynamic value, [bool fallback = true]) {
-    if (value is bool) return value;
-    if (value == null) return fallback;
-    return value.toString().toLowerCase() != 'false';
-  }
-
   factory SubscriptionUserModel.fromMap(Map<String, dynamic> map) {
     return SubscriptionUserModel(
-      idSubscription: _asString(map['idSubscription']),
-      idUser: _asString(map['idUser']),
-      paymentId: _asString(map['paymentId']),
-      dateStart: _asInt(map['dateStart']),
-      dateEnd: _asInt(map['dateEnd']),
-      amount: _asInt(map['amount']),
-      name: _asString(map['name']),
-      durationDays: _asInt(map['durationDays']),
-      isActive: _asBool(map['isActive'], true),
-      autoRenew: _asBool(map['autoRenew'], true),
-      rebillId: _asString(map['rebillId']),
+      idSubscription: MapValueParser.toText(map['idSubscription']),
+      idUser: MapValueParser.toText(map['idUser']),
+      paymentId: MapValueParser.toText(map['paymentId']),
+      dateStart: MapValueParser.toEpochMs(map['dateStart']) ??
+          MapValueParser.toInt(map['dateStart']),
+      dateEnd: MapValueParser.toEpochMs(map['dateEnd']) ??
+          MapValueParser.toInt(map['dateEnd']),
+      amount: MapValueParser.toInt(map['amount']),
+      name: MapValueParser.toText(map['name']),
+      durationDays: MapValueParser.toInt(map['durationDays']),
+      isActive: MapValueParser.toBool(map['isActive'], true),
+      autoRenew: MapValueParser.toBool(map['autoRenew'], true),
+      rebillId: MapValueParser.toText(map['rebillId']),
     );
   }
 

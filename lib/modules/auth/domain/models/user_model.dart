@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fitplayer_flutter/modules/payment/domain/models/subscription_user_model.dart';
+import 'package:fitplayer_flutter/modules/payment/domain/services/map_value_parser.dart';
 
 class UserModel {
   final String email;
@@ -37,13 +38,15 @@ class UserModel {
   UserModel copyWith({
     String? email,
     Timestamp? createDate,
-    SubscriptionUserModel? subscription,
+    Object? subscription = _unset,
     Object? telegramNick = _unset,
   }) {
     return UserModel(
       email: email ?? this.email,
       createDate: createDate ?? this.createDate,
-      subscription: subscription ?? this.subscription,
+      subscription: identical(subscription, _unset)
+          ? this.subscription
+          : subscription as SubscriptionUserModel?,
       telegramNick: identical(telegramNick, _unset)
           ? this.telegramNick
           : telegramNick as String?,
@@ -70,17 +73,26 @@ class UserModel {
     };
   }
 
+  static Timestamp? _asTimestamp(dynamic value) {
+    if (value == null) return null;
+    if (value is Timestamp) return value;
+    final ms = MapValueParser.toEpochMs(value);
+    if (ms == null) return null;
+    return Timestamp.fromMillisecondsSinceEpoch(ms);
+  }
+
   factory UserModel.fromShared(Map<String, dynamic> map) {
+    SubscriptionUserModel? subscription;
+    final rawSub = map['subscription'];
+    if (rawSub is Map) {
+      subscription = SubscriptionUserModel.fromMap(
+        Map<String, dynamic>.from(rawSub),
+      );
+    }
     return UserModel(
       email: map['email'] ?? '',
-      createDate: map['createDate'] != null
-          ? Timestamp.fromMillisecondsSinceEpoch(map['createDate'] as int)
-          : null,
-      subscription: map['subscription'] != null
-          ? SubscriptionUserModel.fromMap(
-              Map<String, dynamic>.from(map['subscription'] as Map),
-            )
-          : null,
+      createDate: _asTimestamp(map['createDate']),
+      subscription: subscription,
       telegramNick: map['telegramNick']?.toString(),
     );
   }
@@ -97,7 +109,7 @@ class UserModel {
     }
     return UserModel(
       email: map['email'] ?? '',
-      createDate: map['createDate'],
+      createDate: _asTimestamp(map['createDate']),
       subscription: subscription,
       telegramNick: map['telegramNick']?.toString(),
     );

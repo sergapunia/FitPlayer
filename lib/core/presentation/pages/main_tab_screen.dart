@@ -8,6 +8,7 @@ import 'package:fitplayer_flutter/modules/audio_player/riverpod/audio_player_ser
 import 'package:fitplayer_flutter/modules/local_datasource/riverpod/local_data_state.dart';
 import 'package:fitplayer_flutter/modules/media_service/presentation/widgets/download_window_widget.dart';
 import 'package:fitplayer_flutter/modules/media_service/riverpod/local_files_stat.dart';
+import 'package:fitplayer_flutter/modules/payment/domain/services/subscription_status_service.dart';
 import 'package:fitplayer_flutter/modules/payment/presentation/pages/dont_active_subscription_body.dart';
 import 'package:fitplayer_flutter/modules/payment/riverpod/premium_state.dart';
 import 'package:fitplayer_flutter/modules/video_player/presentation/widgets/window_video_palyer.dart';
@@ -91,9 +92,11 @@ class _MainTabScreenState extends ConsumerState<MainTabScreen> {
     ref.watch(localFilesProvider);
     GoRouterState.of(context).matchedLocation;
 
-    final isActive = premium.premiumDuration != null ||
-        premium.demoDuration != null ||
-        premium.isAdmin;
+    final isActive = const SubscriptionStatusService().isContentUnlocked(
+      premiumDuration: premium.premiumDuration,
+      demoDuration: premium.demoDuration,
+      isAdmin: premium.isAdmin,
+    );
     final playerVisible =
         (player.isTrackView || player.isLoad) && !player.isExpanded;
 

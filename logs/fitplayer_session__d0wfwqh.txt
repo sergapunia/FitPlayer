@@ -1,0 +1,88 @@
+=== Fit Player session start 2026-08-18T08:32:02.893257 ===
+[2026-08-18T08:32:02.893784][info][session] SessionLogService initialized
+[2026-08-18T08:32:02.899218][info][main] App starting
+[2026-08-18T08:32:06.511975][info][log] User IP: 91.79.197.190
+[2026-08-18T08:32:06.512045][info][log] Country: Russian Federation
+[2026-08-18T08:32:06.512055][info][log] Country Code: RU
+[2026-08-18T08:32:06.512062][info][log] User is from Russia
+[2026-08-18T08:32:06.530966][info][log] NAVIGATOR PATH: /yandexMain
+[2026-08-18T08:32:06.567345][info][log] GET local files from dir Directory: '/var/mobile/Containers/Data/Application/DA9575DF-22E7-4D3E-AAFC-7FE0D5D5BD78/Documents/downloads'
+[2026-08-18T08:32:07.073653][info][cover] Loaded 19 items, 0 with preview at disk:/LM/
+[2026-08-18T08:32:07.074098][info][log] Update list programms : [BODYATTACK, BODYBALANCE, BODYCOMBAT, BODYJAM, BODYPUMP, BODYPUMP HEAVY, BODYSTEP, CEREMONY, CORE, DANCE, GRIT, PILATES, RPM, SHAPES, SPRINT, STRENGTH DEVELOPMENT, TONE, TRIP, YOGA]
+[2026-08-18T08:32:07.932920][info][log] Start state user:
+uid:yVvlyyRAMcRddoS4asIZReDu9JF3
+info:User(displayName: null, email: ukalapo4ka.1507@gmail.com, isEmailVerified: false, isAnonymous: false, metadata: UserMetadata(creationTime: 2026-02-14 20:21:40.616Z, lastSignInTime: 2026-02-15 05:45:21.127Z), phoneNumber: null, photoURL: null, providerData, [UserInfo(displayName: null, email: ukalapo4ka.1507@gmail.com, phoneNumber: null, photoURL: null, providerId: password, uid: ukalapo4ka.1507@gmail.com)], refreshToken: AMf-vBxsvCsE8ja-bAaEKSseUIaGPnl3U9w9XCYLsGsicADZOb059OKbCywd4ebLn2OAF3xDzp5dOGuNFNvr2l2R4Q0ju4ZCa9EZ1G4C971E3hT5sxC7kHTRzzuLQcVSVmlFIB4oJzqazofCbYhls_bpGXtzGeshwLEg6TDfNxN4-nrtDc3t4xcmypUXAU_Yt17kmWk-kfKFTx4L3DBIS0ArGQ1mbTaleQ, tenantId: null, uid: yVvlyyRAMcRddoS4asIZReDu9JF3)
+data:UserModel(email: ukalapo4ka.1507@gmail.com, telegramNick: null, createDate: Timestamp(seconds=1771100502, nanoseconds=270000000), subscription: SubscriptionUserModel(idSubscription: NsycKuSZi0R1AkofknST, idUser: yVvlyyRAMcRddoS4asIZReDu9JF3, paymentId: 9033500795, dateStart: 1786548897445, dateEnd: 1791732897445, amount: 30000, name: 1 Месяц, durationDays: 30, isActive: true, autoRenew: true))
+[2026-08-18T08:32:08.578659][info][payments.client] syncSubscription HTTP 200
+[2026-08-18T08:32:08.578938][info][payments.server] [syncSubscription] server details: {"operation":"sync_subscription","userId":"yVvlyyRAMcRddoS4asIZReDu9JF3","subscription":{"idSubscription":"NsycKuSZi0R1AkofknST","idUser":"yVvlyyRAMcRddoS4asIZReDu9JF3","paymentId":"9033500795","dateStart":1786548897445,"dateEnd":1791732897445,"amount":30000,"name":"1 Месяц","durationDays":30,"isActive":true,"updatedAtMs":1786548897445,"rebillId":"1856690552","autoRenew":true,"customerKey":"yVvlyyRAMcRddoS4asIZReDu9JF3","lastChargeAtMs":1786548897445,"lastChargeStatus":"CONFIRMED","renewAttempts":0,"isDebug":false,"durationMs":0},"remainingMs":4708968859,"nowMs":1787023928586,"requestIsDebug":false,"storedIsDebug":false,"refundAmount":30000}
+[2026-08-18T08:32:08.578961][info][payments.server.syncSubscription] [info] start: Старт операции sync_subscription | {userId: yVvlyyRAMcRddoS4asIZReDu9JF3}
+[2026-08-18T08:32:08.578970][info][payments.server.syncSubscription] [info] subscription_loaded: Подписка загружена | {remainingMs: 4708968859, autoRenew: true, hasRebillId: true}
+[2026-08-18T08:32:08.578981][info][payments.server.syncSubscription] [info] finish: Подписка активна
+[2026-08-18T08:32:09.030020][info][log] Is connect interner: true
+[2026-08-18T08:32:09.446490][info][log] Demo истекло (createDate=2026-02-15 01:21:42.270, остаток -4351 ч)
+[2026-08-18T08:32:09.446592][info][log] Осталось времени до конца подписки: 54д 12ч 2м 47с
+[2026-08-18T08:32:09.446610][info][log] С момента покупки подписки прошло: 5 дней
+[2026-08-18T08:32:09.866064][info][log] Status premium:
+isAdmin: false
+isLoading: true
+complitedPremiumDays:5
+premiumItems:[PremiumItem(id: NsycKuSZi0R1AkofknST, name: 1 Месяц, amount: 30000, durationDays: 30), PremiumItem(id: RpHtgkeECgUdDz3nvx7q, name: 3 Месяца, amount: 79900, durationDays: 90), PremiumItem(id: HrcmldkLFY0MckNfaLUp, name: 1 Год, amount: 299900, durationDays: 365)]
+demoDuration:null
+premiumDuration:1308:02:47.998419
+isPremium:true
+[2026-08-18T08:32:12.622452][info][log] Open Folder: from disk:/LM/ to disk:/LM/BODYPUMP
+[2026-08-18T08:32:12.622633][info][log] Stack path: [disk:/LM/]
+[2026-08-18T08:32:12.629947][info][log] Is connect interner: true
+[2026-08-18T08:32:13.392781][info][cover] Loaded 72 items, 0 with preview at disk:/LM/BODYPUMP
+[2026-08-18T08:32:13.397457][info][log] Is connect interner: true
+[2026-08-18T08:32:23.240466][info][log] Open Folder: from disk:/LM/BODYPUMP to disk:/LM/BODYPUMP/BODYPUMP 95
+[2026-08-18T08:32:23.240765][info][log] Stack path: [disk:/LM/, disk:/LM/BODYPUMP]
+[2026-08-18T08:32:23.248318][info][log] Is connect interner: true
+[2026-08-18T08:32:23.812867][info][cover] Folder cover from current disk:/LM/BODYPUMP/BODYPUMP 95
+[2026-08-18T08:32:23.813050][info][cover] Loaded 3 items, 2 with preview at disk:/LM/BODYPUMP/BODYPUMP 95
+[2026-08-18T08:32:23.814721][info][log] Is connect interner: true
+[2026-08-18T08:32:24.334809][info][cover] Music folder cover from first track: 01 .mp3
+[2026-08-18T08:32:25.365402][info][log] Open Folder: from disk:/LM/BODYPUMP/BODYPUMP 95 to disk:/LM/BODYPUMP/BODYPUMP 95/MUSIC
+[2026-08-18T08:32:25.365569][info][log] Stack path: [disk:/LM/, disk:/LM/BODYPUMP, disk:/LM/BODYPUMP/BODYPUMP 95]
+[2026-08-18T08:32:25.365784][info][cover] Folder cover from parent disk:/LM/BODYPUMP/BODYPUMP 95 for disk:/LM/BODYPUMP/BODYPUMP 95/MUSIC
+[2026-08-18T08:32:25.365985][info][cover] Loaded 10 items, 0 with preview at disk:/LM/BODYPUMP/BODYPUMP 95/MUSIC
+[2026-08-18T08:32:25.373642][info][log] Is connect interner: true
+[2026-08-18T10:40:44.299483][info][payments.client] syncSubscription HTTP 200
+[2026-08-18T10:40:44.299875][info][payments.server] [syncSubscription] server details: {"operation":"sync_subscription","userId":"yVvlyyRAMcRddoS4asIZReDu9JF3","subscription":{"idSubscription":"NsycKuSZi0R1AkofknST","idUser":"yVvlyyRAMcRddoS4asIZReDu9JF3","paymentId":"9033500795","dateStart":1786548897445,"dateEnd":1791732897445,"amount":30000,"name":"1 Месяц","durationDays":30,"isActive":true,"updatedAtMs":1786548897445,"rebillId":"1856690552","autoRenew":true,"customerKey":"yVvlyyRAMcRddoS4asIZReDu9JF3","lastChargeAtMs":1786548897445,"lastChargeStatus":"CONFIRMED","renewAttempts":0,"isDebug":false,"durationMs":0},"remainingMs":4701253298,"nowMs":1787031644147,"requestIsDebug":false,"storedIsDebug":false,"refundAmount":30000}
+[2026-08-18T10:40:44.299926][info][payments.server.syncSubscription] [info] start: Старт операции sync_subscription | {userId: yVvlyyRAMcRddoS4asIZReDu9JF3}
+[2026-08-18T10:40:44.299941][info][payments.server.syncSubscription] [info] subscription_loaded: Подписка загружена | {remainingMs: 4701253298, autoRenew: true, hasRebillId: true}
+[2026-08-18T10:40:44.299960][info][payments.server.syncSubscription] [info] finish: Подписка активна
+[2026-08-18T11:51:04.890950][info][log] Demo истекло (createDate=2026-02-15 01:21:42.270, остаток -4354 ч)
+[2026-08-18T11:51:04.891263][info][log] Осталось времени до конца подписки: 54д 8ч 43м 52с
+[2026-08-18T11:51:04.891283][info][log] С момента покупки подписки прошло: 5 дней
+[2026-08-18T11:51:05.204491][info][log] Status premium:
+isAdmin: false
+isLoading: false
+complitedPremiumDays:5
+premiumItems:[PremiumItem(id: NsycKuSZi0R1AkofknST, name: 1 Месяц, amount: 30000, durationDays: 30), PremiumItem(id: RpHtgkeECgUdDz3nvx7q, name: 3 Месяца, amount: 79900, durationDays: 90), PremiumItem(id: HrcmldkLFY0MckNfaLUp, name: 1 Год, amount: 299900, durationDays: 365)]
+demoDuration:null
+premiumDuration:1304:43:52.553771
+isPremium:true
+[2026-08-18T11:51:30.961742][error][zone] Uncaught zone error: ClientException: Bad file descriptor, uri=https://cloud-api.yandex.net/v1/disk/resources/download?path=disk%3A%2FLM%2FBODYPUMP%2FBODYPUMP+95%2FMUSIC%2F05+.mp3
+  error: ClientException: Bad file descriptor, uri=https://cloud-api.yandex.net/v1/disk/resources/download?path=disk%3A%2FLM%2FBODYPUMP%2FBODYPUMP+95%2FMUSIC%2F05+.mp3
+  stack: #0      IOClient.send (package:http/src/io_client.dart:229)
+<asynchronous suspension>
+#1      BaseClient._sendUnstreamed (package:http/src/base_client.dart:93)
+<asynchronous suspension>
+#2      _withClient (package:http/http.dart:168)
+<asynchronous suspension>
+#3      YandexDiskAPI.getDownloadUrl (package:fitplayer_flutter/modules/yandex_disc/domain/repository/yandex_disk_api.dart:356)
+<asynchronous suspension>
+#4      YandexDiskAPI.getDirectVideoUrl (package:fitplayer_flutter/modules/yandex_disc/domain/repository/yandex_disk_api.dart:349)
+<asynchronous suspension>
+#5      AudioPlayerController._playPlaylist (package:fitplayer_flutter/modules/audio_player/riverpod/audio_player_service.dart:212)
+<asynchronous suspension>
+#6      AudioPlayerController.playAudiosForYandexDir (package:fitplayer_flutter/modules/audio_player/riverpod/audio_player_service.dart:129)
+<asynchronous suspension>
+
+[2026-08-18T11:51:32.122201][info][payments.client] syncSubscription HTTP 200
+[2026-08-18T11:51:32.122527][info][payments.server] [syncSubscription] server details: {"operation":"sync_subscription","userId":"yVvlyyRAMcRddoS4asIZReDu9JF3","subscription":{"idSubscription":"NsycKuSZi0R1AkofknST","idUser":"yVvlyyRAMcRddoS4asIZReDu9JF3","paymentId":"9033500795","dateStart":1786548897445,"dateEnd":1791732897445,"amount":30000,"name":"1 Месяц","durationDays":30,"isActive":true,"updatedAtMs":1786548897445,"rebillId":"1856690552","autoRenew":true,"customerKey":"yVvlyyRAMcRddoS4asIZReDu9JF3","lastChargeAtMs":1786548897445,"lastChargeStatus":"CONFIRMED","renewAttempts":0,"isDebug":false,"durationMs":0},"remainingMs":4697005352,"nowMs":1787035892093,"requestIsDebug":false,"storedIsDebug":false,"refundAmount":30000}
+[2026-08-18T11:51:32.122560][info][payments.server.syncSubscription] [info] start: Старт операции sync_subscription | {userId: yVvlyyRAMcRddoS4asIZReDu9JF3}
+[2026-08-18T11:51:32.122575][info][payments.server.syncSubscription] [info] subscription_loaded: Подписка загружена | {remainingMs: 4697005352, autoRenew: true, hasRebillId: true}
+[2026-08-18T11:51:32.122585][info][payments.server.syncSubscription] [info] finish: Подписка активна
+[2026-08-18T11:51:32.964236][info][auto_report] Auto-report scheduled: zone: Uncaught zone error: ClientException: Bad file descriptor, uri=https://cloud-api.yandex.net/v1/disk/resources/download?path=disk%3A%2FLM%2FBODYPUMP%2FBODYPUMP+95%2FMUSIC%2F05+.mp3

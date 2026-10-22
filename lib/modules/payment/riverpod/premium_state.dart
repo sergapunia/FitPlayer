@@ -9,6 +9,7 @@ import 'package:fitplayer_flutter/modules/auth/domain/repository/auth_repo.dart'
 import 'package:fitplayer_flutter/modules/auth/riverpod/uid_state.dart';
 import 'package:fitplayer_flutter/modules/auth/riverpod/user_info_provider.dart';
 import 'package:fitplayer_flutter/modules/payment/domain/models/premium_item.dart';
+import 'package:fitplayer_flutter/modules/payment/domain/models/subscription_user_model.dart';
 import 'package:fitplayer_flutter/modules/payment/domain/repository/payment_api_repo.dart';
 import 'package:fitplayer_flutter/modules/payment/domain/repository/subscription_catalog_repo.dart';
 import 'package:fitplayer_flutter/modules/payment/domain/services/premium_plan_pricing.dart';
@@ -70,30 +71,23 @@ class PremiumNotifier extends StateNotifier<PremiumState> {
       final sync = await _api.syncSubscription(userId: userId);
       if (sync == null) return;
       _serverRefundAmount = sync.refundAmount;
-      if (sync.expiredAndCleared || (sync.subscription == null && !sync.active)) {
-        final user = await AuthRepo.userExist('Users', userId);
-        ref.read(userDataProvider.notifier).update((_) => user);
+      await _applySyncedUser(
+        userId: userId,
+        subscription: sync.subscription,
+      );
+      if (sync.expiredAndCleared ||
+          (sync.subscription == null && !sync.active)) {
         state = state.copyWith(
           premiumDuration: null,
           isPremium: false,
         );
-      } else if (sync.active) {
-        final user = await AuthRepo.userExist('Users', userId);
-        if (user != null) {
-          ref.read(userDataProvider.notifier).update((_) => user);
-        }
-        if (sync.remainingMs > 0) {
-          state = state.copyWith(
-            premiumDuration: Duration(milliseconds: sync.remainingMs),
-            isPremium: true,
-          );
-        }
+      } else if (sync.active && sync.remainingMs > 0) {
+        state = state.copyWith(
+          premiumDuration: Duration(milliseconds: sync.remainingMs),
+          isPremium: true,
+        );
       } else {
         // Истекла, но сервер оставил запись для повтора auto-renew.
-        final user = await AuthRepo.userExist('Users', userId);
-        if (user != null) {
-          ref.read(userDataProvider.notifier).update((_) => user);
-        }
         state = state.copyWith(
           premiumDuration: null,
           isPremium: false,
@@ -101,6 +95,24 @@ class PremiumNotifier extends StateNotifier<PremiumState> {
       }
     } catch (e) {
       log('syncSubscription skipped: $e');
+    }
+  }
+
+  /// Firebase Users может отставать или не распарситься — берём объект с API.
+  Future<void> _applySyncedUser({
+    required String userId,
+    required SubscriptionUserModel? subscription,
+  }) async {
+    UserModel? user;
+    try {
+      user = await AuthRepo.userExist('Users', userId);
+    } catch (e) {
+      log('reload user after sync failed: $e');
+    }
+    user ??= ref.read(userDataProvider);
+    if (user != null) {
+      user = user.copyWith(subscription: subscription);
+      ref.read(userDataProvider.notifier).update((_) => user);
     }
   }
 
@@ -116,14 +128,26 @@ class PremiumNotifier extends StateNotifier<PremiumState> {
   }
 
   Future<void> initItems() async {
+    List<PremiumItem> raw = const [];
     try {
-      final raw = await _catalog.fetchPremiumItems();
-      state = state.copyWith(
-        premiumItems: PremiumPlanPricing.sortedByDuration(raw),
-      );
+      raw = await _catalog.fetchPremiumItems();
     } catch (e) {
-      log('initPremiumItems skipped: $e');
+      log('initPremiumItems firestore skipped: $e');
     }
+    if (raw.isEmpty) {
+      try {
+        raw = await _api.fetchPremiumItems();
+      } catch (e) {
+        log('initPremiumItems api skipped: $e');
+      }
+    }
+    if (raw.isEmpty) {
+      raw = PremiumItem.fallbackCatalog();
+      log('initPremiumItems using fallback catalog (${raw.length})');
+    }
+    state = state.copyWith(
+      premiumItems: PremiumPlanPricing.sortedByDuration(raw),
+    );
   }
 
   Future<void> chekIsPremium() async {
@@ -137,7 +161,18 @@ class PremiumNotifier extends StateNotifier<PremiumState> {
       return;
     }
 
-    // Нет платной подписки — демо (если активно) не трогаем.
+    // Сервер уже подтвердил подписку (ручная выдача / sync),
+    // а Users.subscription ещё пустой — не закрываем контент.
+    final kept = _status.resolvePremiumRemaining(
+      localRemaining: null,
+      alreadyConfirmed: state.premiumDuration,
+    );
+    if (kept != null) {
+      log('chekIsPremium: keep server-confirmed premium');
+      state = state.copyWith(premiumDuration: kept, isPremium: true);
+      return;
+    }
+
     state = state.copyWith(
       premiumDuration: null,
       complitedPremiumDays: null,
@@ -146,7 +181,11 @@ class PremiumNotifier extends StateNotifier<PremiumState> {
   }
 
   bool isActive() {
-    return state.premiumDuration != null || state.demoDuration != null || state.isAdmin;
+    return _status.isContentUnlocked(
+      premiumDuration: state.premiumDuration,
+      demoDuration: state.demoDuration,
+      isAdmin: state.isAdmin,
+    );
   }
 
   void chekPremiumComplitedDays() {
@@ -162,7 +201,10 @@ class PremiumNotifier extends StateNotifier<PremiumState> {
 
   void chekTimeForSubscription() {
     UserModel? user = ref.read(userDataProvider);
-    final remaining = _status.premiumRemaining(user?.subscription);
+    final remaining = _status.resolvePremiumRemaining(
+      localRemaining: _status.premiumRemaining(user?.subscription),
+      alreadyConfirmed: state.premiumDuration,
+    );
     if (remaining != null) {
       state = state.copyWith(premiumDuration: remaining, isPremium: true);
       log(
@@ -172,9 +214,9 @@ class PremiumNotifier extends StateNotifier<PremiumState> {
       );
     } else {
       state = state.copyWith(premiumDuration: null, isPremium: false);
-      if (user?.subscription?.dateEnd != null) {
+      if (user?.subscription != null && user!.subscription!.dateEnd > 0) {
         final end =
-            DateTime.fromMillisecondsSinceEpoch(user!.subscription!.dateEnd);
+            DateTime.fromMillisecondsSinceEpoch(user.subscription!.dateEnd);
         final rem = end.difference(DateTime.now());
         log(
           'Осталось времени до конца подписки: '

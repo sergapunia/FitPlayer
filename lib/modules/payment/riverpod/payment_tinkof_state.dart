@@ -83,6 +83,8 @@ class PaymentTinkNotif extends StateNotifier<PaymentTinkofState> {
             'Отключите VPN на сервере API или повторите позже.';
       case 'TINKOFF_TIMEOUT':
         return 'Таймаут ответа платёжного шлюза. Попробуйте ещё раз.';
+      case 'INTERNAL_ERROR':
+        return 'Ошибка сервера оплаты. Попробуйте через минуту или напишите в поддержку.';
       case '':
         return 'Ошибка создания платежа';
       default:

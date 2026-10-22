@@ -1,4 +1,3 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:fitplayer_flutter/core/domain/services/dev_log.dart';
 
 import 'package:fitplayer_flutter/core/domain/services/dialog_service.dart';
@@ -12,6 +11,7 @@ import 'package:fitplayer_flutter/modules/payment/riverpod/payment_tinkof_state.
 import 'package:fitplayer_flutter/modules/play_lists/presentation/pages/only_playlistScreen.dart';
 import 'package:fitplayer_flutter/modules/play_lists/presentation/pages/playlists_screen.dart';
 import 'package:fitplayer_flutter/modules/auth/presentation/pages/sign_in_screen.dart';
+import 'package:fitplayer_flutter/modules/auth/riverpod/auth_state.dart';
 import 'package:fitplayer_flutter/modules/auth/riverpod/uid_state.dart';
 import 'package:fitplayer_flutter/modules/media_service/presentation/pages/downloads_screen.dart';
 import 'package:fitplayer_flutter/modules/profile/presentation/pages/profile_screen.dart';
@@ -22,13 +22,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-bool _isEmailVerifiedEnough() {
-  if (!isConnectInterner) return true;
-  final user = FirebaseAuth.instance.currentUser;
-  if (user == null) return false;
-  return user.emailVerified;
-}
-
 final GoRouter router = GoRouter(
   initialLocation: "/yandexMain",
   redirect: (context, state) async {
@@ -36,16 +29,20 @@ final GoRouter router = GoRouter(
     final container = ProviderScope.containerOf(context);
     final isUser = container.read(uidUserFirebase);
     final isAuthScreen = state.matchedLocation == "/auth";
-    final verified = _isEmailVerifiedEnough();
     await Future.microtask(() {
       container
           .read(navPathState.notifier)
           .update((o) => state.matchedLocation);
     });
-    if (!isAuthScreen && (isUser == null || !verified)) {
+    if (!isAuthScreen && isUser == null) {
       return "/auth";
-    } else if (isAuthScreen && isUser != null && verified) {
-      return "/yandexMain";
+    } else if (isAuthScreen && isUser != null) {
+      // После регистрации ждём confirm на /auth — не редиректим в приложение.
+      final awaitingVerify =
+          container.read(authProvider).awaitingEmailVerification;
+      if (!awaitingVerify) {
+        return "/yandexMain";
+      }
     }
     if (state.matchedLocation == "/payStatus") {
       log("REDIRECT GO router for payment");

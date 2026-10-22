@@ -1,0 +1,278 @@
+=== Fit Player session start 2026-08-17T16:52:18.281067 ===
+[2026-08-17T16:52:18.405650][info][session] SessionLogService initialized
+[2026-08-17T16:52:18.449894][info][main] App starting
+[2026-08-17T16:52:18.627775][info][log] User IP: 31.28.6.204
+[2026-08-17T16:52:18.627832][info][log] Country: Russian Federation
+[2026-08-17T16:52:18.627841][info][log] Country Code: RU
+[2026-08-17T16:52:18.627847][info][log] User is from Russia
+[2026-08-17T16:52:18.632623][info][log] NAVIGATOR PATH: /yandexMain
+[2026-08-17T16:52:18.654483][info][log] GET local files from dir Directory: '/data/user/0/com.example.fitplayer_flutter/app_flutter/downloads'
+[2026-08-17T16:52:18.871448][info][log] Start state user:
+uid:S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2
+info:User(displayName: null, email: ntyurkina@gmail.com, isEmailVerified: false, isAnonymous: false, metadata: UserMetadata(creationTime: 2026-08-02 09:10:34.158Z, lastSignInTime: 2026-08-17 13:50:23.362Z), phoneNumber: null, photoURL: null, providerData, [UserInfo(displayName: null, email: ntyurkina@gmail.com, phoneNumber: null, photoURL: null, providerId: password, uid: ntyurkina@gmail.com)], refreshToken: null, tenantId: null, uid: S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2)
+data:UserModel(email: ntyurkina@gmail.com, telegramNick: @BLACKKOIIIKA, createDate: Timestamp(seconds=1785661835, nanoseconds=810000000), subscription: SubscriptionUserModel(idSubscription: NsycKuSZi0R1AkofknST, idUser: S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2, paymentId: 9033629235, dateStart: 1786550313360, dateEnd: 1789142313360, amount: 30000, name: 1 Месяц, durationDays: 30, isActive: true, autoRenew: true))
+[2026-08-17T16:52:19.124630][info][cover] Loaded 19 items, 0 with preview at disk:/LM/
+[2026-08-17T16:52:19.125066][info][log] Update list programms : [BODYATTACK, BODYBALANCE, BODYCOMBAT, BODYJAM, BODYPUMP, BODYPUMP HEAVY, BODYSTEP, CEREMONY, CORE, DANCE, GRIT, PILATES, RPM, SHAPES, SPRINT, STRENGTH DEVELOPMENT, TONE, TRIP, YOGA]
+[2026-08-17T16:52:19.154438][info][payments.client] syncSubscription HTTP 200
+[2026-08-17T16:52:19.154786][info][payments.server] [syncSubscription] server details: {"operation":"sync_subscription","userId":"S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2","subscription":{"idSubscription":"NsycKuSZi0R1AkofknST","idUser":"S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2","paymentId":"9033629235","dateStart":1786550313360,"dateEnd":1789142313360,"amount":30000,"name":"1 Месяц","durationDays":30,"isActive":true,"updatedAtMs":1786550313360,"rebillId":"1856703493","autoRenew":true,"customerKey":"S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2","lastChargeAtMs":1786550313360,"lastChargeStatus":"CONFIRMED","renewAttempts":0,"isDebug":false,"durationMs":0},"remainingMs":2167574583,"nowMs":1786974738777,"requestIsDebug":false,"storedIsDebug":false,"refundAmount":25000}
+[2026-08-17T16:52:19.154845][info][payments.server.syncSubscription] [info] start: Старт операции sync_subscription | {userId: S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2}
+[2026-08-17T16:52:19.154862][info][payments.server.syncSubscription] [info] subscription_loaded: Подписка загружена | {remainingMs: 2167574583, autoRenew: true, hasRebillId: true}
+[2026-08-17T16:52:19.154874][info][payments.server.syncSubscription] [info] finish: Подписка активна
+[2026-08-17T16:52:19.363691][info][log] Is connect interner: true
+[2026-08-17T16:52:19.568604][info][log] Demo истекло (createDate=2026-08-02 12:10:35.810, остаток -292 ч)
+[2026-08-17T16:52:19.568700][info][log] Осталось времени до конца подписки: 25д 2ч 6м 13с
+[2026-08-17T16:52:19.568721][info][log] С момента покупки подписки прошло: 4 дней
+[2026-08-17T16:52:19.782856][info][log] Status premium:
+isAdmin: false
+isLoading: true
+complitedPremiumDays:4
+premiumItems:[PremiumItem(id: NsycKuSZi0R1AkofknST, name: 1 Месяц, amount: 30000, durationDays: 30), PremiumItem(id: RpHtgkeECgUdDz3nvx7q, name: 3 Месяца, amount: 79900, durationDays: 90), PremiumItem(id: HrcmldkLFY0MckNfaLUp, name: 1 Год, amount: 299900, durationDays: 365)]
+demoDuration:null
+premiumDuration:602:06:13.791316
+isPremium:true
+[2026-08-17T16:52:21.328194][info][log] Open Folder: from disk:/LM/ to disk:/LM/CORE
+[2026-08-17T16:52:21.329022][info][log] Stack path: [disk:/LM/]
+[2026-08-17T16:52:21.338555][info][log] Is connect interner: true
+[2026-08-17T16:52:21.901789][info][cover] Loaded 19 items, 0 with preview at disk:/LM/CORE
+[2026-08-17T16:52:21.905784][info][log] Is connect interner: true
+[2026-08-17T16:52:23.918866][info][log] Open Folder: from disk:/LM/CORE to disk:/LM/CORE/CORE 53
+[2026-08-17T16:52:23.919157][info][log] Stack path: [disk:/LM/, disk:/LM/CORE]
+[2026-08-17T16:52:23.930412][info][log] Is connect interner: true
+[2026-08-17T16:52:24.461558][info][cover] Folder cover from current disk:/LM/CORE/CORE 53
+[2026-08-17T16:52:24.461970][info][cover] Loaded 3 items, 2 with preview at disk:/LM/CORE/CORE 53
+[2026-08-17T16:52:24.465087][info][log] Is connect interner: true
+[2026-08-17T16:52:24.871302][info][cover] Music folder cover from first track: 01 Feel Again.mp3
+[2026-08-17T16:52:25.771040][info][cover] Embedded cover OK for disk:/LM/CORE/CORE 53/MUSIC/01 Feel Again.mp3 (28883 bytes)
+[2026-08-17T16:52:26.779883][info][log] NAVIGATOR PATH: /videoPlayer
+[2026-08-17T16:52:26.819139][info][log] Is connect interner: true
+[2026-08-17T16:52:29.388575][info][log] NAVIGATOR PATH: /yandexMain
+[2026-08-17T16:52:29.401081][info][log] Is connect interner: true
+[2026-08-17T16:52:50.296552][info][cover] Loaded 19 items, 0 with preview at disk:/LM/CORE
+[2026-08-17T16:52:50.305061][info][log] Is connect interner: true
+[2026-08-17T16:52:54.149179][info][log] Open Folder: from disk:/LM/CORE to disk:/LM/CORE/CORE 45
+[2026-08-17T16:52:54.149366][info][log] Stack path: [disk:/LM/, disk:/LM/CORE]
+[2026-08-17T16:52:54.158786][info][log] Is connect interner: true
+[2026-08-17T16:52:54.683059][info][cover] Folder cover from current disk:/LM/CORE/CORE 45
+[2026-08-17T16:52:54.684229][info][cover] Loaded 3 items, 2 with preview at disk:/LM/CORE/CORE 45
+[2026-08-17T16:52:54.687611][info][log] Is connect interner: true
+[2026-08-17T16:52:55.036376][info][cover] Music folder cover from first track: 01 Mr Brightside.mp3
+[2026-08-17T16:52:56.252937][info][log] NAVIGATOR PATH: /videoPlayer
+[2026-08-17T16:52:56.288219][info][log] Is connect interner: true
+[2026-08-17T16:54:22.831116][info][payments.client] syncSubscription HTTP 200
+[2026-08-17T16:54:22.831836][info][payments.server] [syncSubscription] server details: {"operation":"sync_subscription","userId":"S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2","subscription":{"idSubscription":"NsycKuSZi0R1AkofknST","idUser":"S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2","paymentId":"9033629235","dateStart":1786550313360,"dateEnd":1789142313360,"amount":30000,"name":"1 Месяц","durationDays":30,"isActive":true,"updatedAtMs":1786550313360,"rebillId":"1856703493","autoRenew":true,"customerKey":"S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2","lastChargeAtMs":1786550313360,"lastChargeStatus":"CONFIRMED","renewAttempts":0,"isDebug":false,"durationMs":0},"remainingMs":2167450942,"nowMs":1786974862418,"requestIsDebug":false,"storedIsDebug":false,"refundAmount":25000}
+[2026-08-17T16:54:22.831892][info][payments.server.syncSubscription] [info] start: Старт операции sync_subscription | {userId: S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2}
+[2026-08-17T16:54:22.831915][info][payments.server.syncSubscription] [info] subscription_loaded: Подписка загружена | {remainingMs: 2167450942, autoRenew: true, hasRebillId: true}
+[2026-08-17T16:54:22.831929][info][payments.server.syncSubscription] [info] finish: Подписка активна
+[2026-08-17T16:54:23.371296][info][log] Demo истекло (createDate=2026-08-02 12:10:35.810, остаток -292 ч)
+[2026-08-17T16:54:23.371435][info][log] Осталось времени до конца подписки: 25д 2ч 4м 9с
+[2026-08-17T16:54:23.371467][info][log] С момента покупки подписки прошло: 4 дней
+[2026-08-17T16:54:23.627568][info][log] Status premium:
+isAdmin: false
+isLoading: false
+complitedPremiumDays:4
+premiumItems:[PremiumItem(id: NsycKuSZi0R1AkofknST, name: 1 Месяц, amount: 30000, durationDays: 30), PremiumItem(id: RpHtgkeECgUdDz3nvx7q, name: 3 Месяца, amount: 79900, durationDays: 90), PremiumItem(id: HrcmldkLFY0MckNfaLUp, name: 1 Год, amount: 299900, durationDays: 365)]
+demoDuration:null
+premiumDuration:602:04:09.988582
+isPremium:true
+[2026-08-17T16:55:42.809110][info][payments.client] syncSubscription HTTP 200
+[2026-08-17T16:55:42.809659][info][payments.server] [syncSubscription] server details: {"operation":"sync_subscription","userId":"S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2","subscription":{"idSubscription":"NsycKuSZi0R1AkofknST","idUser":"S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2","paymentId":"9033629235","dateStart":1786550313360,"dateEnd":1789142313360,"amount":30000,"name":"1 Месяц","durationDays":30,"isActive":true,"updatedAtMs":1786550313360,"rebillId":"1856703493","autoRenew":true,"customerKey":"S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2","lastChargeAtMs":1786550313360,"lastChargeStatus":"CONFIRMED","renewAttempts":0,"isDebug":false,"durationMs":0},"remainingMs":2167370958,"nowMs":1786974942402,"requestIsDebug":false,"storedIsDebug":false,"refundAmount":25000}
+[2026-08-17T16:55:42.809705][info][payments.server.syncSubscription] [info] start: Старт операции sync_subscription | {userId: S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2}
+[2026-08-17T16:55:42.809725][info][payments.server.syncSubscription] [info] subscription_loaded: Подписка загружена | {remainingMs: 2167370958, autoRenew: true, hasRebillId: true}
+[2026-08-17T16:55:42.809741][info][payments.server.syncSubscription] [info] finish: Подписка активна
+[2026-08-17T16:55:43.323369][info][log] Demo истекло (createDate=2026-08-02 12:10:35.810, остаток -292 ч)
+[2026-08-17T16:55:43.323494][info][log] Осталось времени до конца подписки: 25д 2ч 2м 50с
+[2026-08-17T16:55:43.323526][info][log] С момента покупки подписки прошло: 4 дней
+[2026-08-17T16:55:43.546288][info][log] Status premium:
+isAdmin: false
+isLoading: false
+complitedPremiumDays:4
+premiumItems:[PremiumItem(id: NsycKuSZi0R1AkofknST, name: 1 Месяц, amount: 30000, durationDays: 30), PremiumItem(id: RpHtgkeECgUdDz3nvx7q, name: 3 Месяца, amount: 79900, durationDays: 90), PremiumItem(id: HrcmldkLFY0MckNfaLUp, name: 1 Год, amount: 299900, durationDays: 365)]
+demoDuration:null
+premiumDuration:602:02:50.036522
+isPremium:true
+[2026-08-17T16:56:15.148792][info][payments.client] syncSubscription HTTP 200
+[2026-08-17T16:56:15.150225][info][payments.server] [syncSubscription] server details: {"operation":"sync_subscription","userId":"S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2","subscription":{"idSubscription":"NsycKuSZi0R1AkofknST","idUser":"S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2","paymentId":"9033629235","dateStart":1786550313360,"dateEnd":1789142313360,"amount":30000,"name":"1 Месяц","durationDays":30,"isActive":true,"updatedAtMs":1786550313360,"rebillId":"1856703493","autoRenew":true,"customerKey":"S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2","lastChargeAtMs":1786550313360,"lastChargeStatus":"CONFIRMED","renewAttempts":0,"isDebug":false,"durationMs":0},"remainingMs":2167338638,"nowMs":1786974974722,"requestIsDebug":false,"storedIsDebug":false,"refundAmount":25000}
+[2026-08-17T16:56:15.150539][info][payments.server.syncSubscription] [info] start: Старт операции sync_subscription | {userId: S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2}
+[2026-08-17T16:56:15.150581][info][payments.server.syncSubscription] [info] subscription_loaded: Подписка загружена | {remainingMs: 2167338638, autoRenew: true, hasRebillId: true}
+[2026-08-17T16:56:15.150596][info][payments.server.syncSubscription] [info] finish: Подписка активна
+[2026-08-17T16:56:15.708434][info][log] Demo истекло (createDate=2026-08-02 12:10:35.810, остаток -292 ч)
+[2026-08-17T16:56:15.708804][info][log] Осталось времени до конца подписки: 25д 2ч 2м 17с
+[2026-08-17T16:56:15.708892][info][log] С момента покупки подписки прошло: 4 дней
+[2026-08-17T16:56:16.065282][info][log] Status premium:
+isAdmin: false
+isLoading: false
+complitedPremiumDays:4
+premiumItems:[PremiumItem(id: NsycKuSZi0R1AkofknST, name: 1 Месяц, amount: 30000, durationDays: 30), PremiumItem(id: RpHtgkeECgUdDz3nvx7q, name: 3 Месяца, amount: 79900, durationDays: 90), PremiumItem(id: HrcmldkLFY0MckNfaLUp, name: 1 Год, amount: 299900, durationDays: 365)]
+demoDuration:null
+premiumDuration:602:02:17.651325
+isPremium:true
+[2026-08-17T16:57:33.287095][info][payments.client] syncSubscription HTTP 200
+[2026-08-17T16:57:33.287869][info][payments.server] [syncSubscription] server details: {"operation":"sync_subscription","userId":"S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2","subscription":{"idSubscription":"NsycKuSZi0R1AkofknST","idUser":"S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2","paymentId":"9033629235","dateStart":1786550313360,"dateEnd":1789142313360,"amount":30000,"name":"1 Месяц","durationDays":30,"isActive":true,"updatedAtMs":1786550313360,"rebillId":"1856703493","autoRenew":true,"customerKey":"S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2","lastChargeAtMs":1786550313360,"lastChargeStatus":"CONFIRMED","renewAttempts":0,"isDebug":false,"durationMs":0},"remainingMs":2167260477,"nowMs":1786975052883,"requestIsDebug":false,"storedIsDebug":false,"refundAmount":25000}
+[2026-08-17T16:57:33.287916][info][payments.server.syncSubscription] [info] start: Старт операции sync_subscription | {userId: S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2}
+[2026-08-17T16:57:33.287934][info][payments.server.syncSubscription] [info] subscription_loaded: Подписка загружена | {remainingMs: 2167260477, autoRenew: true, hasRebillId: true}
+[2026-08-17T16:57:33.287944][info][payments.server.syncSubscription] [info] finish: Подписка активна
+[2026-08-17T16:57:33.901941][info][log] Demo истекло (createDate=2026-08-02 12:10:35.810, остаток -292 ч)
+[2026-08-17T16:57:33.902133][info][log] Осталось времени до конца подписки: 25д 2ч 0м 59с
+[2026-08-17T16:57:33.902171][info][log] С момента покупки подписки прошло: 4 дней
+[2026-08-17T16:57:34.146323][info][log] Status premium:
+isAdmin: false
+isLoading: false
+complitedPremiumDays:4
+premiumItems:[PremiumItem(id: NsycKuSZi0R1AkofknST, name: 1 Месяц, amount: 30000, durationDays: 30), PremiumItem(id: RpHtgkeECgUdDz3nvx7q, name: 3 Месяца, amount: 79900, durationDays: 90), PremiumItem(id: HrcmldkLFY0MckNfaLUp, name: 1 Год, amount: 299900, durationDays: 365)]
+demoDuration:null
+premiumDuration:602:00:59.457902
+isPremium:true
+[2026-08-17T16:58:06.779673][info][payments.client] syncSubscription HTTP 200
+[2026-08-17T16:58:06.780365][info][payments.server] [syncSubscription] server details: {"operation":"sync_subscription","userId":"S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2","subscription":{"idSubscription":"NsycKuSZi0R1AkofknST","idUser":"S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2","paymentId":"9033629235","dateStart":1786550313360,"dateEnd":1789142313360,"amount":30000,"name":"1 Месяц","durationDays":30,"isActive":true,"updatedAtMs":1786550313360,"rebillId":"1856703493","autoRenew":true,"customerKey":"S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2","lastChargeAtMs":1786550313360,"lastChargeStatus":"CONFIRMED","renewAttempts":0,"isDebug":false,"durationMs":0},"remainingMs":2167227020,"nowMs":1786975086340,"requestIsDebug":false,"storedIsDebug":false,"refundAmount":25000}
+[2026-08-17T16:58:06.780410][info][payments.server.syncSubscription] [info] start: Старт операции sync_subscription | {userId: S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2}
+[2026-08-17T16:58:06.780428][info][payments.server.syncSubscription] [info] subscription_loaded: Подписка загружена | {remainingMs: 2167227020, autoRenew: true, hasRebillId: true}
+[2026-08-17T16:58:06.780439][info][payments.server.syncSubscription] [info] finish: Подписка активна
+[2026-08-17T16:58:07.224442][info][log] Demo истекло (createDate=2026-08-02 12:10:35.810, остаток -292 ч)
+[2026-08-17T16:58:07.224571][info][log] Осталось времени до конца подписки: 25д 2ч 0м 26с
+[2026-08-17T16:58:07.224602][info][log] С момента покупки подписки прошло: 4 дней
+[2026-08-17T16:58:07.516700][info][log] Status premium:
+isAdmin: false
+isLoading: false
+complitedPremiumDays:4
+premiumItems:[PremiumItem(id: NsycKuSZi0R1AkofknST, name: 1 Месяц, amount: 30000, durationDays: 30), PremiumItem(id: RpHtgkeECgUdDz3nvx7q, name: 3 Месяца, amount: 79900, durationDays: 90), PremiumItem(id: HrcmldkLFY0MckNfaLUp, name: 1 Год, amount: 299900, durationDays: 365)]
+demoDuration:null
+premiumDuration:602:00:26.135445
+isPremium:true
+[2026-08-17T16:59:24.811117][info][payments.client] syncSubscription HTTP 200
+[2026-08-17T16:59:24.812246][info][payments.server] [syncSubscription] server details: {"operation":"sync_subscription","userId":"S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2","subscription":{"idSubscription":"NsycKuSZi0R1AkofknST","idUser":"S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2","paymentId":"9033629235","dateStart":1786550313360,"dateEnd":1789142313360,"amount":30000,"name":"1 Месяц","durationDays":30,"isActive":true,"updatedAtMs":1786550313360,"rebillId":"1856703493","autoRenew":true,"customerKey":"S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2","lastChargeAtMs":1786550313360,"lastChargeStatus":"CONFIRMED","renewAttempts":0,"isDebug":false,"durationMs":0},"remainingMs":2167148925,"nowMs":1786975164435,"requestIsDebug":false,"storedIsDebug":false,"refundAmount":25000}
+[2026-08-17T16:59:24.812413][info][payments.server.syncSubscription] [info] start: Старт операции sync_subscription | {userId: S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2}
+[2026-08-17T16:59:24.812436][info][payments.server.syncSubscription] [info] subscription_loaded: Подписка загружена | {remainingMs: 2167148925, autoRenew: true, hasRebillId: true}
+[2026-08-17T16:59:24.812446][info][payments.server.syncSubscription] [info] finish: Подписка активна
+[2026-08-17T16:59:24.829612][info][log] Demo истекло (createDate=2026-08-02 12:10:35.810, остаток -292 ч)
+[2026-08-17T16:59:24.829819][info][log] Осталось времени до конца подписки: 25д 1ч 59м 8с
+[2026-08-17T16:59:24.829868][info][log] С момента покупки подписки прошло: 4 дней
+[2026-08-17T16:59:25.335144][info][log] Status premium:
+isAdmin: false
+isLoading: false
+complitedPremiumDays:4
+premiumItems:[PremiumItem(id: NsycKuSZi0R1AkofknST, name: 1 Месяц, amount: 30000, durationDays: 30), PremiumItem(id: RpHtgkeECgUdDz3nvx7q, name: 3 Месяца, amount: 79900, durationDays: 90), PremiumItem(id: HrcmldkLFY0MckNfaLUp, name: 1 Год, amount: 299900, durationDays: 365)]
+demoDuration:null
+premiumDuration:601:59:08.530267
+isPremium:true
+[2026-08-17T17:22:19.266064][info][payments.client] syncSubscription HTTP 200
+[2026-08-17T17:22:19.267849][info][payments.server] [syncSubscription] server details: {"operation":"sync_subscription","userId":"S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2","subscription":{"idSubscription":"NsycKuSZi0R1AkofknST","idUser":"S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2","paymentId":"9033629235","dateStart":1786550313360,"dateEnd":1789142313360,"amount":30000,"name":"1 Месяц","durationDays":30,"isActive":true,"updatedAtMs":1786550313360,"rebillId":"1856703493","autoRenew":true,"customerKey":"S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2","lastChargeAtMs":1786550313360,"lastChargeStatus":"CONFIRMED","renewAttempts":0,"isDebug":false,"durationMs":0},"remainingMs":2165774581,"nowMs":1786976538779,"requestIsDebug":false,"storedIsDebug":false,"refundAmount":25000}
+[2026-08-17T17:22:19.268085][info][payments.server.syncSubscription] [info] start: Старт операции sync_subscription | {userId: S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2}
+[2026-08-17T17:22:19.268133][info][payments.server.syncSubscription] [info] subscription_loaded: Подписка загружена | {remainingMs: 2165774581, autoRenew: true, hasRebillId: true}
+[2026-08-17T17:22:19.268147][info][payments.server.syncSubscription] [info] finish: Подписка активна
+[2026-08-17T17:22:19.835850][info][log] Demo истекло (createDate=2026-08-02 12:10:35.810, остаток -293 ч)
+[2026-08-17T17:22:19.836115][info][log] Осталось времени до конца подписки: 25д 1ч 36м 13с
+[2026-08-17T17:22:19.836171][info][log] С момента покупки подписки прошло: 4 дней
+[2026-08-17T17:22:20.052781][info][log] Status premium:
+isAdmin: false
+isLoading: false
+complitedPremiumDays:4
+premiumItems:[PremiumItem(id: NsycKuSZi0R1AkofknST, name: 1 Месяц, amount: 30000, durationDays: 30), PremiumItem(id: RpHtgkeECgUdDz3nvx7q, name: 3 Месяца, amount: 79900, durationDays: 90), PremiumItem(id: HrcmldkLFY0MckNfaLUp, name: 1 Год, amount: 299900, durationDays: 365)]
+demoDuration:null
+premiumDuration:601:36:13.524016
+isPremium:true
+[2026-08-17T17:22:38.036973][info][log] NAVIGATOR PATH: /yandexMain
+[2026-08-17T17:22:38.055063][info][log] Is connect interner: true
+[2026-08-17T17:22:40.435799][info][cover] Loaded 19 items, 0 with preview at disk:/LM/CORE
+[2026-08-17T17:22:40.443666][info][log] Is connect interner: true
+[2026-08-17T17:22:45.533213][info][cover] Loaded 19 items, 0 with preview at disk:/LM/
+[2026-08-17T17:22:45.539083][info][log] Is connect interner: true
+[2026-08-17T17:22:48.204930][info][log] Open Folder: from disk:/LM/ to disk:/LM/CORE
+[2026-08-17T17:22:48.205482][info][log] Stack path: [disk:/LM/]
+[2026-08-17T17:22:48.207662][info][cover] Loaded 19 items, 0 with preview at disk:/LM/CORE
+[2026-08-17T17:22:48.211881][info][log] Is connect interner: true
+[2026-08-17T17:22:49.623061][info][log] NAVIGATOR PATH: /localMain
+[2026-08-17T17:22:49.634038][info][log] Is connect interner: true
+[2026-08-17T17:22:51.758081][info][log] GET local files from dir Directory: '/data/user/0/com.example.fitplayer_flutter/app_flutter/downloads/CORE'
+[2026-08-17T17:22:53.109638][info][log] GET local files from dir Directory: '/data/user/0/com.example.fitplayer_flutter/app_flutter/downloads'
+[2026-08-17T17:22:55.342163][info][log] NAVIGATOR PATH: /yandexMain
+[2026-08-17T17:22:55.348855][info][log] Is connect interner: true
+[2026-08-17T17:23:01.241736][info][log] Open Folder: from disk:/LM/CORE to disk:/LM/CORE/CORE 46
+[2026-08-17T17:23:01.242623][info][log] Stack path: [disk:/LM/, disk:/LM/CORE]
+[2026-08-17T17:23:01.252250][info][log] Is connect interner: true
+[2026-08-17T17:23:01.580016][info][cover] Folder cover from current disk:/LM/CORE/CORE 46
+[2026-08-17T17:23:01.580504][info][cover] Loaded 3 items, 2 with preview at disk:/LM/CORE/CORE 46
+[2026-08-17T17:23:01.583147][info][log] Is connect interner: true
+[2026-08-17T17:23:02.150583][info][cover] Music folder cover from first track: 01 Never Gonna Give You Up.mp3
+[2026-08-17T17:23:02.802145][info][cover] Embedded cover OK for disk:/LM/CORE/CORE 46/MUSIC/01 Never Gonna Give You Up.mp3 (41472 bytes)
+[2026-08-17T17:23:03.685637][info][log] NAVIGATOR PATH: /videoPlayer
+[2026-08-17T17:23:03.724082][info][log] Is connect interner: true
+[2026-08-17T17:23:55.584378][info][payments.client] syncSubscription HTTP 200
+[2026-08-17T17:23:55.585390][info][payments.server] [syncSubscription] server details: {"operation":"sync_subscription","userId":"S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2","subscription":{"idSubscription":"NsycKuSZi0R1AkofknST","idUser":"S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2","paymentId":"9033629235","dateStart":1786550313360,"dateEnd":1789142313360,"amount":30000,"name":"1 Месяц","durationDays":30,"isActive":true,"updatedAtMs":1786550313360,"rebillId":"1856703493","autoRenew":true,"customerKey":"S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2","lastChargeAtMs":1786550313360,"lastChargeStatus":"CONFIRMED","renewAttempts":0,"isDebug":false,"durationMs":0},"remainingMs":2165678205,"nowMs":1786976635155,"requestIsDebug":false,"storedIsDebug":false,"refundAmount":25000}
+[2026-08-17T17:23:55.585449][info][payments.server.syncSubscription] [info] start: Старт операции sync_subscription | {userId: S0C0Rd9nC3YR6GhQk1s0b3Ws4qs2}
+[2026-08-17T17:23:55.585468][info][payments.server.syncSubscription] [info] subscription_loaded: Подписка загружена | {remainingMs: 2165678205, autoRenew: true, hasRebillId: true}
+[2026-08-17T17:23:55.585479][info][payments.server.syncSubscription] [info] finish: Подписка активна
+[2026-08-17T17:23:56.139828][info][log] Demo истекло (createDate=2026-08-02 12:10:35.810, остаток -293 ч)
+[2026-08-17T17:23:56.139992][info][log] Осталось времени до конца подписки: 25д 1ч 34м 37с
+[2026-08-17T17:23:56.140023][info][log] С момента покупки подписки прошло: 4 дней
+[2026-08-17T17:23:56.378880][info][log] Status premium:
+isAdmin: false
+isLoading: false
+complitedPremiumDays:4
+premiumItems:[PremiumItem(id: NsycKuSZi0R1AkofknST, name: 1 Месяц, amount: 30000, durationDays: 30), PremiumItem(id: RpHtgkeECgUdDz3nvx7q, name: 3 Месяца, amount: 79900, durationDays: 90), PremiumItem(id: HrcmldkLFY0MckNfaLUp, name: 1 Год, amount: 299900, durationDays: 365)]
+demoDuration:null
+premiumDuration:601:34:37.220027
+isPremium:true
+[2026-08-17T17:24:09.026233][info][log] NAVIGATOR PATH: /yandexMain
+[2026-08-17T17:24:09.034091][info][log] Is connect interner: true
+[2026-08-17T17:24:10.446227][info][cover] Loaded 19 items, 0 with preview at disk:/LM/CORE
+[2026-08-17T17:24:10.450798][info][log] Is connect interner: true
+[2026-08-17T17:24:13.331223][info][log] Open Folder: from disk:/LM/CORE to disk:/LM/CORE/CORE 47
+[2026-08-17T17:24:13.331858][info][log] Stack path: [disk:/LM/, disk:/LM/CORE]
+[2026-08-17T17:24:13.343177][info][log] Is connect interner: true
+[2026-08-17T17:24:13.686801][info][cover] Folder cover from current disk:/LM/CORE/CORE 47
+[2026-08-17T17:24:13.687428][info][cover] Loaded 3 items, 2 with preview at disk:/LM/CORE/CORE 47
+[2026-08-17T17:24:13.689620][info][log] Is connect interner: true
+[2026-08-17T17:24:14.130871][info][cover] Music folder cover from first track: 01 I'm In Love.mp3
+[2026-08-17T17:24:14.865406][info][cover] Embedded cover OK for disk:/LM/CORE/CORE 47/MUSIC/01 I'm In Love.mp3 (245854 bytes)
+[2026-08-17T17:24:15.200467][info][log] NAVIGATOR PATH: /videoPlayer
+[2026-08-17T17:24:15.248223][info][log] Is connect interner: true
+[2026-08-17T17:25:20.273974][info][log] NAVIGATOR PATH: /yandexMain
+[2026-08-17T17:25:20.282164][info][log] Is connect interner: true
+[2026-08-17T17:25:21.606969][info][cover] Loaded 19 items, 0 with preview at disk:/LM/CORE
+[2026-08-17T17:25:21.615723][info][log] Is connect interner: true
+[2026-08-17T17:25:25.019331][info][cover] Loaded 19 items, 0 with preview at disk:/LM/
+[2026-08-17T17:25:25.023766][info][log] Is connect interner: true
+[2026-08-17T17:25:27.685684][info][log] Open Folder: from disk:/LM/ to disk:/LM/BODYPUMP
+[2026-08-17T17:25:27.685846][info][log] Stack path: [disk:/LM/]
+[2026-08-17T17:25:27.696918][info][log] Is connect interner: true
+[2026-08-17T17:25:28.054835][info][cover] Loaded 72 items, 0 with preview at disk:/LM/BODYPUMP
+[2026-08-17T17:25:28.056223][info][log] Is connect interner: true
+[2026-08-17T17:25:29.443029][info][cover] Loaded 19 items, 0 with preview at disk:/LM/
+[2026-08-17T17:25:29.447914][info][log] Is connect interner: true
+[2026-08-17T17:25:30.547606][info][log] Open Folder: from disk:/LM/ to disk:/LM/BODYPUMP HEAVY
+[2026-08-17T17:25:30.548266][info][log] Stack path: [disk:/LM/]
+[2026-08-17T17:25:30.553184][info][log] Is connect interner: true
+[2026-08-17T17:25:31.391695][info][cover] Loaded 4 items, 0 with preview at disk:/LM/BODYPUMP HEAVY
+[2026-08-17T17:25:31.396700][info][log] Is connect interner: true
+[2026-08-17T17:25:32.487954][info][log] Open Folder: from disk:/LM/BODYPUMP HEAVY to disk:/LM/BODYPUMP HEAVY/BODYPUMP HEAVY 01
+[2026-08-17T17:25:32.488323][info][log] Stack path: [disk:/LM/, disk:/LM/BODYPUMP HEAVY]
+[2026-08-17T17:25:32.497703][info][log] Is connect interner: true
+[2026-08-17T17:25:33.220268][info][cover] Folder cover from current disk:/LM/BODYPUMP HEAVY/BODYPUMP HEAVY 01
+[2026-08-17T17:25:33.220467][info][cover] Loaded 3 items, 2 with preview at disk:/LM/BODYPUMP HEAVY/BODYPUMP HEAVY 01
+[2026-08-17T17:25:33.222250][info][log] Is connect interner: true
+[2026-08-17T17:25:33.633097][info][cover] Music folder cover from first track: 01 Jamming (FISHER Rework).mp3
+[2026-08-17T17:25:34.056958][info][log] Is connect interner: true
+[2026-08-17T17:25:34.306422][info][cover] Embedded cover OK for disk:/LM/BODYPUMP HEAVY/BODYPUMP HEAVY 01/MUSIC/01 Jamming (FISHER Rework).mp3 (372528 bytes)
+[2026-08-17T17:25:36.073049][info][log] Is connect interner: true
+[2026-08-17T17:25:37.757026][info][log] NAVIGATOR PATH: /videoPlayer
+[2026-08-17T17:25:37.803103][info][log] Is connect interner: true
+[2026-08-17T17:25:40.603916][error][zone] Uncaught zone error: PlatformException(VideoError, Video player had error n0.n: MediaCodecVideoRenderer error, index=0, format=Format(1, null, null, video/avc, avc1.64002A, -1, null, [1280, 720, 25.0, ColorInfo(BT709, Limited range, SDR SMPTE 170M, false, 8bit Luma, 8bit Chroma)], [-1, -1]), format_supported=YES, null, null)
+  error: PlatformException(VideoError, Video player had error n0.n: MediaCodecVideoRenderer error, index=0, format=Format(1, null, null, video/avc, avc1.64002A, -1, null, [1280, 720, 25.0, ColorInfo(BT709, Limited range, SDR SMPTE 170M, false, 8bit Luma, 8bit Chroma)], [-1, -1]), format_supported=YES, null, null)
+  stack: 
+[2026-08-17T17:25:42.607399][info][auto_report] Auto-report scheduled: zone: Uncaught zone error: PlatformException(VideoError, Video player had error n0.n: MediaCodecVideoRenderer error, index=0, format=Format(1, null, null, video/avc, avc1.64002A, -1, null, [1280, 720, 25.0, ColorInfo(BT709, Limited range, SDR SMPTE 170M, false, 8bit Luma, 8bit Chroma)], [-1, -1]), format_supported=YES, null, null)
+[2026-08-17T17:25:42.623352][info][support] Sending support report to http://83.222.26.36:8000/support/report (30339 bytes log, 194 lines)
+[2026-08-17T17:25:46.228145][info][support] Support report HTTP 200: {"success":true,"message":"Отправлено в 2 чат(ов)","sent":2,"failed":1,"chatsTotal":3}
+[2026-08-17T17:25:46.228703][info][auto_report] Auto-report sent (sent=2)
+[2026-08-17T17:26:03.169987][info][log] Is connect interner: true
+[2026-08-17T17:26:03.965649][info][log] Saving file to folder: /data/user/0/com.example.fitplayer_flutter/app_flutter/downloads/BODYPUMP HEAVY/BODYPUMP HEAVY 01
+[2026-08-17T17:26:03.965838][info][log] File name: Bodypump Heavy Video.mp4
+[2026-08-17T17:26:04.019215][info][log] Start download file from yandex disk:/LM/BODYPUMP HEAVY/BODYPUMP HEAVY 01/Bodypump Heavy Video.mp4
+[2026-08-17T17:28:16.829330][info][log] File yandex download success!
+[2026-08-17T17:28:16.848112][info][log] GET local files from dir Directory: '/data/user/0/com.example.fitplayer_flutter/app_flutter/downloads'
+[2026-08-17T17:28:16.859480][info][log] Local files after download: /data/user/0/com.example.fitplayer_flutter/app_flutter/downloads/BODYPUMP HEAVY, /data/user/0/com.example.fitplayer_flutter/app_flutter/downloads/CORE
+[2026-08-17T17:29:03.352372][info][log] NAVIGATOR PATH: /videoPlayer
+[2026-08-17T17:29:03.449220][info][log] Is connect interner: true
+[2026-08-17T17:29:04.078634][error][zone] Uncaught zone error: PlatformException(VideoError, Video player had error n0.n: MediaCodecVideoRenderer error, index=0, format=Format(1, null, null, video/avc, avc1.64002A, -1, null, [1280, 720, 25.0, ColorInfo(BT709, Limited range, SDR SMPTE 170M, false, 8bit Luma, 8bit Chroma)], [-1, -1]), format_supported=YES, null, null)
+  error: PlatformException(VideoError, Video player had error n0.n: MediaCodecVideoRenderer error, index=0, format=Format(1, null, null, video/avc, avc1.64002A, -1, null, [1280, 720, 25.0, ColorInfo(BT709, Limited range, SDR SMPTE 170M, false, 8bit Luma, 8bit Chroma)], [-1, -1]), format_supported=YES, null, null)
+  stack: 
+[2026-08-17T17:29:06.080829][info][auto_report] Auto-report scheduled: zone: Uncaught zone error: PlatformException(VideoError, Video player had error n0.n: MediaCodecVideoRenderer error, index=0, format=Format(1, null, null, video/avc, avc1.64002A, -1, null, [1280, 720, 25.0, ColorInfo(BT709, Limited range, SDR SMPTE 170M, false, 8bit Luma, 8bit Chroma)], [-1, -1]), format_supported=YES, null, null)

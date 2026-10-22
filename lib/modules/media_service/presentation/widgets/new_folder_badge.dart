@@ -1,7 +1,7 @@
 import 'package:fitplayer_flutter/core/ui_kit/ui_kit.dart';
 import 'package:flutter/material.dart';
 
-/// Маленький бейдж в правом верхнем углу карточки («Новое» / «Скоро»).
+/// Маленький бейдж в правом верхнем углу карточки («Новое»).
 class FolderCornerBadge extends StatelessWidget {
   const FolderCornerBadge({
     super.key,
@@ -46,19 +46,6 @@ class NewFolderBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const FolderCornerBadge(label: 'Новое');
-  }
-}
-
-class SoonFolderBadge extends StatelessWidget {
-  const SoonFolderBadge({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return FolderCornerBadge(
-      label: 'Скоро',
-      backgroundColor: AppColors.secondaryText,
-      foregroundColor: AppColors.surface,
-    );
   }
 }
 
