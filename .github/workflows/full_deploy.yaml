@@ -11,41 +11,12 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build-and-deploy:
+  deploy-server:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
-
+    timeout-minutes: 20
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
-
-      - name: Set up Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: zulu
-          java-version: "17"
-
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          cache: true
-
-      - name: Flutter pub get
-        run: flutter pub get
-
-      - name: Build release APK
-        run: |
-          flutter build apk --release
-          cp build/app/outputs/flutter-apk/app-release.apk ./app-release.apk
-          ls -lh ./app-release.apk
-
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: fitplayer-release-apk
-          path: app-release.apk
-          if-no-files-found: error
 
       - name: Pack server sources
         run: |
@@ -83,16 +54,6 @@ jobs:
             if [ -f /opt/fitplayer_backend/config.json ]; then
               cp /opt/fitplayer_backend/config.json /opt/fitplayer_backend/_runtime_backup/config.json
             fi
-
-      - name: Upload APK to server
-        uses: appleboy/scp-action@v0.1.7
-        with:
-          host: ${{ secrets.SSH_HOST }}
-          username: ${{ secrets.SSH_USERNAME }}
-          key: ${{ secrets.SSH_PRIVATE_KEY }}
-          source: app-release.apk
-          target: /var/www/fitplayer/
-          overwrite: true
 
       - name: Upload server archive
         uses: appleboy/scp-action@v0.1.7
@@ -151,11 +112,65 @@ jobs:
             sleep 2
             sudo systemctl --no-pager --full status fitplayer_back || true
             curl -fsS http://127.0.0.1:8000/health || true
+            curl -fsS http://127.0.0.1:8000/payments/plans || true
 
+            echo "Server deploy finished"
+
+  build-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: "17"
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Flutter pub get
+        run: flutter pub get
+
+      - name: Build release APK
+        run: |
+          flutter build apk --release
+          cp build/app/outputs/flutter-apk/app-release.apk ./app-release.apk
+          ls -lh ./app-release.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: fitplayer-release-apk
+          path: app-release.apk
+          if-no-files-found: error
+
+      - name: Upload APK to server
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USERNAME }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          source: app-release.apk
+          target: /var/www/fitplayer/
+          overwrite: true
+
+      - name: Fix APK permissions
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USERNAME }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          script: |
+            set -e
             sudo chown -R www-data:www-data /var/www/fitplayer || true
             sudo chmod -R 755 /var/www/fitplayer || true
             if systemctl list-unit-files | grep -q '^nginx.service'; then
               sudo systemctl reload nginx || sudo systemctl restart nginx || true
             fi
-
-            echo "Deploy finished"
