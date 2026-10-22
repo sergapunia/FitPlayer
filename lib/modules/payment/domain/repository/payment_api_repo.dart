@@ -34,6 +34,12 @@ class PaymentApiRepo {
         'isDebug': ApiConfig.useDebugTinkoffTerminal.toString(),
       };
 
+  Map<String, String> _headers({bool json = false}) => {
+        'Accept': 'application/json',
+        'X-FitPlayer-App-Key': ApiConfig.appApiKey,
+        if (json) 'Content-Type': 'application/json',
+      };
+
   static const _retryableClientErrors = [
     'Bad file descriptor',
     'Connection reset',
@@ -154,7 +160,7 @@ class PaymentApiRepo {
       return await _withRetry(() async {
         final response = await http.get(
           _uri('/payments/plans'),
-          headers: {'Accept': 'application/json'},
+          headers: _headers(),
         );
         appLog(
           'fetchPremiumItems HTTP ${response.statusCode}',
@@ -189,7 +195,7 @@ class PaymentApiRepo {
     try {
       final response = await http.post(
         _uri('/payments/init'),
-        headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
+        headers: _headers(json: true),
         body: jsonEncode({
           'userId': userId,
           'subscriptionId': subscriptionId,
@@ -232,7 +238,7 @@ class PaymentApiRepo {
     try {
       final response = await http.post(
         _uri('/payments/confirm'),
-        headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
+        headers: _headers(json: true),
         body: jsonEncode({
           'userId': userId,
           'paymentId': paymentId,
@@ -276,7 +282,7 @@ class PaymentApiRepo {
     try {
       final response = await http.post(
         _uri('/payments/cancel'),
-        headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
+        headers: _headers(json: true),
         body: jsonEncode({
           'userId': userId,
           ..._debugField(),
@@ -320,7 +326,7 @@ class PaymentApiRepo {
       return await _withRetry(() async {
         final response = await http.get(
           _uri('/payments/subscription/$userId', _debugQuery()),
-          headers: {'Accept': 'application/json'},
+          headers: _headers(),
         );
         appLog('syncSubscription HTTP ${response.statusCode}', name: 'payments.client');
         if (response.statusCode < 200 || response.statusCode > 299) {

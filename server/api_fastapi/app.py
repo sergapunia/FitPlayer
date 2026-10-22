@@ -14,6 +14,7 @@ from log_bot.module import register_log_bot_module
 from payments.domain.services.firebase_client import init_firebase
 from payments.domain.services.payment_service import PaymentService
 from payments.module import register_payments_module
+from security.rate_limit import rate_limit_middleware
 
 logger = logging.getLogger(__name__)
 
@@ -66,6 +67,9 @@ def create_app() -> FastAPI:
         title="Fit Player Server",
         version="1.0.0",
         lifespan=lifespan,
+        docs_url=None,
+        redoc_url=None,
+        openapi_url=None,
     )
     app.add_middleware(
         CORSMiddleware,
@@ -74,6 +78,7 @@ def create_app() -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+    app.middleware("http")(rate_limit_middleware)
 
     register_payments_module(app)
     register_log_bot_module(app)

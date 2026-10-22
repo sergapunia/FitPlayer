@@ -37,4 +37,10 @@ class ApiConfig {
     if (fromEnv.isNotEmpty) return fromEnv;
     return _production;
   }
+
+  /// Общий ключ приложения: X-FitPlayer-App-Key.
+  /// На сервере тот же в APP_API_KEY / SUPPORT_REPORT_KEY.
+  static const String appApiKey = 'fp-report-k7m3q1';
+
+  static const String supportReportKey = appApiKey;
 }

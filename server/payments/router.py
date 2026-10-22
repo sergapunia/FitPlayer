@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 import time
 
-from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
 from payments.domain.exceptions import PaymentError
 from payments.domain.models.schemas import (
@@ -18,6 +18,7 @@ from payments.domain.models.schemas import (
     TraceLogEntry,
 )
 from payments.domain.services.payment_service import PaymentService
+from security.app_auth import require_app_key
 
 logger = logging.getLogger(__name__)
 
@@ -96,7 +97,11 @@ async def tinkoff_notification(request: Request) -> dict:
         return {"Success": True}
 
 
-@router.post("/init", response_model=InitPaymentResponse)
+@router.post(
+    "/init",
+    response_model=InitPaymentResponse,
+    dependencies=[Depends(require_app_key)],
+)
 async def init_payment(body: InitPaymentRequest) -> InitPaymentResponse:
     try:
         return await _service.init_payment(
@@ -127,7 +132,11 @@ async def init_payment(body: InitPaymentRequest) -> InitPaymentResponse:
         ) from exc
 
 
-@router.post("/confirm", response_model=PaymentStatusResponse)
+@router.post(
+    "/confirm",
+    response_model=PaymentStatusResponse,
+    dependencies=[Depends(require_app_key)],
+)
 async def confirm_payment(body: ConfirmPaymentRequest) -> PaymentStatusResponse:
     try:
         return await _service.confirm_payment(
@@ -155,7 +164,11 @@ async def confirm_payment(body: ConfirmPaymentRequest) -> PaymentStatusResponse:
         ) from exc
 
 
-@router.get("/status/{payment_id}", response_model=PaymentStatusResponse)
+@router.get(
+    "/status/{payment_id}",
+    response_model=PaymentStatusResponse,
+    dependencies=[Depends(require_app_key)],
+)
 async def payment_status(
     payment_id: str,
     user_id: str,
@@ -187,7 +200,11 @@ async def payment_status(
         ) from exc
 
 
-@router.post("/cancel", response_model=CancelSubscriptionResponse)
+@router.post(
+    "/cancel",
+    response_model=CancelSubscriptionResponse,
+    dependencies=[Depends(require_app_key)],
+)
 async def cancel_subscription(body: CancelSubscriptionRequest) -> CancelSubscriptionResponse:
     try:
         return await _service.cancel_subscription(

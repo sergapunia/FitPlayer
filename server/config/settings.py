@@ -31,6 +31,15 @@ class Settings(BaseSettings):
     # Публичный URL API для NotificationURL Tinkoff (T-Pay / СБП).
     # Пример: http://83.222.26.36:8000
     public_base_url: str = "http://83.222.26.36:8000"
+    # Общий ключ приложения: X-FitPlayer-App-Key на платежных роутах
+    # и /support/report. Пустое значение закрывает защищённые роуты.
+    app_api_key: str = "fp-report-k7m3q1"
+    # Алиас для старого заголовка X-FitPlayer-Report-Key.
+    support_report_key: str = "fp-report-k7m3q1"
+
+    @property
+    def effective_app_key(self) -> str:
+        return (self.app_api_key or self.support_report_key or "").strip()
 
     @property
     def firebase_credentials_abs_path(self) -> Path:

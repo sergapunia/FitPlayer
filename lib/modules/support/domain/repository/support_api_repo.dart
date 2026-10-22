@@ -50,6 +50,8 @@ class SupportApiRepo {
 
       final uri = Uri.parse('${ApiConfig.baseUrl}/support/report');
       final request = http.MultipartRequest('POST', uri);
+      request.headers['X-FitPlayer-App-Key'] = ApiConfig.appApiKey;
+      request.headers['X-FitPlayer-Report-Key'] = ApiConfig.supportReportKey;
       request.fields.addAll({
         'comment': comment,
         'telegram': telegram,

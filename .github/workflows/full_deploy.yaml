@@ -112,7 +112,6 @@ jobs:
             sleep 2
             sudo systemctl --no-pager --full status fitplayer_back || true
             curl -fsS http://127.0.0.1:8000/health || true
-            curl -fsS http://127.0.0.1:8000/payments/plans || true
 
             echo "Server deploy finished"
 
