@@ -16,7 +16,7 @@ import 'package:fitplayer_flutter/modules/video_player/riverpod/video_player_con
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:just_audio/just_audio.dart';
-import 'package:fitplayer_flutter/modules/yandex_disc/domain/repository/yandex_disk_api.dart';
+import 'package:fitplayer_flutter/modules/cloud_storage/domain/repository/cloud_storage_repository.dart';
 import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -176,7 +176,8 @@ class AudioPlayerController extends StateNotifier<AudioPlayerState> {
     if (url == null || url.isEmpty) return null;
 
     try {
-      final headers = YandexDiskAPI.shared.previewHeaders ?? const {};
+      final headers =
+          CloudStorageRepository.shared.previewHeadersForUrl(url) ?? const {};
       final response = await http.get(Uri.parse(url), headers: headers);
       if (response.statusCode >= 200 &&
           response.statusCode < 300 &&
@@ -209,10 +210,12 @@ class AudioPlayerController extends StateNotifier<AudioPlayerState> {
         if (track.isLocal) {
           sources.add(AudioSource.file(track.path, tag: tag));
         } else {
-          final url = await YandexDiskAPI.shared.getDirectVideoUrl(
+          final url = await CloudStorageRepository.shared.getDirectVideoUrl(
             path: track.path,
           );
-          sources.add(AudioSource.uri(url, tag: tag));
+          final headers =
+              CloudStorageRepository.shared.authHeadersForUrl(url.toString());
+          sources.add(AudioSource.uri(url, headers: headers, tag: tag));
         }
       }
       final playlistSrc = ConcatenatingAudioSource(children: sources);

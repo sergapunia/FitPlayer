@@ -6,7 +6,7 @@ import 'package:fitplayer_flutter/core/domain/services/dev_log.dart';
 import 'package:fitplayer_flutter/modules/media_service/domain/models/download_yandex_result.dart';
 import 'package:fitplayer_flutter/modules/media_service/domain/models/local_file_model.dart';
 import 'package:fitplayer_flutter/modules/media_service/domain/repository/downloader_repository.dart';
-import 'package:fitplayer_flutter/modules/yandex_disc/domain/repository/yandex_disc_repo.dart';
+import 'package:fitplayer_flutter/modules/cloud_storage/domain/repository/cloud_storage_repository.dart';
 import 'package:http/http.dart' as http;
 import 'package:permission_handler/permission_handler.dart';
 
@@ -17,7 +17,7 @@ class DownloadCancelledException implements Exception {
 
 class DownloaderUseCase {
   static final DownloaderRepository _repo = DownloaderRepository();
-  static final YandexDiscRepository _yandex = YandexDiscRepository();
+  static final CloudStorageRepository _cloud = CloudStorageRepository.shared;
 
   static Future<Directory> getDownloadsDir([String? subDir]) async {
     return await _repo.downloadsDir(subDir);
@@ -76,11 +76,13 @@ class DownloaderUseCase {
       }
       if (isCancelled()) return const DownloadYandexResult.cancelled();
 
-      log('Start download file from yandex ${file.path}');
-      final url = await _yandex.getDownloadUrl(path: file.path);
+      log('Start download file from cloud ${file.path}');
+      final url = await _cloud.getDownloadUrl(path: file.path);
       if (isCancelled()) return const DownloadYandexResult.cancelled();
 
       final request = http.Request('GET', url);
+      final authHeaders = _cloud.authHeadersForUrl(url.toString());
+      if (authHeaders != null) request.headers.addAll(authHeaders);
       final response = await httpClient.send(request);
       if (isCancelled()) return const DownloadYandexResult.cancelled();
 

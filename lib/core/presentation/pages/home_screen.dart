@@ -33,7 +33,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     child: RefreshIndicator(
                       color: AppColors.ink,
                       onRefresh: () async {
-                        await ref.read(yandexDiscState.notifier).loadFiles();
+                        await ref
+                            .read(yandexDiscState.notifier)
+                            .loadFiles(forceRefresh: true);
                       },
                       child: SingleChildScrollView(
                         physics: const AlwaysScrollableScrollPhysics(),

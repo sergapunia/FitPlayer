@@ -11,6 +11,8 @@ import 'package:fitplayer_flutter/firebase_options.dart';
 import 'package:fitplayer_flutter/modules/payment/presentation/widgets/dialog_info_payment.dart';
 import 'package:fitplayer_flutter/modules/payment/riverpod/payment_tinkof_state.dart';
 import 'package:fitplayer_flutter/modules/payment/riverpod/premium_state.dart';
+import 'package:fitplayer_flutter/modules/remote_config/domain/repository/remote_config_repo.dart';
+import 'package:fitplayer_flutter/modules/remote_config/domain/services/remote_config_applier.dart';
 import 'package:fitplayer_flutter/modules/support/domain/services/critical_log_reporter.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -21,13 +23,16 @@ import 'package:media_kit/media_kit.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 bool isConnectInterner = false;
-String baseFolderYandex = "LM";
+String baseFolderYandex = "LM2";
 late BuildContext globalContext;
 
 Future<void> _bootstrap() async {
   WidgetsFlutterBinding.ensureInitialized();
-  MediaKit.ensureInitialized();
-  // Логи как можно раньше — до Firebase/аудио, чтобы снимок для TG был полным.
+  try {
+    MediaKit.ensureInitialized();
+  } catch (e, st) {
+    debugPrint('MediaKit.ensureInitialized failed: $e\n$st');
+  }
   await SessionLogService.instance.init();
   SessionLogService.instance.onCriticalError = (reason) {
     CriticalLogReporter.instance.schedule(reason: reason);
@@ -50,10 +55,16 @@ Future<void> _bootstrap() async {
   appLog('App starting', name: 'main');
   isConnectInterner = await ConnectivityService.isConnectedToInternet();
   await SharedService.init();
-  bool isRu = await LocationService.isRu();
-  if (!isRu) {
-    baseFolderYandex = "LM2";
-  }
+  final isRu = await LocationService.isRu();
+  final remoteConfig = await RemoteConfigRepo().fetch();
+  final root = const RemoteConfigApplier().apply(
+    config: remoteConfig,
+    isRu: isRu,
+  );
+  appLog(
+    'Content root: $root (isRu=$isRu, config=$remoteConfig)',
+    name: 'main',
+  );
   await SharedService.pref.setBool("isRu", isRu);
   await SharedService.pref.setBool("isDow", isRu);
   await SharedService.init();

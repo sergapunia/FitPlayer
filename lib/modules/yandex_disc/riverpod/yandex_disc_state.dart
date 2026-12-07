@@ -2,8 +2,9 @@
 import 'package:fitplayer_flutter/core/domain/services/dev_log.dart';
 
 import 'package:fitplayer_flutter/main.dart';
+import 'package:fitplayer_flutter/modules/cloud_storage/domain/models/cloud_provider_type.dart';
+import 'package:fitplayer_flutter/modules/cloud_storage/domain/repository/cloud_storage_repository.dart';
 import 'package:fitplayer_flutter/modules/media_service/domain/services/folder_number_service.dart';
-import 'package:fitplayer_flutter/modules/yandex_disc/domain/repository/yandex_disc_repo.dart';
 import 'package:fitplayer_flutter/modules/yandex_disc/domain/services/yandex_disc_browse_service.dart';
 import 'package:fitplayer_flutter/modules/yandex_disc/riverpod/programms_name_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,14 +16,14 @@ final yandexDiscState = StateNotifierProvider<YandexNotifier, YandexDiscState>(
   (ref) => YandexNotifier(ref: ref),
 );
 
-String _baseFolder = baseFolderYandex;
-String _defaultPat = "disk:/$_baseFolder/";
+String get _baseFolder => baseFolderYandex;
+String get _defaultPat => "disk:/$_baseFolder/";
 
 class YandexNotifier extends StateNotifier<YandexDiscState> {
   Ref ref;
   final String _debugToken =
       'y0__xD38uWWARienjgg3unRuRN1P24dtXS1yJ-GXDCTtx97tGBCaQ';
-  final YandexDiscRepository _repo = YandexDiscRepository();
+  final CloudStorageRepository _cloud = CloudStorageRepository.shared;
   final YandexDiscBrowseService _browse = const YandexDiscBrowseService();
 
   YandexNotifier({required this.ref})
@@ -35,6 +36,7 @@ class YandexNotifier extends StateNotifier<YandexDiscState> {
           novelFolderPaths: {},
           lockedFolderPaths: {},
           sortDescending: true,
+          activeProvider: CloudProviderType.yandex,
         ),
       ) {
     init();
@@ -42,28 +44,32 @@ class YandexNotifier extends StateNotifier<YandexDiscState> {
   Future<void> init() async {
     state = state.copyWith(pathStack: [], currentPath: _defaultPat);
     if (_debugToken.isNotEmpty) {
-      _repo.configure(_debugToken);
-      await loadFiles();
+      _cloud.configureYandex(_debugToken);
+    }
+    await loadFiles();
+    if (state.files.isNotEmpty) {
       ref
           .read(programmsNameProvider.notifier)
           .update((o) => state.files.map((e) => e.name).toList());
       log("Update list programms : ${ref.read(programmsNameProvider)}");
-    } else {
-      state = state.copyWith(errorMessage: 'Токен не указан', loading: false);
     }
   }
 
-  Future<void> loadFiles() async {
-    state = state.copyWith(loading: true, files: [], errorMessage: null);
+  Future<void> loadFiles({bool forceRefresh = false}) async {
+    if (forceRefresh) {
+      _cloud.invalidateListCache(state.currentPath);
+      _cloud.resetFailover();
+    }
+    state = state.copyWith(loading: true, files: [], clearError: true);
     try {
-      final list = await _repo.fetchFiles(path: state.currentPath);
+      final list = await _cloud.fetchFiles(path: state.currentPath);
       final filteredList = _browse.filterFiles(
         list: list,
         currentPath: state.currentPath,
         defaultPath: _defaultPat,
         baseFolder: _baseFolder,
       );
-      final withCovers = await _repo.enrichWithFolderCovers(
+      final withCovers = await _cloud.enrichWithFolderCovers(
         files: filteredList,
         currentPath: state.currentPath,
       );
@@ -75,8 +81,8 @@ class YandexNotifier extends StateNotifier<YandexDiscState> {
       );
       final withPreview = sorted.where((f) => f.preview != null).length;
       log(
-        'Loaded ${sorted.length} items, $withPreview with preview '
-        'at ${state.currentPath}',
+        'Loaded ${sorted.length} items ($withPreview with preview) '
+        'from ${_cloud.activeProvider.displayName} at ${state.currentPath}',
         name: 'cover',
       );
       state = state.copyWith(
@@ -84,13 +90,15 @@ class YandexNotifier extends StateNotifier<YandexDiscState> {
         loading: false,
         novelFolderPaths: {},
         lockedFolderPaths: {},
+        activeProvider: _cloud.activeProvider,
       );
     } catch (e) {
       state = state.copyWith(
-        errorMessage: "Error load files yandex: $e",
+        errorMessage: "Ошибка загрузки файлов: $e",
         loading: false,
         novelFolderPaths: {},
         lockedFolderPaths: {},
+        activeProvider: _cloud.activeProvider,
       );
     }
   }
@@ -108,18 +116,35 @@ class YandexNotifier extends StateNotifier<YandexDiscState> {
     );
   }
 
+  Future<void> cycleCloudProvider() async {
+    _cloud.cycleForcedProvider();
+    await loadFiles(forceRefresh: true);
+  }
+
+  CloudProviderType? get forcedCloudProvider => _cloud.forcedProvider;
+
   void openFolder(DiskResource folder) {
     if (_browse.canOpenFolder(
       folder: folder,
       defaultPath: _defaultPat,
       baseFolder: _baseFolder,
     )) {
-      log("Open Folder: from ${state.currentPath} to ${folder.path}");
+      final nextPath = folder.type == 'dir' && !folder.path.endsWith('/')
+          ? '${folder.path}/'
+          : folder.path;
+      log("Open Folder: from ${state.currentPath} to $nextPath");
       List<String> oldStack = [...state.pathStack];
       oldStack.add(state.currentPath);
-      state = state.copyWith(currentPath: folder.path, pathStack: oldStack);
+      state = state.copyWith(currentPath: nextPath, pathStack: oldStack);
       log("Stack path: ${state.pathStack}");
       loadFiles();
+    }
+  }
+
+  void syncActiveProviderFromCloud() {
+    final current = _cloud.activeProvider;
+    if (state.activeProvider != current) {
+      state = state.copyWith(activeProvider: current);
     }
   }
 
@@ -152,6 +177,7 @@ class YandexDiscState {
   final Set<String> novelFolderPaths;
   final Set<String> lockedFolderPaths;
   final bool sortDescending;
+  final CloudProviderType activeProvider;
   YandexDiscState({
     required this.files,
     this.errorMessage,
@@ -161,27 +187,31 @@ class YandexDiscState {
     this.novelFolderPaths = const {},
     this.lockedFolderPaths = const {},
     this.sortDescending = true,
+    this.activeProvider = CloudProviderType.yandex,
   });
 
   YandexDiscState copyWith({
     List<DiskResource>? files,
     String? errorMessage,
+    bool clearError = false,
     String? currentPath,
     List<String>? pathStack,
     bool? loading,
     Set<String>? novelFolderPaths,
     Set<String>? lockedFolderPaths,
     bool? sortDescending,
+    CloudProviderType? activeProvider,
   }) {
     return YandexDiscState(
       files: files ?? this.files,
-      errorMessage: errorMessage ?? this.errorMessage,
+      errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
       currentPath: currentPath ?? this.currentPath,
       pathStack: pathStack ?? this.pathStack,
       loading: loading ?? this.loading,
       novelFolderPaths: novelFolderPaths ?? this.novelFolderPaths,
       lockedFolderPaths: lockedFolderPaths ?? this.lockedFolderPaths,
       sortDescending: sortDescending ?? this.sortDescending,
+      activeProvider: activeProvider ?? this.activeProvider,
     );
   }
 }

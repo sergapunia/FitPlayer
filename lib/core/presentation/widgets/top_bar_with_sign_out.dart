@@ -1,8 +1,11 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:fitplayer_flutter/core/ui_kit/ui_kit.dart';
 import 'package:fitplayer_flutter/modules/auth/riverpod/user_info_provider.dart';
+import 'package:fitplayer_flutter/modules/cloud_storage/domain/repository/cloud_storage_repository.dart';
+import 'package:fitplayer_flutter/modules/cloud_storage/presentation/widgets/cloud_source_indicator.dart';
 import 'package:fitplayer_flutter/modules/payment/presentation/widgets/timer_demo_period.dart';
-import 'package:fitplayer_flutter/modules/support/presentation/widgets/report_problem_dialog.dart';
+import 'package:fitplayer_flutter/modules/support/riverpod/support_report_actions.dart';
+import 'package:fitplayer_flutter/modules/yandex_disc/riverpod/yandex_disc_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -18,26 +21,46 @@ class _TopBarWithSignOutState extends ConsumerState<TopBarWithSignOut> {
   @override
   Widget build(BuildContext context) {
     User? user = ref.watch(userInfoProvider);
-    return user == null
-        ? const SizedBox.shrink()
-        : Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.page,
-            vertical: AppSpacing.xs,
+    ref.watch(yandexDiscState);
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.page,
+        vertical: AppSpacing.xs,
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Row(
+              children: [
+                if (user != null) ...[
+                  iconBody(),
+                  vipPanel(),
+                ],
+              ],
+            ),
           ),
-          child: Row(
-            children: [
-              Expanded(child: Row(children: [iconBody(), vipPanel()])),
-              reportProblemButton(context),
-            ],
+          ValueListenableBuilder(
+            valueListenable:
+                CloudStorageRepository.shared.activeProviderNotifier,
+            builder: (context, active, _) {
+              return CloudProviderSwitchButton(
+                activeProvider: active,
+                forcedProvider: CloudStorageRepository.shared.forcedProvider,
+                onCycle: () =>
+                    ref.read(yandexDiscState.notifier).cycleCloudProvider(),
+              );
+            },
           ),
-        );
+          if (user != null) reportProblemButton(context),
+        ],
+      ),
+    );
   }
 
   Widget reportProblemButton(BuildContext context) {
     return IconButton(
-      onPressed: () => showReportProblemDialog(context),
-      tooltip: 'Связь с разработчиком',
+      onPressed: () => shareSupportReport(context, ref),
+      tooltip: 'Отправить отчёт об ошибке',
       icon: Icon(
         Icons.forum_outlined,
         size: 22,

@@ -17,9 +17,13 @@ import 'package:fitplayer_flutter/modules/media_service/riverpod/downloads_state
 import 'package:fitplayer_flutter/modules/media_service/riverpod/local_files_stat.dart';
 import 'package:fitplayer_flutter/modules/play_lists/presentation/widgets/select_playlist_dialog.dart';
 import 'package:fitplayer_flutter/modules/video_player/riverpod/video_player_controller.dart';
+import 'package:fitplayer_flutter/modules/cloud_storage/domain/models/cloud_provider_type.dart';
+import 'package:fitplayer_flutter/modules/cloud_storage/domain/repository/cloud_storage_repository.dart';
+import 'package:fitplayer_flutter/modules/cloud_storage/presentation/widgets/cloud_source_indicator.dart';
 import 'package:fitplayer_flutter/modules/yandex_disc/riverpod/yandex_disc_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:fitplayer_flutter/core/presentation/widgets/course_folder_card.dart';
 
 class ItemElementFiles extends ConsumerStatefulWidget {
   const ItemElementFiles({
@@ -38,6 +42,7 @@ class ItemElementFiles extends ConsumerStatefulWidget {
 
 class _ItemElementFilesState extends ConsumerState<ItemElementFiles> {
   TypeFile? typeFile;
+  static const bool _enableFolderCards = true;
   Future<void> _onItemTap() async {
     switch (typeFile) {
       case null:
@@ -155,6 +160,24 @@ class _ItemElementFilesState extends ConsumerState<ItemElementFiles> {
     final isNewFolder = typeFile == TypeFile.dir &&
         discState.novelFolderPaths.contains(widget.item.path);
 
+    if (typeFile == TypeFile.dir && _enableFolderCards) {
+      return WithNewFolderBadge(
+        show: isNewFolder,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.page,
+            vertical: 6,
+          ),
+          child: CourseFolderCard(
+            folder: widget.item,
+            onTap: () => ref.read(yandexDiscState.notifier).openFolder(
+                  widget.item,
+                ),
+          ),
+        ),
+      );
+    }
+
     return WithNewFolderBadge(
       show: isNewFolder,
       child: AppListRow(
@@ -185,9 +208,24 @@ class _ItemElementFilesState extends ConsumerState<ItemElementFiles> {
                         ? 'PDF'
                         : null,
         onTap: _onItemTap,
-        trailing: isDownloadingMode ? downloadButton() : null,
+        trailing: _trailing(isDownloadingMode),
         onTrailingTap: null,
       ),
+    );
+  }
+
+  Widget _trailing(bool isDownloadingMode) {
+    final download = isDownloadingMode ? downloadButton() : null;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ValueListenableBuilder<CloudProviderType>(
+          valueListenable:
+              CloudStorageRepository.shared.activeProviderNotifier,
+          builder: (_, provider, __) => CloudSourceDot(provider: provider),
+        ),
+        if (download != null) download,
+      ],
     );
   }
 
@@ -209,16 +247,26 @@ class _ItemElementFilesState extends ConsumerState<ItemElementFiles> {
       meta: ProgramLabelService.fromPath(widget.item.path),
       subtitle: 'Скачивается · $percent%',
       onTap: null,
-      trailing: IconButton(
-        tooltip: 'Отменить',
-        onPressed: () => ref
-            .read(downloadProvider.notifier)
-            .cancelDownload(widget.item.path),
-        icon: Icon(
-          Icons.close_rounded,
-          color: AppColors.danger,
-          size: 22,
-        ),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ValueListenableBuilder<CloudProviderType>(
+            valueListenable:
+                CloudStorageRepository.shared.activeProviderNotifier,
+            builder: (_, provider, __) => CloudSourceDot(provider: provider),
+          ),
+          IconButton(
+            tooltip: 'Отменить',
+            onPressed: () => ref
+                .read(downloadProvider.notifier)
+                .cancelDownload(widget.item.path),
+            icon: Icon(
+              Icons.close_rounded,
+              color: AppColors.danger,
+              size: 22,
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
 import '../../../../core/domain/models/disk_resource.dart';
-import '../../../yandex_disc/domain/repository/yandex_disk_api.dart';
+import 'package:fitplayer_flutter/modules/cloud_storage/domain/repository/cloud_storage_repository.dart';
 
 class AudioPlayerScreen extends StatefulWidget {
   const AudioPlayerScreen({
@@ -80,10 +80,12 @@ class _AudioPlayerScreenState extends State<AudioPlayerScreen> {
       if (widget.isNetwork) {
         // Сетевой режим
         for (final track in widget.audioFiles) {
-          final url = await YandexDiskAPI.shared.getDownloadUrl(
+          final url = await CloudStorageRepository.shared.getDownloadUrl(
             path: track.path,
           );
-          playlist.add(AudioSource.uri(url));
+          final headers =
+              CloudStorageRepository.shared.authHeadersForUrl(url.toString());
+          playlist.add(AudioSource.uri(url, headers: headers));
         }
       } else {
         // Локальный режим - используем скачанные файлы
@@ -125,7 +127,7 @@ class _AudioPlayerScreenState extends State<AudioPlayerScreen> {
 
       if (widget.currentPath.isNotEmpty) {
         final trackName = _getCurrentTrackTitle();
-        final coverUrl = await YandexDiskAPI.shared.findAlbumArt(
+        final coverUrl = await CloudStorageRepository.shared.findAlbumArt(
           trackName,
           widget.currentPath,
         );

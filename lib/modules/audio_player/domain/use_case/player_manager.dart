@@ -2,7 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
 import '../../../../core/domain/models/disk_resource.dart';
-import '../../../yandex_disc/domain/repository/yandex_disk_api.dart';
+import 'package:fitplayer_flutter/modules/cloud_storage/domain/repository/cloud_storage_repository.dart';
 
 class PlayerManager {
   static final PlayerManager _instance = PlayerManager._internal();
@@ -115,8 +115,9 @@ class PlayerManager {
     if (_audioFiles.isNotEmpty && _currentIndex < _audioFiles.length) {
       try {
         final track = _audioFiles[_currentIndex];
-        final url = await YandexDiskAPI.shared.getDownloadUrl(path: track.path);
-        await player.setUrl(url.toString());
+        final url = await CloudStorageRepository.shared.getDownloadUrl(path: track.path);
+        final headers = CloudStorageRepository.shared.authHeadersForUrl(url.toString());
+        await player.setUrl(url.toString(), headers: headers);
         currentTitle = track.name;
         await play();
       } catch (e) {

@@ -1,4 +1,6 @@
+import 'package:fitplayer_flutter/core/constants/debug_flags.dart';
 import 'package:fitplayer_flutter/core/presentation/widgets/custom_bottom_bar.dart';
+import 'package:fitplayer_flutter/core/presentation/widgets/top_bar_with_sign_out.dart';
 import 'package:fitplayer_flutter/core/riverpod/is_visible_premium_provider.dart';
 import 'package:fitplayer_flutter/core/ui_kit/ui_kit.dart';
 import 'package:fitplayer_flutter/main.dart';
@@ -92,11 +94,12 @@ class _MainTabScreenState extends ConsumerState<MainTabScreen> {
     ref.watch(localFilesProvider);
     GoRouterState.of(context).matchedLocation;
 
-    final isActive = const SubscriptionStatusService().isContentUnlocked(
-      premiumDuration: premium.premiumDuration,
-      demoDuration: premium.demoDuration,
-      isAdmin: premium.isAdmin,
-    );
+    final isActive = DebugFlags.unlockPremium ||
+        const SubscriptionStatusService().isContentUnlocked(
+          premiumDuration: premium.premiumDuration,
+          demoDuration: premium.demoDuration,
+          isAdmin: premium.isAdmin,
+        );
     final playerVisible =
         (player.isTrackView || player.isLoad) && !player.isExpanded;
 
@@ -115,6 +118,7 @@ class _MainTabScreenState extends ConsumerState<MainTabScreen> {
             SafeArea(
               child: Column(
                 children: [
+                  const TopBarWithSignOut(),
                   const DownloadWindowWidget(),
                   body(
                     isRu: isRu,

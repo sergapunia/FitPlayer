@@ -30,11 +30,24 @@ class AuthNotifier extends StateNotifier<String?> {
         ref.read(userInfoProvider.notifier).update((o) => user);
         UserModel? dataUser;
         if (state != null) {
-          dataUser = await AuthRepo.userExist("Users", state!);
+          dataUser = await AuthRepo.userExist('Users', state!);
+          // Гонка регистрации: Auth уже есть, Users/{uid} ещё пишется.
+          // Без документа syncSubscription → USER_NOT_FOUND.
+          if (dataUser == null && user?.email != null) {
+            try {
+              dataUser = await AuthRepo.setNewUserToDatabase(
+                user!.email!,
+                state!,
+              );
+              log('Users doc ensured for $state');
+            } catch (e) {
+              log('ensure Users doc failed: $e');
+            }
+          }
         }
         ref.read(userDataProvider.notifier).update((o) => dataUser);
-        ref.read(premiumProvider.notifier).init();
-        log("Start state user:\nuid:$state\ninfo:$user\ndata:$dataUser");
+        await ref.read(premiumProvider.notifier).init();
+        log('Start state user:\nuid:$state\ninfo:$user\ndata:$dataUser');
       }
     });
   }

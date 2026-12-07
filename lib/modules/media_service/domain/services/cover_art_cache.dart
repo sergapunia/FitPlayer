@@ -1,10 +1,15 @@
+import 'dart:async';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:fitplayer_flutter/core/domain/services/dev_log.dart';
+import 'package:fitplayer_flutter/modules/cloud_storage/domain/repository/cloud_storage_repository.dart';
 import 'package:fitplayer_flutter/modules/media_service/domain/services/embedded_cover_service.dart';
-import 'package:fitplayer_flutter/modules/yandex_disc/domain/repository/yandex_disc_repo.dart';
+import 'package:fitplayer_flutter/modules/media_service/domain/services/folder_cover_picker.dart';
+import 'package:http/http.dart' as http;
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 
-/// Результат поиска обложки: сеть или байты из метаданных.
 class CoverArt {
   final String? networkUrl;
   final Uint8List? bytes;
@@ -17,19 +22,25 @@ class CoverArt {
       (bytes != null && bytes!.isNotEmpty);
 }
 
-/// Обложки: картинка в папке / метаданные; без fallback на preview видео.
 class CoverArtCache {
   CoverArtCache._();
   static final CoverArtCache instance = CoverArtCache._();
 
   static const _audioExt = ['.mp3', '.m4a', '.flac', '.wav', '.aac', '.ogg'];
+  static const _maxDirCoverParallel = 3;
 
-  final YandexDiscRepository _repo = YandexDiscRepository();
+  final CloudStorageRepository _repo = CloudStorageRepository.shared;
+  final FolderCoverPicker _picker = const FolderCoverPicker();
   final Map<String, String?> _byFolder = {};
   final Map<String, Future<String?>> _folderInFlight = {};
   final Map<String, Future<CoverArt?>> _musicFolderInFlight = {};
+  final Map<String, Future<CoverArt?>> _dirCoverInFlight = {};
+  final Map<String, CoverArt?> _dirCoverMemory = {};
 
-  /// Папка с треками: MUSIC, BODYPUMP 138 MUSIC, …
+  int _dirCoverActive = 0;
+  final List<Completer<void>> _dirCoverWaiters = [];
+  Directory? _dirCoverCacheDir;
+
   static bool isMusicFolderName(String name) {
     final n = name.toLowerCase().replaceAll('_', ' ').trim();
     if (n == 'music' || n == 'audio' || n == 'tracks') return true;
@@ -52,7 +63,30 @@ class CoverArtCache {
     return parent;
   }
 
-  /// Быстрый путь для списка: только готовый preview / папка, без скачивания mp3.
+  String _normalizeDirKey(String directoryPath) {
+    return directoryPath.endsWith('/')
+        ? directoryPath.substring(0, directoryPath.length - 1)
+        : directoryPath;
+  }
+
+  String _cacheKey(String directoryPath) =>
+      _normalizeDirKey(directoryPath).replaceAll(RegExp(r'[/\\:\s]+'), '_');
+
+  Future<Directory> _dirCoverDir() async {
+    if (_dirCoverCacheDir != null) return _dirCoverCacheDir!;
+    final root = await getApplicationSupportDirectory();
+    _dirCoverCacheDir = Directory(p.join(root.path, 'folder_covers'));
+    if (!await _dirCoverCacheDir!.exists()) {
+      await _dirCoverCacheDir!.create(recursive: true);
+    }
+    return _dirCoverCacheDir!;
+  }
+
+  Future<File> _dirCoverFile(String directoryPath) async {
+    final dir = await _dirCoverDir();
+    return File(p.join(dir.path, '${_cacheKey(directoryPath)}.img'));
+  }
+
   Future<CoverArt?> coverFast({
     required String resourcePath,
     required String fileName,
@@ -62,13 +96,166 @@ class CoverArtCache {
     if (fallbackPreview != null && fallbackPreview.isNotEmpty) {
       return CoverArt.network(fallbackPreview);
     }
-    if (isDirectory) return null;
     if (!resourcePath.startsWith('disk:')) return null;
+
+    if (isDirectory) {
+      return coverForDirectory(resourcePath);
+    }
 
     final folder = folderPathOf(resourcePath);
     final url = await coverForFolder(folderPath: folder, hintFileName: fileName);
     if (url != null && url.isNotEmpty) {
       return CoverArt.network(url);
+    }
+    return null;
+  }
+
+  Future<CoverArt?> coverForDirectory(String directoryPath) {
+    final key = _normalizeDirKey(directoryPath);
+    if (_dirCoverMemory.containsKey(key)) {
+      return Future.value(_dirCoverMemory[key]);
+    }
+    final pending = _dirCoverInFlight[key];
+    if (pending != null) return pending;
+
+    final future = () async {
+      await _acquireDirCoverSlot();
+      try {
+        final disk = await _dirCoverFile(key);
+        if (await disk.exists()) {
+          final bytes = await disk.readAsBytes();
+          if (bytes.isNotEmpty) {
+            final art = CoverArt.memory(bytes);
+            _dirCoverMemory[key] = art;
+            log('Directory cover cache hit: $key', name: 'cover');
+            return art;
+          }
+        }
+
+        final resolved = await _resolveDirectoryCoverUrl(key);
+        if (resolved == null || resolved.isEmpty) {
+          _dirCoverMemory[key] = null;
+          return null;
+        }
+
+        final bytes = await _downloadPreviewBytes(resolved);
+        if (bytes != null && bytes.isNotEmpty) {
+          try {
+            await disk.writeAsBytes(bytes, flush: true);
+          } catch (e) {
+            log('Directory cover disk write failed: $e', name: 'cover');
+          }
+          final art = CoverArt.memory(bytes);
+          _dirCoverMemory[key] = art;
+          return art;
+        }
+
+        final art = CoverArt.network(resolved);
+        _dirCoverMemory[key] = art;
+        return art;
+      } catch (e) {
+        log('Directory cover failed $key: $e', name: 'cover');
+        return null;
+      } finally {
+        _dirCoverInFlight.remove(key);
+        _releaseDirCoverSlot();
+      }
+    }();
+
+    _dirCoverInFlight[key] = future;
+    return future;
+  }
+
+  Future<void> _acquireDirCoverSlot() async {
+    if (_dirCoverActive < _maxDirCoverParallel) {
+      _dirCoverActive++;
+      return;
+    }
+    final c = Completer<void>();
+    _dirCoverWaiters.add(c);
+    await c.future;
+    _dirCoverActive++;
+  }
+
+  void _releaseDirCoverSlot() {
+    _dirCoverActive = (_dirCoverActive - 1).clamp(0, _maxDirCoverParallel);
+    if (_dirCoverWaiters.isEmpty) return;
+    final next = _dirCoverWaiters.removeAt(0);
+    if (!next.isCompleted) next.complete();
+  }
+
+  Future<String?> _resolveDirectoryCoverUrl(String key) async {
+    final files = await _repo.fetchFiles(path: key, complementary: false);
+    final direct = _picker.pickPreviewUrl(files);
+    if (direct != null && direct.isNotEmpty) {
+      log('Directory cover from files in $key', name: 'cover');
+      return direct;
+    }
+
+    final imageFile = _picker.pickImageFile(files);
+    if (imageFile != null) {
+      if (imageFile.preview != null && imageFile.preview!.isNotEmpty) {
+        return imageFile.preview;
+      }
+      final uri = await _repo.getDownloadUrl(path: imageFile.path);
+      return uri.toString();
+    }
+
+    final children = _picker.childDirsToProbe(
+      files,
+      skipDir: isMusicFolderName,
+    );
+    for (final child in children) {
+      final childKey = _normalizeDirKey(child.path);
+      try {
+        final childFiles = await _repo.fetchFiles(
+          path: childKey,
+          complementary: false,
+        );
+        final childPreview = _picker.pickPreviewUrl(childFiles);
+        if (childPreview != null && childPreview.isNotEmpty) {
+          log(
+            'Directory cover from child $childKey for $key',
+            name: 'cover',
+          );
+          return childPreview;
+        }
+        final childImage = _picker.pickImageFile(childFiles);
+        if (childImage != null) {
+          if (childImage.preview != null && childImage.preview!.isNotEmpty) {
+            return childImage.preview;
+          }
+          final uri = await _repo.getDownloadUrl(path: childImage.path);
+          return uri.toString();
+        }
+      } catch (e) {
+        log('Child cover probe failed $childKey: $e', name: 'cover');
+      }
+    }
+
+    log('Directory cover NOT found for $key', name: 'cover');
+    return null;
+  }
+
+  Future<Uint8List?> _downloadPreviewBytes(String url) async {
+    try {
+      final headers =
+          CloudStorageRepository.shared.previewHeadersForUrl(url) ??
+              const <String, String>{};
+      var response = await http.get(Uri.parse(url), headers: headers)
+          .timeout(const Duration(seconds: 15));
+      if (response.statusCode < 200 || response.statusCode > 299) {
+        response = await http
+            .get(Uri.parse(url))
+            .timeout(const Duration(seconds: 15));
+      }
+      if (response.statusCode >= 200 &&
+          response.statusCode <= 299 &&
+          response.bodyBytes.isNotEmpty) {
+        return response.bodyBytes;
+      }
+    } catch (e) {
+      log('Directory cover download failed: $e', name: 'cover');
     }
     return null;
   }
@@ -96,11 +283,8 @@ class CoverArtCache {
     return null;
   }
 
-  /// Обложка MUSIC-папки: ID3 первого трека внутри.
   Future<CoverArt?> tryMusicFolderCover(String folderDiskPath) {
-    final key = folderDiskPath.endsWith('/')
-        ? folderDiskPath.substring(0, folderDiskPath.length - 1)
-        : folderDiskPath;
+    final key = _normalizeDirKey(folderDiskPath);
     final pending = _musicFolderInFlight[key];
     if (pending != null) return pending;
 
@@ -111,7 +295,7 @@ class CoverArtCache {
           return CoverArt.memory(hinted);
         }
 
-        final files = await _repo.fetchFiles(path: key);
+        final files = await _repo.fetchFiles(path: key, complementary: false);
         final tracks = files
             .where((f) => f.type != 'dir' && isAudioFileName(f.name))
             .toList()

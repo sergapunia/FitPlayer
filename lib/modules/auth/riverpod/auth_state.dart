@@ -66,10 +66,10 @@ class AuthNotifier extends StateNotifier<AuthState> {
   }
 
   Future<bool> loginUser(String email, String password) async {
-    if (_chekEmptyValidate(email, password)) {
+    if (_validateCredentials(email, password, forRegister: false)) {
       return false;
     }
-    final code = await AuthRepo.loginUser(email, password);
+    final code = await AuthRepo.loginUser(email.trim(), password);
     final result = _errorMapper.map(code);
     if (result != 'ok') {
       state = state.copyWith(
@@ -84,10 +84,10 @@ class AuthNotifier extends StateNotifier<AuthState> {
   }
 
   Future<bool> registerUser(String email, String password) async {
-    if (_chekEmptyValidate(email, password)) {
+    if (_validateCredentials(email, password, forRegister: true)) {
       return false;
     }
-    final code = await AuthRepo.registerUser(email, password);
+    final code = await AuthRepo.registerUser(email.trim(), password);
     if (code == 'email-already-in-use') {
       state = state.copyWith(
         error: _errorMapper.map(code),
@@ -98,12 +98,14 @@ class AuthNotifier extends StateNotifier<AuthState> {
       return false;
     }
     if (code == 'verify-email-sent') {
+      // false = не уходим на главный экран; ждём подтверждения почты.
+      // Это успех регистрации, не «Result auth failed».
       state = state.copyWith(
         awaitingEmailVerification: true,
         verificationJustSent: true,
         pendingEmail: email.trim(),
         error: null,
-        infoMessage: null,
+        infoMessage: 'Письмо для подтверждения отправлено на почту',
       );
       return false;
     }
@@ -175,10 +177,27 @@ class AuthNotifier extends StateNotifier<AuthState> {
     await ref.read(premiumProvider.notifier).init();
   }
 
-  bool _chekEmptyValidate(String email, String password) {
-    if (email.isEmpty || password.isEmpty) {
+  /// true = есть ошибка валидации (не вызывать Firebase).
+  bool _validateCredentials(
+    String email,
+    String password, {
+    required bool forRegister,
+  }) {
+    final trimmedEmail = email.trim();
+    if (trimmedEmail.isEmpty || password.isEmpty) {
       state = state.copyWith(error: 'Все поля должны быть заполнены');
       log('Empty fields auth');
+      return true;
+    }
+    if (!trimmedEmail.contains('@') || !trimmedEmail.contains('.')) {
+      state = state.copyWith(error: 'Неверный формат e-mail');
+      return true;
+    }
+    if (forRegister && password.length < 6) {
+      state = state.copyWith(
+        error: 'Пароль должен быть не менее 6 символов',
+      );
+      log('Weak password rejected client-side');
       return true;
     }
     return false;
@@ -208,7 +227,12 @@ class AuthNotifier extends StateNotifier<AuthState> {
       log('Start login user');
       result = await loginUser(email, password);
     }
-    log('Result auth $result');
+    final awaitingVerify = state.awaitingEmailVerification;
+    log(
+      awaitingVerify
+          ? 'Result auth awaiting email verification'
+          : 'Result auth $result',
+    );
     state = state.copyWith(isLoading: false);
     if (result && context.mounted) {
       initEmpty();

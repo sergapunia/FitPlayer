@@ -30,6 +30,8 @@ class AuthErrorMapper {
         return 'Письмо для подтверждения отправлено на почту';
       case 'reset-email-sent':
         return 'Письмо для сброса пароля отправлено';
+      case 'firestore-user-create-failed':
+        return 'Не удалось создать профиль. Проверьте интернет и попробуйте снова';
       default:
         return error;
     }

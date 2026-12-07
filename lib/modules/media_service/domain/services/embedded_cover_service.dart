@@ -4,7 +4,7 @@ import 'dart:typed_data';
 
 import 'package:audio_metadata_reader/audio_metadata_reader.dart';
 import 'package:fitplayer_flutter/core/domain/services/dev_log.dart';
-import 'package:fitplayer_flutter/modules/yandex_disc/domain/repository/yandex_disk_api.dart';
+import 'package:fitplayer_flutter/modules/cloud_storage/domain/repository/cloud_storage_repository.dart';
 import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -211,9 +211,17 @@ class EmbeddedCoverService {
   }
 
   Future<Uint8List?> _downloadAndParse(String diskPath) async {
-    final uri = await YandexDiskAPI.shared.getDownloadUrl(path: diskPath);
+    final uri = await CloudStorageRepository.shared.getDownloadUrl(path: diskPath);
+    final authHeaders =
+        CloudStorageRepository.shared.authHeadersForUrl(uri.toString());
     final response = await http
-        .get(uri, headers: {'Range': 'bytes=0-${_rangeBytes - 1}'})
+        .get(
+          uri,
+          headers: {
+            ...?authHeaders,
+            'Range': 'bytes=0-${_rangeBytes - 1}',
+          },
+        )
         .timeout(const Duration(seconds: 12));
     if (response.statusCode != 200 && response.statusCode != 206) {
       log(

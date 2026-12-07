@@ -9,6 +9,6 @@
         </trust-anchors>
     </base-config>
     <domain-config cleartextTrafficPermitted="true">
-        <domain includeSubdomains="true">83.222.26.36</domain>
+        <domain includeSubdomains="true">179.66.187.247</domain>
     </domain-config>
 </network-security-config>

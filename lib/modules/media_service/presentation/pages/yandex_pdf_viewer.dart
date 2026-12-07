@@ -1,6 +1,6 @@
 import 'package:fitplayer_flutter/core/domain/services/dev_log.dart';
 import 'package:fitplayer_flutter/core/ui_kit/ui_kit.dart';
-import 'package:fitplayer_flutter/modules/yandex_disc/domain/repository/yandex_disk_api.dart';
+import 'package:fitplayer_flutter/modules/cloud_storage/domain/repository/cloud_storage_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:syncfusion_flutter_pdfviewer/pdfviewer.dart';
@@ -27,7 +27,7 @@ class _YandexPdfViewerState extends ConsumerState<YandexPdfViewer> {
 
   Future<void> _load() async {
     try {
-      final uri = await YandexDiskAPI.shared.getDownloadUrl(path: widget.path);
+      final uri = await CloudStorageRepository.shared.getDownloadUrl(path: widget.path);
       if (!mounted) return;
       setState(() {
         _url = uri.toString();
@@ -63,6 +63,8 @@ class _YandexPdfViewerState extends ConsumerState<YandexPdfViewer> {
                   ? const Center(child: Text('Ошибка загрузки файла'))
                   : SfPdfViewer.network(
                       _url!,
+                      headers: CloudStorageRepository.shared
+                          .authHeadersForUrl(_url!),
                       canShowPaginationDialog: false,
                     ),
     );

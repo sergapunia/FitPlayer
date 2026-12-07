@@ -79,28 +79,31 @@ class PaymentApiRepo {
   void _logServerTrace(String operation, Map<String, dynamic> map) {
     final logs = _parseLogs(map['logs']);
     final details = _parseDetails(map['details']);
+    final errorCode = map['errorCode']?.toString() ?? '';
+    // Гонка сразу после регистрации — не эскалируем в auto-report.
+    final softUserMissing = errorCode == 'USER_NOT_FOUND';
     appLog(
       '[$operation] server details: ${jsonEncode(details)}',
       name: 'payments.server',
     );
     for (final entry in logs) {
+      var level = entry.level == 'error'
+          ? 'error'
+          : entry.level == 'warning'
+          ? 'warning'
+          : 'info';
+      if (softUserMissing && level == 'error') level = 'warning';
       appLog(
         entry.toString(),
         name: 'payments.server.$operation',
-        level: entry.level == 'error'
-            ? 'error'
-            : entry.level == 'warning'
-            ? 'warning'
-            : 'info',
+        level: level,
       );
     }
-    if (map['errorCode'] != null &&
-        map['errorCode'].toString().isNotEmpty &&
-        map['errorCode'].toString() != '0') {
+    if (errorCode.isNotEmpty && errorCode != '0') {
       appLog(
-        '[$operation] errorCode=${map['errorCode']} message=${map['message']}',
+        '[$operation] errorCode=$errorCode message=${map['message']}',
         name: 'payments.server',
-        level: 'error',
+        level: softUserMissing ? 'warning' : 'error',
       );
     } else if (map['message'] != null &&
         map['message'].toString().isNotEmpty) {

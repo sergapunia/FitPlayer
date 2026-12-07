@@ -29,8 +29,8 @@ class Settings(BaseSettings):
 
     tinkoff_base_url: str = "https://securepay.tinkoff.ru/v2"
     # Публичный URL API для NotificationURL Tinkoff (T-Pay / СБП).
-    # Пример: http://83.222.26.36:8000
-    public_base_url: str = "http://83.222.26.36:8000"
+    # Пример: http://179.66.187.247:8000
+    public_base_url: str = "http://179.66.187.247:8000"
     # Общий ключ приложения: X-FitPlayer-App-Key на платежных роутах
     # и /support/report. Пустое значение закрывает защищённые роуты.
     app_api_key: str = "fp-report-k7m3q1"

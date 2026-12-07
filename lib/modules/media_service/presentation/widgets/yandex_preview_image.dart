@@ -1,9 +1,9 @@
 import 'package:fitplayer_flutter/core/domain/services/dev_log.dart';
 import 'package:fitplayer_flutter/core/ui_kit/ui_kit.dart';
-import 'package:fitplayer_flutter/modules/yandex_disc/domain/repository/yandex_disk_api.dart';
+import 'package:fitplayer_flutter/modules/cloud_storage/domain/repository/cloud_storage_repository.dart';
+import 'package:fitplayer_flutter/modules/cloud_storage/domain/services/cloud_path_mapper.dart';
 import 'package:flutter/material.dart';
 
-/// Картинка превью Я.Диска: пробует с OAuth, затем без.
 class YandexPreviewImage extends StatefulWidget {
   const YandexPreviewImage({
     super.key,
@@ -21,8 +21,12 @@ class YandexPreviewImage extends StatefulWidget {
 }
 
 class _YandexPreviewImageState extends State<YandexPreviewImage> {
+  static const _mapper = CloudPathMapper();
+
   bool _useAuth = true;
   bool _failed = false;
+
+  bool get _authRequired => _mapper.isMailCloudUrl(widget.url);
 
   @override
   void didUpdateWidget(covariant YandexPreviewImage oldWidget) {
@@ -40,13 +44,15 @@ class _YandexPreviewImageState extends State<YandexPreviewImage> {
           Icon(Icons.music_note_rounded, color: AppColors.secondaryText);
     }
 
-    final headers = _useAuth ? YandexDiskAPI.shared.previewHeaders : null;
+    final headers = _useAuth
+        ? CloudStorageRepository.shared.previewHeadersForUrl(widget.url)
+        : null;
     return Image.network(
       widget.url,
       fit: widget.fit,
       headers: headers,
       errorBuilder: (_, error, __) {
-        if (_useAuth) {
+        if (_useAuth && !_authRequired) {
           log(
             'Preview with auth failed, retry without: ${widget.url} ($error)',
             name: 'cover',

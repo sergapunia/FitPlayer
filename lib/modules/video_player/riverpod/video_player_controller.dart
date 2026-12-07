@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:fitplayer_flutter/core/domain/services/dev_log.dart';
 import 'package:fitplayer_flutter/core/domain/services/shared_service.dart';
 import 'package:fitplayer_flutter/modules/audio_player/riverpod/audio_player_service.dart';
-import 'package:fitplayer_flutter/modules/yandex_disc/domain/repository/yandex_disk_api.dart';
+import 'package:fitplayer_flutter/modules/cloud_storage/domain/repository/cloud_storage_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:media_kit/media_kit.dart';
@@ -98,8 +98,9 @@ class VideoPlayerController extends StateNotifier<VideoPlayerState> {
     _sourceKind = _VideoSourceKind.yandex;
     _sourcePath = path;
     await _play(() async {
-      final uri = await YandexDiskAPI.shared.getDirectVideoUrl(path: path);
-      return Media(uri.toString());
+      final uri = await CloudStorageRepository.shared.getDirectVideoUrl(path: path);
+      final headers = CloudStorageRepository.shared.authHeadersForUrl(uri.toString());
+      return Media(uri.toString(), httpHeaders: headers);
     });
   }
 

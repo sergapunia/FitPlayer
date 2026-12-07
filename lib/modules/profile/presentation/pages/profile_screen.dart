@@ -6,7 +6,7 @@ import 'package:fitplayer_flutter/modules/profile/presentation/widgets/delete_ac
 import 'package:fitplayer_flutter/modules/profile/presentation/widgets/premium_status_card.dart';
 import 'package:fitplayer_flutter/modules/profile/presentation/widgets/telegram_nick_field.dart';
 import 'package:fitplayer_flutter/modules/profile/presentation/widgets/track_delay_setting.dart';
-import 'package:fitplayer_flutter/modules/support/presentation/widgets/report_problem_dialog.dart';
+import 'package:fitplayer_flutter/modules/support/riverpod/support_report_actions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -30,7 +30,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   }
 
   void reportProblem() {
-    showReportProblemDialog(context);
+    shareSupportReport(context, ref);
   }
 
   @override
@@ -74,7 +74,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   const SizedBox(height: AppSpacing.lg),
                   _actionTile(
                     icon: Icons.forum_outlined,
-                    label: 'Связь с разработчиком',
+                    label: 'Отправить отчёт об ошибке',
                     onTap: reportProblem,
                   ),
                   const SizedBox(height: AppSpacing.sm),

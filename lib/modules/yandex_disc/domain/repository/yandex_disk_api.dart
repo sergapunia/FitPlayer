@@ -130,9 +130,12 @@ class YandexDiskAPI {
     };
   }
 
+  static const _requestTimeout = Duration(seconds: 10);
+
   Future<DiskInfo> fetchDiskInfo() async {
     final uri = Uri.parse(_baseUrl);
-    final response = await http.get(uri, headers: _headers());
+    final response =
+        await http.get(uri, headers: _headers()).timeout(_requestTimeout);
 
     if (response.statusCode < 200 || response.statusCode > 299) {
       throw YandexDiskApiError(
@@ -312,7 +315,8 @@ class YandexDiskAPI {
         'preview_size': 'XL',
       },
     );
-    final response = await http.get(uri, headers: _headers());
+    final response =
+        await http.get(uri, headers: _headers()).timeout(_requestTimeout);
 
     if (response.statusCode < 200 || response.statusCode > 299) {
       throw YandexDiskApiError(
@@ -353,7 +357,8 @@ class YandexDiskAPI {
     final uri = Uri.parse(
       '$_baseUrl/resources/download',
     ).replace(queryParameters: {'path': path});
-    final response = await http.get(uri, headers: _headers());
+    final response =
+        await http.get(uri, headers: _headers()).timeout(_requestTimeout);
     if (response.statusCode < 200 || response.statusCode > 299) {
       throw YandexDiskApiError(
         YandexDiskApiErrorType.invalidResponse,

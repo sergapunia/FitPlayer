@@ -1,4 +1,5 @@
 // ignore_for_file: public_member_api_docs, sort_constructors_first
+import 'package:fitplayer_flutter/core/constants/debug_flags.dart';
 import 'package:fitplayer_flutter/core/domain/services/dev_log.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -56,11 +57,21 @@ class PremiumNotifier extends StateNotifier<PremiumState> {
       await _chekIsAdmin();
       chekIsPremium();
       await initItems();
+      _applyDebugForcePremium();
       log("Status premium:\n$state");
     } finally {
       _didInitOnce = true;
       state = state.copyWith(isLoading: false);
     }
+  }
+
+  void _applyDebugForcePremium() {
+    if (!DebugFlags.unlockPremium) return;
+    state = state.copyWith(
+      isPremium: true,
+      premiumDuration: const Duration(days: 365),
+    );
+    log('DEBUG: forcePremium — контент разблокирован');
   }
 
   /// Сервер проверяет срок и при необходимости очищает подписку в Firebase.
@@ -70,6 +81,12 @@ class PremiumNotifier extends StateNotifier<PremiumState> {
     try {
       final sync = await _api.syncSubscription(userId: userId);
       if (sync == null) return;
+      // Новый пользователь: документ Users мог появиться на клиенте позже,
+      // чем первый sync — не считаем это фатальной ошибкой сессии.
+      if (sync.errorCode == 'USER_NOT_FOUND') {
+        log('syncSubscription: USER_NOT_FOUND (user not ready yet)');
+        return;
+      }
       _serverRefundAmount = sync.refundAmount;
       await _applySyncedUser(
         userId: userId,
@@ -181,6 +198,7 @@ class PremiumNotifier extends StateNotifier<PremiumState> {
   }
 
   bool isActive() {
+    if (DebugFlags.unlockPremium) return true;
     return _status.isContentUnlocked(
       premiumDuration: state.premiumDuration,
       demoDuration: state.demoDuration,

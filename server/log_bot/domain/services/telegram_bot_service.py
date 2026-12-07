@@ -11,7 +11,9 @@ from zoneinfo import ZoneInfo
 
 import httpx
 
+from log_bot.domain.services.admin_access import AdminAccessService
 from log_bot.domain.services.chats_store import ChatsStore
+from log_bot.domain.services.remote_config_store import RemoteConfigStore
 from log_bot.token import TOKEN
 from payments.domain.repository.firebase_payment_repo import FirebasePaymentRepository
 
@@ -21,6 +23,9 @@ TELEGRAM_API = f"https://api.telegram.org/bot{TOKEN}"
 
 BTN_GRANT = "Выдать подписку"
 BTN_EDIT_DATE = "Изменить дату подписки"
+BTN_EXAM_ON = "Проверка: ВКЛ"
+BTN_EXAM_OFF = "Проверка: ВЫКЛ"
+BTN_STATUS = "Статус конфига"
 BTN_CANCEL = "Отмена"
 
 _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
@@ -29,8 +34,15 @@ _MSK = ZoneInfo("Europe/Moscow")
 
 
 class TelegramBotService:
-    def __init__(self, chats_store: Optional[ChatsStore] = None) -> None:
+    def __init__(
+        self,
+        chats_store: Optional[ChatsStore] = None,
+        admin_access: Optional[AdminAccessService] = None,
+        remote_config: Optional[RemoteConfigStore] = None,
+    ) -> None:
         self._chats = chats_store or ChatsStore()
+        self._admins = admin_access or AdminAccessService()
+        self._remote_config = remote_config or RemoteConfigStore()
         self._firebase = FirebasePaymentRepository()
         self._offset = 0
         self._poll_task: asyncio.Task | None = None
@@ -118,17 +130,40 @@ class TelegramBotService:
             last_name=str(last_name) if last_name else None,
         )
 
+        is_admin = self._admins.is_admin(
+            chat_id=chat_id,
+            username=str(username) if username else None,
+        )
+
         if text.startswith("/start"):
             self._dialogs.pop(chat_id, None)
+            if not is_admin:
+                await self.send_message(
+                    chat_id=chat_id,
+                    text="Бот Fit Player. Доступ только для администраторов.",
+                    reply_markup=self._remove_keyboard(),
+                )
+                return
             await self.send_message(
                 chat_id=chat_id,
                 text=(
-                    "Бот подключён к Fit Player.\n"
+                    "Админ-панель Fit Player.\n"
                     "Сюда приходят отчёты о проблемах.\n\n"
-                    "«Выдать подписку» — ручная выдача при сбоях оплаты.\n"
-                    "«Изменить дату подписки» — сдвиг dateEnd по email."
+                    "«Выдать подписку» — ручная выдача.\n"
+                    "«Изменить дату подписки» — сдвиг dateEnd по email.\n"
+                    "«Проверка: ВКЛ/ВЫКЛ» — remote_config.is_examination.\n"
+                    "«Статус конфига» — текущие значения Remote Config."
                 ),
                 reply_markup=self._main_keyboard(),
+            )
+            return
+
+        if not is_admin:
+            self._dialogs.pop(chat_id, None)
+            await self.send_message(
+                chat_id=chat_id,
+                text="Команды доступны только администраторам.",
+                reply_markup=self._remove_keyboard(),
             )
             return
 
@@ -159,6 +194,18 @@ class TelegramBotService:
             )
             return
 
+        if text == BTN_EXAM_ON or text.startswith("/exam_on"):
+            await self._set_examination(chat_id, enabled=True)
+            return
+
+        if text == BTN_EXAM_OFF or text.startswith("/exam_off"):
+            await self._set_examination(chat_id, enabled=False)
+            return
+
+        if text == BTN_STATUS or text.startswith("/status"):
+            await self._send_remote_config_status(chat_id)
+            return
+
         dialog = self._dialogs.get(chat_id)
         if dialog and dialog.get("state") == "awaiting_email":
             await self._handle_email_input(chat_id, text)
@@ -169,6 +216,12 @@ class TelegramBotService:
         if dialog and dialog.get("state") == "awaiting_date_value":
             await self._handle_date_value_input(chat_id, text)
             return
+
+        await self.send_message(
+            chat_id=chat_id,
+            text="Выберите команду на клавиатуре.",
+            reply_markup=self._main_keyboard(),
+        )
 
     async def _handle_email_input(self, chat_id: int, text: str) -> None:
         email = text.strip()
@@ -384,11 +437,19 @@ class TelegramBotService:
         data = str(callback.get("data") or "")
         message = callback.get("message") or {}
         chat = message.get("chat") or {}
+        from_user = callback.get("from") or {}
         chat_id = chat.get("id")
         if chat_id is None:
             await self._answer_callback(callback_id, text="Нет chat_id")
             return
         chat_id = int(chat_id)
+        username = from_user.get("username") or chat.get("username")
+        if not self._admins.is_admin(
+            chat_id=chat_id,
+            username=str(username) if username else None,
+        ):
+            await self._answer_callback(callback_id, text="Только для админов")
+            return
 
         if not data.startswith("grant:"):
             await self._answer_callback(callback_id)
@@ -444,12 +505,62 @@ class TelegramBotService:
             reply_markup=self._main_keyboard(),
         )
 
+    async def _set_examination(self, chat_id: int, *, enabled: bool) -> None:
+        try:
+            data = self._remote_config.set_is_examination(enabled)
+        except Exception as exc:  # noqa: BLE001
+            logger.exception("set_is_examination failed")
+            await self.send_message(
+                chat_id=chat_id,
+                text=f"Не удалось обновить is_examination: {exc}",
+                reply_markup=self._main_keyboard(),
+            )
+            return
+        state = "ВКЛ" if data.get("is_examination") is True else "ВЫКЛ"
+        await self.send_message(
+            chat_id=chat_id,
+            text=(
+                f"✅ Режим проверки: {state}\n"
+                f"is_examination={data.get('is_examination')}\n\n"
+                "Клиенты подхватят значение при следующем запуске приложения "
+                "(или из кэша Remote Config)."
+            ),
+            reply_markup=self._main_keyboard(),
+        )
+
+    async def _send_remote_config_status(self, chat_id: int) -> None:
+        try:
+            data = self._remote_config.get()
+        except Exception as exc:  # noqa: BLE001
+            logger.exception("get remote_config failed")
+            await self.send_message(
+                chat_id=chat_id,
+                text=f"Не удалось прочитать remote_config: {exc}",
+                reply_markup=self._main_keyboard(),
+            )
+            return
+        exam = data.get("is_examination") is True
+        await self.send_message(
+            chat_id=chat_id,
+            text=(
+                "Remote Config (`config/remote_config`):\n"
+                f"• is_examination: {exam} ({'ВКЛ' if exam else 'ВЫКЛ'})\n"
+                f"• backend_base_url: {data.get('backend_base_url')}\n"
+                f"• full_content_folder: {data.get('full_content_folder')}\n"
+                f"• review_content_folder: {data.get('review_content_folder')}\n"
+                f"• cloud_storage_mode: {data.get('cloud_storage_mode')}"
+            ),
+            reply_markup=self._main_keyboard(),
+        )
+
     @staticmethod
     def _main_keyboard() -> dict[str, Any]:
         return {
             "keyboard": [
                 [{"text": BTN_GRANT}],
                 [{"text": BTN_EDIT_DATE}],
+                [{"text": BTN_EXAM_ON}, {"text": BTN_EXAM_OFF}],
+                [{"text": BTN_STATUS}],
             ],
             "resize_keyboard": True,
             "is_persistent": True,
@@ -461,6 +572,10 @@ class TelegramBotService:
             "keyboard": [[{"text": BTN_CANCEL}]],
             "resize_keyboard": True,
         }
+
+    @staticmethod
+    def _remove_keyboard() -> dict[str, Any]:
+        return {"remove_keyboard": True}
 
     @staticmethod
     def _plans_inline_keyboard(plans: list[dict[str, Any]]) -> dict[str, Any]:

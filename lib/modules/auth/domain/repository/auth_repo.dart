@@ -7,15 +7,28 @@ import 'package:fitplayer_flutter/modules/auth/domain/use_case/firebase_auth_ser
 
 class AuthRepo {
   static Future<String> registerUser(String email, String password) async {
+    UserCredential? cred;
     try {
-      UserCredential cred = await FirebaseAuthService.shared.signUpWithEmail(
-        email: email,
+      cred = await FirebaseAuthService.shared.signUpWithEmail(
+        email: email.trim(),
         password: password,
       );
       if (cred.user == null) {
         return 'Ошибка при регистрации. Попробуйте позже';
       }
-      await setNewUserToDatabase(cred.user!.email!, cred.user!.uid);
+      try {
+        await setNewUserToDatabase(cred.user!.email!, cred.user!.uid);
+        log('Users doc created for ${cred.user!.uid}');
+      } catch (e) {
+        // Auth без Users → sync/оплата ломаются. Откатываем Auth.
+        log('Firestore Users create failed, deleting Auth user: $e');
+        try {
+          await cred.user!.delete();
+        } catch (deleteError) {
+          log('Auth cleanup after Firestore fail: $deleteError');
+        }
+        return 'firestore-user-create-failed';
+      }
       try {
         await FirebaseAuthService.shared.sendEmailVerification();
       } on FirebaseAuthException catch (e) {
@@ -32,7 +45,7 @@ class AuthRepo {
   static Future<String> loginUser(String email, String password) async {
     try {
       UserCredential cred = await FirebaseAuthService.shared.signInWithEmail(
-        email: email,
+        email: email.trim(),
         password: password,
       );
       if (cred.user == null) {
@@ -76,18 +89,29 @@ class AuthRepo {
   }
 
   static Future<UserModel> setNewUserToDatabase(String email, String id) async {
-    FirebaseFirestore firestore = FirebaseFirestore.instance;
-    UserModel user = UserModel(email: email, subscription: null);
-    UserModel? isExistUser = await userExist("Users", id);
-    if (isExistUser == null) {
-      await firestore.collection("Users").doc(id).set({
-        ...user.toMap(),
-        'createDate': FieldValue.serverTimestamp(),
-      });
-      DocumentSnapshot doc = await firestore.collection("Users").doc(id).get();
-      return UserModel.fromMap(doc.data() as Map<String, dynamic>);
+    final firestore = FirebaseFirestore.instance;
+    final existing = await userExist('Users', id);
+    if (existing != null) return existing;
+
+    final user = UserModel(email: email, subscription: null);
+    final ref = firestore.collection('Users').doc(id);
+    await ref.set({
+      ...user.toMap(),
+      'createDate': FieldValue.serverTimestamp(),
+    });
+    // serverTimestamp может быть null в локальном снимке сразу после set —
+    // get с сервера даёт стабильный createDate для Demo.
+    DocumentSnapshot doc;
+    try {
+      doc = await ref.get(const GetOptions(source: Source.server));
+    } catch (_) {
+      doc = await ref.get();
     }
-    return isExistUser;
+    final data = doc.data() as Map<String, dynamic>?;
+    if (data == null) {
+      throw StateError('Users/$id missing after set');
+    }
+    return UserModel.fromMap(data);
   }
 
   static Future<UserModel?> userExist(String collection, String docId) async {
