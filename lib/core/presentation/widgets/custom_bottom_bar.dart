@@ -1,4 +1,5 @@
 import 'package:fitplayer_flutter/core/riverpod/is_active_downloading.dart';
+import 'package:fitplayer_flutter/core/routes/main_tab_index.dart';
 import 'package:fitplayer_flutter/core/ui_kit/ui_kit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -19,21 +20,21 @@ class CustomBottomBar extends ConsumerStatefulWidget {
 }
 
 class _CustomBottomBarState extends ConsumerState<CustomBottomBar> {
-  int currentIndex = 0;
-  void onTap(int index) {
-    widget.shell.goBranch(index);
-    currentIndex = index;
-    if (mounted) {
-      setState(() {});
-    }
+  void onTap(int visualIndex, bool showDownloads) {
+    widget.shell.goBranch(
+      MainTabIndex.toShell(
+        visualIndex: visualIndex,
+        showDownloads: showDownloads,
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    bool isDownloading = ref.watch(isDownloadingProvider);
-    List<Map<String, dynamic>> itemsList = [
+    final showDownloads = ref.watch(isDownloadingProvider);
+    final itemsList = [
       {"name": "Дом", "icon": Icons.home_outlined, "active": Icons.home_rounded},
-      if (isDownloading)
+      if (showDownloads)
         {
           "name": "Загрузки",
           "icon": Icons.download_outlined,
@@ -50,6 +51,10 @@ class _CustomBottomBarState extends ConsumerState<CustomBottomBar> {
         "active": Icons.person_rounded,
       },
     ];
+    final selectedVisual = MainTabIndex.toVisual(
+      shellIndex: widget.shell.currentIndex,
+      showDownloads: showDownloads,
+    );
     return AnimatedContainer(
       duration: const Duration(milliseconds: 220),
       curve: Curves.easeOutCubic,
@@ -82,6 +87,8 @@ class _CustomBottomBarState extends ConsumerState<CustomBottomBar> {
                     e["name"] as String,
                     e["icon"] as IconData,
                     e["active"] as IconData,
+                    selectedVisual,
+                    showDownloads,
                   ),
                 )
                 .toList(),
@@ -89,12 +96,19 @@ class _CustomBottomBarState extends ConsumerState<CustomBottomBar> {
     );
   }
 
-  Widget item(int index, String name, IconData icon, IconData activeIcon) {
-    bool isSelected = index == currentIndex;
+  Widget item(
+    int visualIndex,
+    String name,
+    IconData icon,
+    IconData activeIcon,
+    int selectedVisual,
+    bool showDownloads,
+  ) {
+    final isSelected = visualIndex == selectedVisual;
     final color = isSelected ? AppColors.ink : AppColors.secondaryText;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: () => onTap(index),
+      onTap: () => onTap(visualIndex, showDownloads),
       child: Padding(
         padding: const EdgeInsets.symmetric(
           vertical: AppSpacing.xs,

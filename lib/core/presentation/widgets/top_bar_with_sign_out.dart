@@ -3,6 +3,7 @@ import 'package:fitplayer_flutter/core/ui_kit/ui_kit.dart';
 import 'package:fitplayer_flutter/modules/auth/riverpod/user_info_provider.dart';
 import 'package:fitplayer_flutter/modules/cloud_storage/domain/repository/cloud_storage_repository.dart';
 import 'package:fitplayer_flutter/modules/cloud_storage/presentation/widgets/cloud_source_indicator.dart';
+import 'package:fitplayer_flutter/modules/cloud_storage/riverpod/cloud_source_switch_access_provider.dart';
 import 'package:fitplayer_flutter/modules/payment/presentation/widgets/timer_demo_period.dart';
 import 'package:fitplayer_flutter/modules/support/riverpod/support_report_actions.dart';
 import 'package:fitplayer_flutter/modules/yandex_disc/riverpod/yandex_disc_state.dart';
@@ -21,6 +22,7 @@ class _TopBarWithSignOutState extends ConsumerState<TopBarWithSignOut> {
   @override
   Widget build(BuildContext context) {
     User? user = ref.watch(userInfoProvider);
+    final canSelectCloudSource = ref.watch(canSelectCloudSourceProvider);
     ref.watch(yandexDiscState);
     return Padding(
       padding: const EdgeInsets.symmetric(
@@ -39,18 +41,19 @@ class _TopBarWithSignOutState extends ConsumerState<TopBarWithSignOut> {
               ],
             ),
           ),
-          ValueListenableBuilder(
-            valueListenable:
-                CloudStorageRepository.shared.activeProviderNotifier,
-            builder: (context, active, _) {
-              return CloudProviderSwitchButton(
-                activeProvider: active,
-                forcedProvider: CloudStorageRepository.shared.forcedProvider,
-                onCycle: () =>
-                    ref.read(yandexDiscState.notifier).cycleCloudProvider(),
-              );
-            },
-          ),
+          if (canSelectCloudSource)
+            ValueListenableBuilder(
+              valueListenable:
+                  CloudStorageRepository.shared.activeProviderNotifier,
+              builder: (context, active, _) {
+                return CloudProviderSwitchButton(
+                  activeProvider: active,
+                  forcedProvider: CloudStorageRepository.shared.forcedProvider,
+                  onCycle: () =>
+                      ref.read(yandexDiscState.notifier).cycleCloudProvider(),
+                );
+              },
+            ),
           if (user != null) reportProblemButton(context),
         ],
       ),

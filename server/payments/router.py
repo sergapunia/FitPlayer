@@ -19,6 +19,7 @@ from payments.domain.models.schemas import (
 )
 from payments.domain.services.payment_service import PaymentService
 from security.app_auth import require_app_key
+from security.firebase_user_auth import require_firebase_uid, require_matching_uid
 
 logger = logging.getLogger(__name__)
 
@@ -231,7 +232,11 @@ async def cancel_subscription(body: CancelSubscriptionRequest) -> CancelSubscrip
         ) from exc
 
 
-@router.get("/plans", response_model=SubscriptionPlansResponse)
+@router.get(
+    "/plans",
+    response_model=SubscriptionPlansResponse,
+    dependencies=[Depends(require_app_key)],
+)
 async def list_plans() -> SubscriptionPlansResponse:
     try:
         return _service.list_plans()
@@ -253,11 +258,18 @@ async def list_plans() -> SubscriptionPlansResponse:
         ) from exc
 
 
-@router.get("/subscription/{user_id}", response_model=SubscriptionStatusResponse)
+@router.get(
+    "/subscription/{user_id}",
+    response_model=SubscriptionStatusResponse,
+    dependencies=[Depends(require_app_key)],
+)
 async def subscription_status(
     user_id: str,
+    request: Request,
     is_debug: bool = Query(False, alias="isDebug"),
 ) -> SubscriptionStatusResponse:
+    token_uid = await require_firebase_uid(request)
+    require_matching_uid(user_id, token_uid)
     try:
         return await _service.sync_subscription(user_id, is_debug=is_debug)
     except PaymentError as exc:

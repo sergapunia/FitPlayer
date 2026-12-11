@@ -36,6 +36,11 @@ PENDING_STATUSES = {
 }
 MAX_RENEW_ATTEMPTS = 3
 DAY_MS = 24 * 60 * 60 * 1000
+_renew_in_flight: set[str] = set()
+
+
+def _is_manual_payment_id(payment_id: str) -> bool:
+    return (payment_id or "").startswith("manual_")
 
 
 class PaymentService:
@@ -685,7 +690,11 @@ class PaymentService:
         )
         trace.info("refund_calculated", "Рассчитана сумма возврата", refundAmount=refund)
 
-        if refund > 0 and subscription.payment_id:
+        if (
+            refund > 0
+            and subscription.payment_id
+            and not _is_manual_payment_id(subscription.payment_id)
+        ):
             trace.info(
                 "tinkoff_cancel_start",
                 "Вызов Tinkoff Cancel",
@@ -912,6 +921,24 @@ class PaymentService:
         trace: Optional[OperationTrace] = None,
     ) -> Optional[SubscriptionData]:
         local = trace or OperationTrace("auto_renew", userId=user_id)
+        if user_id in _renew_in_flight:
+            local.warning("renew_in_process", "Автопродление уже выполняется в этом процессе")
+            return None
+        if not self._firebase.try_acquire_renew_lock(user_id):
+            local.warning("renew_locked", "Автопродление уже выполняется")
+            return None
+        _renew_in_flight.add(user_id)
+        try:
+            return await self._try_renew_user_locked(user_id, subscription, local)
+        finally:
+            _renew_in_flight.discard(user_id)
+
+    async def _try_renew_user_locked(
+        self,
+        user_id: str,
+        subscription: SubscriptionData,
+        local: OperationTrace,
+    ) -> Optional[SubscriptionData]:
         if subscription.renew_attempts >= MAX_RENEW_ATTEMPTS:
             local.warning(
                 "max_attempts",

@@ -1,4 +1,6 @@
 // ignore_for_file: public_member_api_docs, sort_constructors_first
+import 'dart:async';
+
 import 'package:fitplayer_flutter/core/constants/debug_flags.dart';
 import 'package:fitplayer_flutter/core/domain/services/dev_log.dart';
 
@@ -13,6 +15,8 @@ import 'package:fitplayer_flutter/modules/payment/domain/models/premium_item.dar
 import 'package:fitplayer_flutter/modules/payment/domain/models/subscription_user_model.dart';
 import 'package:fitplayer_flutter/modules/payment/domain/repository/payment_api_repo.dart';
 import 'package:fitplayer_flutter/modules/payment/domain/repository/subscription_catalog_repo.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:fitplayer_flutter/modules/payment/domain/services/admin_email_matcher.dart';
 import 'package:fitplayer_flutter/modules/payment/domain/services/premium_plan_pricing.dart';
 import 'package:fitplayer_flutter/modules/payment/domain/services/subscription_status_service.dart';
 
@@ -28,6 +32,7 @@ class PremiumNotifier extends StateNotifier<PremiumState> {
   int _serverRefundAmount = 0;
   bool _didInitOnce = false;
   Future<void>? _inFlight;
+  Timer? _expiryTicker;
 
   PremiumNotifier({required this.ref})
     : super(
@@ -58,11 +63,20 @@ class PremiumNotifier extends StateNotifier<PremiumState> {
       chekIsPremium();
       await initItems();
       _applyDebugForcePremium();
+      _startExpiryTicker();
       log("Status premium:\n$state");
     } finally {
       _didInitOnce = true;
       state = state.copyWith(isLoading: false);
     }
+  }
+
+  void _startExpiryTicker() {
+    _expiryTicker?.cancel();
+    _expiryTicker = Timer.periodic(const Duration(seconds: 30), (_) {
+      chekTimeForDemo();
+      chekTimeForSubscription();
+    });
   }
 
   void _applyDebugForcePremium() {
@@ -136,8 +150,13 @@ class PremiumNotifier extends StateNotifier<PremiumState> {
   Future<void> _chekIsAdmin() async {
     try {
       final admins = await _catalog.fetchAdminEmails();
+      final email = ref.read(userDataProvider)?.email ??
+          FirebaseAuth.instance.currentUser?.email;
       state = state.copyWith(
-        isAdmin: admins.contains(ref.read(userDataProvider)?.email),
+        isAdmin: const AdminEmailMatcher().contains(
+          adminEmails: admins,
+          userEmail: email,
+        ),
       );
     } catch (e) {
       log('checkIsAdmin skipped: $e');
@@ -183,6 +202,7 @@ class PremiumNotifier extends StateNotifier<PremiumState> {
     final kept = _status.resolvePremiumRemaining(
       localRemaining: null,
       alreadyConfirmed: state.premiumDuration,
+      hasLocalSubscription: false,
     );
     if (kept != null) {
       log('chekIsPremium: keep server-confirmed premium');
@@ -222,6 +242,7 @@ class PremiumNotifier extends StateNotifier<PremiumState> {
     final remaining = _status.resolvePremiumRemaining(
       localRemaining: _status.premiumRemaining(user?.subscription),
       alreadyConfirmed: state.premiumDuration,
+      hasLocalSubscription: user?.subscription != null,
     );
     if (remaining != null) {
       state = state.copyWith(premiumDuration: remaining, isPremium: true);
@@ -284,6 +305,12 @@ class PremiumNotifier extends StateNotifier<PremiumState> {
       totalDurationDays: chekDurationSubscription(),
       totalAmount: user?.subscription?.amount ?? 0,
     );
+  }
+
+  @override
+  void dispose() {
+    _expiryTicker?.cancel();
+    super.dispose();
   }
 }
 

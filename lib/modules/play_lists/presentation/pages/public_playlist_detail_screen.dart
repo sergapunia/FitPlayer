@@ -1,6 +1,9 @@
 import 'package:fitplayer_flutter/core/ui_kit/ui_kit.dart';
 import 'package:fitplayer_flutter/modules/auth/riverpod/uid_state.dart';
+import 'package:fitplayer_flutter/core/routes/go_router_service.dart';
 import 'package:fitplayer_flutter/modules/audio_player/riverpod/audio_player_service.dart';
+import 'package:fitplayer_flutter/modules/media_service/domain/use_case/chek_type_files_service.dart';
+import 'package:fitplayer_flutter/modules/video_player/riverpod/video_player_controller.dart';
 import 'package:fitplayer_flutter/modules/media_service/presentation/widgets/track_cover_thumb.dart';
 import 'package:fitplayer_flutter/modules/play_lists/domain/models/playlist_model.dart';
 import 'package:fitplayer_flutter/modules/play_lists/domain/services/playlist_yandex_path.dart';
@@ -123,7 +126,7 @@ class PublicPlaylistDetailScreen extends ConsumerWidget {
                           resourcePath: diskPath,
                           fileName: track.name,
                         ),
-                        onTap: () => _play(ref, play, i),
+                        onTap: () => _play(context, ref, play, i),
                       );
                     },
                   ),
@@ -135,7 +138,7 @@ class PublicPlaylistDetailScreen extends ConsumerWidget {
                 child: AppPrimaryButton(
                   label: 'Слушать',
                   icon: Icons.play_arrow,
-                  onPressed: () => _play(ref, play, 0),
+                  onPressed: () => _play(context, ref, play, 0),
                 ),
               ),
             ),
@@ -144,7 +147,22 @@ class PublicPlaylistDetailScreen extends ConsumerWidget {
     );
   }
 
-  void _play(WidgetRef ref, PlaylistModel play, int index) {
+  void _play(
+    BuildContext context,
+    WidgetRef ref,
+    PlaylistModel play,
+    int index,
+  ) {
+    if (index < 0 || index >= play.tracks.length) return;
+    final track = play.tracks[index];
+    if (ChekTypeFilesService.chekTypeFileFromName(track.name) ==
+        TypeFile.video) {
+      ref
+          .read(videoPlayerProvider.notifier)
+          .playVideoYandex(PlaylistYandexPath.toDiskPath(track));
+      toVideoPlayer(context);
+      return;
+    }
     final resources = PlaylistYandexPath.toDiskResources(play.tracks);
     ref.read(audioPlayerProvider.notifier).playAudiosForYandexDir(
           resources,

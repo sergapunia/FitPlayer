@@ -1,5 +1,6 @@
 import 'package:fitplayer_flutter/core/domain/services/dev_log.dart';
 import 'package:fitplayer_flutter/core/presentation/widgets/list_files_and_dir_widget.dart';
+import 'package:fitplayer_flutter/core/riverpod/connectivity_provider.dart';
 import 'package:fitplayer_flutter/core/ui_kit/ui_kit.dart';
 import 'package:fitplayer_flutter/main.dart';
 import 'package:fitplayer_flutter/modules/media_service/presentation/widgets/sort_direction_button.dart';
@@ -18,12 +19,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(yandexDiscState);
+    final isOnline = ref.watch(isOnlineProvider);
 
-    log("Is connect interner: $isConnectInterner");
+    log("Is connect interner: $isOnline");
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
-        child: isConnectInterner
+        child: isOnline
             ? Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

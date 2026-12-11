@@ -7,6 +7,7 @@ import 'package:fitplayer_flutter/modules/remote_config/domain/models/cloud_stor
 import 'package:fitplayer_flutter/modules/remote_config/domain/models/remote_config_model.dart';
 import 'package:fitplayer_flutter/modules/remote_config/domain/services/active_remote_config.dart';
 import 'package:fitplayer_flutter/modules/remote_config/domain/services/content_root_folder_resolver.dart';
+import 'package:fitplayer_flutter/modules/remote_config/domain/services/feature_access_resolver.dart';
 
 class RemoteConfigApplier {
   const RemoteConfigApplier();
@@ -27,6 +28,11 @@ class RemoteConfigApplier {
     );
     baseFolderYandex = root;
 
+    final fullAccess = const FeatureAccessResolver().isFullAccess(
+      isExamination: config.isExamination,
+      isRu: isRu,
+    );
+
     final repo = cloud ?? CloudStorageRepository.shared;
     switch (config.cloudStorageMode) {
       case CloudStorageMode.auto:
@@ -38,8 +44,8 @@ class RemoteConfigApplier {
     }
 
     log(
-      'Remote config applied: root=$root, mode=${config.cloudStorageMode.wireValue}, '
-      'api=${ApiConfig.baseUrl}',
+      'Remote config applied: root=$root, fullAccess=$fullAccess, '
+      'mode=${config.cloudStorageMode.wireValue}, api=${ApiConfig.baseUrl}',
       name: 'remote_config',
     );
     return root;

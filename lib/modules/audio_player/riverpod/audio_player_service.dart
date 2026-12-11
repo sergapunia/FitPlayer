@@ -6,6 +6,7 @@ import 'package:audio_service/audio_service.dart';
 import 'package:fitplayer_flutter/core/domain/models/disk_resource.dart';
 import 'package:fitplayer_flutter/core/domain/services/path_service.dart';
 import 'package:fitplayer_flutter/main.dart';
+import 'package:fitplayer_flutter/modules/audio_player/domain/services/cloud_stream_audio_source.dart';
 import 'package:fitplayer_flutter/modules/audio_player/riverpod/track_delay_provider.dart';
 import 'package:fitplayer_flutter/modules/media_service/domain/models/local_file_model.dart';
 import 'package:fitplayer_flutter/modules/media_service/domain/services/cover_art_cache.dart';
@@ -37,6 +38,7 @@ class AudioPlayerController extends StateNotifier<AudioPlayerState> {
   StreamSubscription<int?>? _currentIndexSub;
   StreamSubscription<PositionDiscontinuity>? _discontinuitySub;
   bool _startingGap = false;
+  int _playGen = 0;
 
   AudioPlayerController({required this.ref}) : super(AudioPlayerState()) {
     _playerStateSub = _player.playerStateStream.listen((playerState) {
@@ -86,6 +88,8 @@ class AudioPlayerController extends StateNotifier<AudioPlayerState> {
         programLabel: track.programLabel,
         coverUrl: track.coverUrl,
         coverBytes: track.coverBytes,
+        queue: List<TrackToPlayModel>.from(_playlist),
+        queueIndex: index,
       );
       return;
     }
@@ -94,6 +98,8 @@ class AudioPlayerController extends StateNotifier<AudioPlayerState> {
       programLabel: track.programLabel,
       coverUrl: track.coverUrl,
       coverBytes: track.coverBytes,
+      queue: List<TrackToPlayModel>.from(_playlist),
+      queueIndex: index,
     );
   }
 
@@ -105,7 +111,9 @@ class AudioPlayerController extends StateNotifier<AudioPlayerState> {
     List<DiskResource> resources,
     int indexFirst,
   ) async {
+    final gen = ++_playGen;
     await _stopVideoPlayer();
+    if (gen != _playGen) return;
     final audioOnly = resources
         .where(
           (r) =>
@@ -125,15 +133,19 @@ class AudioPlayerController extends StateNotifier<AudioPlayerState> {
 
     state = state.copyWith(isLoad: true, isExpanded: false);
     await _cancelGap();
+    if (gen != _playGen) return;
     _playlist = await _generateTracksFromYandex(audioOnly, preferIndex: start);
-    await _playPlaylist(start);
+    if (gen != _playGen) return;
+    await _playPlaylist(start, gen);
   }
 
   Future<void> playAudiosForLocalDir(
     List<LocalFileInfo> files,
     int indexFirst,
   ) async {
+    final gen = ++_playGen;
     await _stopVideoPlayer();
+    if (gen != _playGen) return;
     final audioOnly = files
         .where(
           (f) =>
@@ -153,8 +165,10 @@ class AudioPlayerController extends StateNotifier<AudioPlayerState> {
 
     state = state.copyWith(isLoad: true, isExpanded: false);
     await _cancelGap();
+    if (gen != _playGen) return;
     _playlist = await _generateTracksFromLocal(audioOnly, preferIndex: start);
-    await _playPlaylist(start);
+    if (gen != _playGen) return;
+    await _playPlaylist(start, gen);
   }
 
   Future<Uri?> _writeTempCover(int key, Uint8List bytes) async {
@@ -200,24 +214,26 @@ class AudioPlayerController extends StateNotifier<AudioPlayerState> {
   }
 
   /// Очередь через ConcatenatingAudioSource — нужен для next/prev на lock screen.
-  Future<void> _playPlaylist(int startIndex) async {
+  Future<void> _playPlaylist(int startIndex, int gen) async {
     if (_playlist.isEmpty) return;
     try {
       final sources = <AudioSource>[];
       for (var i = 0; i < _playlist.length; i++) {
+        if (gen != _playGen) return;
         final track = _playlist[i];
         final tag = await _mediaItemFor(track, i);
         if (track.isLocal) {
           sources.add(AudioSource.file(track.path, tag: tag));
         } else {
-          final url = await CloudStorageRepository.shared.getDirectVideoUrl(
-            path: track.path,
+          sources.add(
+            CloudStreamAudioSource(
+              canonicalPath: track.path,
+              tag: tag,
+            ),
           );
-          final headers =
-              CloudStorageRepository.shared.authHeadersForUrl(url.toString());
-          sources.add(AudioSource.uri(url, headers: headers, tag: tag));
         }
       }
+      if (gen != _playGen) return;
       final playlistSrc = ConcatenatingAudioSource(children: sources);
       final start = startIndex.clamp(0, sources.length - 1);
 
@@ -226,6 +242,7 @@ class AudioPlayerController extends StateNotifier<AudioPlayerState> {
         initialIndex: start,
         initialPosition: Duration.zero,
       );
+      if (gen != _playGen) return;
       await _player.setLoopMode(state.loopMode);
       await _player.setShuffleModeEnabled(state.isShuffle);
       if (state.isShuffle) {
@@ -244,13 +261,14 @@ class AudioPlayerController extends StateNotifier<AudioPlayerState> {
         isInterTrackDelay: false,
         interTrackRemaining: Duration.zero,
         interTrackTotal: Duration.zero,
+        queue: List<TrackToPlayModel>.from(_playlist),
+        queueIndex: start,
       );
       await _player.play();
     } catch (e) {
+      if (gen != _playGen) return;
       state = state.copyWith(
         isLoad: false,
-        isTrackView: false,
-        isInterTrackDelay: false,
       );
       rethrow;
     }
@@ -448,7 +466,11 @@ class AudioPlayerController extends StateNotifier<AudioPlayerState> {
 
   Future<void> playNext() async {
     if (state.isInterTrackDelay) {
-      await skipInterTrackDelay();
+      await _cancelGap();
+      if (_player.hasNext) {
+        await _player.seekToNext();
+      }
+      await _player.play();
       return;
     }
     if (_player.hasNext) {
@@ -475,6 +497,7 @@ class AudioPlayerController extends StateNotifier<AudioPlayerState> {
   }
 
   Future<void> stop() async {
+    _playGen++;
     await _cancelGap();
     await _player.stop();
     _playlist = [];
@@ -490,6 +513,8 @@ class AudioPlayerController extends StateNotifier<AudioPlayerState> {
       coverBytes: null,
       position: Duration.zero,
       isPlaying: false,
+      queue: const [],
+      queueIndex: 0,
     );
   }
 
@@ -540,6 +565,8 @@ class AudioPlayerState {
   final bool isInterTrackDelay;
   final Duration interTrackRemaining;
   final Duration interTrackTotal;
+  final List<TrackToPlayModel> queue;
+  final int queueIndex;
 
   AudioPlayerState({
     this.isLoad = false,
@@ -557,6 +584,8 @@ class AudioPlayerState {
     this.isInterTrackDelay = false,
     this.interTrackRemaining = Duration.zero,
     this.interTrackTotal = Duration.zero,
+    this.queue = const [],
+    this.queueIndex = 0,
   });
 
   double get interTrackProgress {
@@ -584,6 +613,8 @@ class AudioPlayerState {
     bool? isInterTrackDelay,
     Duration? interTrackRemaining,
     Duration? interTrackTotal,
+    List<TrackToPlayModel>? queue,
+    int? queueIndex,
   }) {
     return AudioPlayerState(
       isLoad: isLoad ?? this.isLoad,
@@ -606,6 +637,8 @@ class AudioPlayerState {
       isInterTrackDelay: isInterTrackDelay ?? this.isInterTrackDelay,
       interTrackRemaining: interTrackRemaining ?? this.interTrackRemaining,
       interTrackTotal: interTrackTotal ?? this.interTrackTotal,
+      queue: queue ?? this.queue,
+      queueIndex: queueIndex ?? this.queueIndex,
     );
   }
 }

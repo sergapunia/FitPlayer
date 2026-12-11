@@ -2,7 +2,7 @@ import 'package:fitplayer_flutter/core/domain/services/dev_log.dart';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:fitplayer_flutter/core/domain/services/shared_service.dart';
-import 'package:fitplayer_flutter/main.dart';
+import 'package:fitplayer_flutter/core/riverpod/connectivity_provider.dart';
 import 'package:fitplayer_flutter/modules/auth/domain/models/user_model.dart';
 import 'package:fitplayer_flutter/modules/auth/domain/repository/auth_repo.dart';
 import 'package:fitplayer_flutter/modules/auth/riverpod/user_info_provider.dart';

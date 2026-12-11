@@ -1,10 +1,12 @@
 import 'package:fitplayer_flutter/modules/remote_config/domain/models/cloud_storage_mode.dart';
 import 'package:fitplayer_flutter/modules/remote_config/domain/models/remote_config_model.dart';
 import 'package:fitplayer_flutter/modules/remote_config/domain/services/content_root_folder_resolver.dart';
+import 'package:fitplayer_flutter/modules/remote_config/domain/services/feature_access_resolver.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   const resolver = ContentRootFolderResolver();
+  const access = FeatureAccessResolver();
 
   group('is_examination = false', () {
     test('всем full_content_folder', () {
@@ -16,6 +18,17 @@ void main() {
           reviewContentFolder: 'LM',
         ),
         'LM2',
+      );
+    });
+
+    test('полный доступ всем (РФ и не РФ)', () {
+      expect(
+        access.isFullAccess(isExamination: false, isRu: true),
+        isTrue,
+      );
+      expect(
+        access.isFullAccess(isExamination: false, isRu: false),
+        isTrue,
       );
     });
   });
@@ -42,6 +55,17 @@ void main() {
           reviewContentFolder: 'LM',
         ),
         'LM',
+      );
+    });
+
+    test('полный доступ только РФ', () {
+      expect(
+        access.isFullAccess(isExamination: true, isRu: true),
+        isTrue,
+      );
+      expect(
+        access.isFullAccess(isExamination: true, isRu: false),
+        isFalse,
       );
     });
   });

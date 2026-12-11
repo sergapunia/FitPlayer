@@ -59,11 +59,9 @@ class _OnlyPlaylistscreenState extends ConsumerState<OnlyPlaylistscreen> {
         ? track.name
         : '${track.path.replaceAll('\\', '/')}/${track.name}';
     for (final f in files) {
+      if (f.name != track.name) continue;
       final norm = f.path.replaceAll('\\', '/');
       if (norm.endsWith(needle)) return f;
-    }
-    for (final f in files) {
-      if (f.name == track.name) return f;
     }
     return null;
   }

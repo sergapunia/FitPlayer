@@ -37,9 +37,16 @@ def _protected_app() -> FastAPI:
     def init_payment() -> dict:
         return {"ok": True}
 
-    @app.get("/payments/plans")
+    @app.get("/payments/plans", dependencies=[Depends(require_app_key)])
     def plans() -> dict:
         return {"items": []}
+
+    @app.get(
+        "/payments/subscription/{user_id}",
+        dependencies=[Depends(require_app_key)],
+    )
+    def subscription(user_id: str) -> dict:
+        return {"userId": user_id}
 
     return app
 
@@ -80,9 +87,25 @@ class AppKeyRouteTests(unittest.TestCase):
         )
         self.assertEqual(alias.status_code, 200)
 
-    def test_plans_and_health_stay_public(self):
+    def test_health_stays_public(self):
         self.assertEqual(self.client.get("/health").status_code, 200)
-        self.assertEqual(self.client.get("/payments/plans").status_code, 200)
+
+    def test_plans_and_subscription_require_app_key(self):
+        self.assertEqual(self.client.get("/payments/plans").status_code, 401)
+        self.assertEqual(
+            self.client.get("/payments/subscription/uid-1").status_code,
+            401,
+        )
+        ok_plans = self.client.get(
+            "/payments/plans",
+            headers={"X-FitPlayer-App-Key": "fp-report-k7m3q1"},
+        )
+        self.assertEqual(ok_plans.status_code, 200)
+        ok_sub = self.client.get(
+            "/payments/subscription/uid-1",
+            headers={"X-FitPlayer-App-Key": "fp-report-k7m3q1"},
+        )
+        self.assertEqual(ok_sub.status_code, 200)
 
 
 class RateLimiterTests(unittest.TestCase):

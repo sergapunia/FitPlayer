@@ -5,16 +5,17 @@ import 'package:fitplayer_flutter/modules/payment/domain/models/subscription_use
 class SubscriptionStatusService {
   const SubscriptionStatusService();
 
-  /// Демо: 3 дня с даты создания аккаунта. null если истекло.
+  /// Демо: 3 дня с даты создания аккаунта. null если истекло или нет createDate.
   Duration? demoRemaining(UserModel user, {DateTime? now}) {
+    final created = user.createDate;
+    if (created == null) return null;
     final currentDate = now ?? DateTime.now();
     final timeCreated = DateTime.fromMillisecondsSinceEpoch(
-      user.createDate?.millisecondsSinceEpoch ??
-          currentDate.millisecondsSinceEpoch,
+      created.millisecondsSinceEpoch,
     );
     final finishDemoDate = timeCreated.add(const Duration(days: 3));
     final remaining = finishDemoDate.difference(currentDate);
-    if (remaining.inMinutes > 0) return remaining;
+    if (remaining.inMilliseconds > 0) return remaining;
     return null;
   }
 
@@ -24,7 +25,7 @@ class SubscriptionStatusService {
     final currentDate = now ?? DateTime.now();
     final timeEnd = DateTime.fromMillisecondsSinceEpoch(subscription.dateEnd);
     final remaining = timeEnd.difference(currentDate);
-    if (remaining.inMinutes > 0) return remaining;
+    if (remaining.inMilliseconds > 0) return remaining;
     return null;
   }
 
@@ -42,11 +43,13 @@ class SubscriptionStatusService {
   Duration? resolvePremiumRemaining({
     required Duration? localRemaining,
     required Duration? alreadyConfirmed,
+    bool hasLocalSubscription = false,
   }) {
-    if (localRemaining != null && localRemaining.inMinutes > 0) {
+    if (localRemaining != null && localRemaining.inMilliseconds > 0) {
       return localRemaining;
     }
-    if (alreadyConfirmed != null && alreadyConfirmed.inMinutes > 0) {
+    if (hasLocalSubscription) return null;
+    if (alreadyConfirmed != null && alreadyConfirmed.inMilliseconds > 0) {
       return alreadyConfirmed;
     }
     return null;

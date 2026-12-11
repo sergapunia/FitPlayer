@@ -1,9 +1,11 @@
 // ignore_for_file: public_member_api_docs, sort_constructors_first
+import 'package:fitplayer_flutter/core/constants/cloud_secrets.dart';
 import 'package:fitplayer_flutter/core/domain/services/dev_log.dart';
 
 import 'package:fitplayer_flutter/main.dart';
 import 'package:fitplayer_flutter/modules/cloud_storage/domain/models/cloud_provider_type.dart';
 import 'package:fitplayer_flutter/modules/cloud_storage/domain/repository/cloud_storage_repository.dart';
+import 'package:fitplayer_flutter/modules/cloud_storage/riverpod/cloud_source_switch_access_provider.dart';
 import 'package:fitplayer_flutter/modules/media_service/domain/services/folder_number_service.dart';
 import 'package:fitplayer_flutter/modules/yandex_disc/domain/services/yandex_disc_browse_service.dart';
 import 'package:fitplayer_flutter/modules/yandex_disc/riverpod/programms_name_provider.dart';
@@ -21,10 +23,10 @@ String get _defaultPat => "disk:/$_baseFolder/";
 
 class YandexNotifier extends StateNotifier<YandexDiscState> {
   Ref ref;
-  final String _debugToken =
-      'y0__xD38uWWARienjgg3unRuRN1P24dtXS1yJ-GXDCTtx97tGBCaQ';
+  final String _debugToken = CloudSecrets.yandexOAuthToken;
   final CloudStorageRepository _cloud = CloudStorageRepository.shared;
   final YandexDiscBrowseService _browse = const YandexDiscBrowseService();
+  int _loadGen = 0;
 
   YandexNotifier({required this.ref})
     : super(
@@ -56,23 +58,27 @@ class YandexNotifier extends StateNotifier<YandexDiscState> {
   }
 
   Future<void> loadFiles({bool forceRefresh = false}) async {
+    final gen = ++_loadGen;
+    final path = state.currentPath;
     if (forceRefresh) {
-      _cloud.invalidateListCache(state.currentPath);
+      _cloud.invalidateListCache(path);
       _cloud.resetFailover();
     }
-    state = state.copyWith(loading: true, files: [], clearError: true);
+    state = state.copyWith(loading: true, clearError: true);
     try {
-      final list = await _cloud.fetchFiles(path: state.currentPath);
+      final list = await _cloud.fetchFiles(path: path);
+      if (gen != _loadGen) return;
       final filteredList = _browse.filterFiles(
         list: list,
-        currentPath: state.currentPath,
+        currentPath: path,
         defaultPath: _defaultPat,
         baseFolder: _baseFolder,
       );
       final withCovers = await _cloud.enrichWithFolderCovers(
         files: filteredList,
-        currentPath: state.currentPath,
+        currentPath: path,
       );
+      if (gen != _loadGen) return;
       final sorted = FolderNumberService.sortFoldersByNumberDesc(
         items: withCovers,
         nameOf: (f) => f.name,
@@ -82,7 +88,7 @@ class YandexNotifier extends StateNotifier<YandexDiscState> {
       final withPreview = sorted.where((f) => f.preview != null).length;
       log(
         'Loaded ${sorted.length} items ($withPreview with preview) '
-        'from ${_cloud.activeProvider.displayName} at ${state.currentPath}',
+        'from ${_cloud.activeProvider.displayName} at $path',
         name: 'cover',
       );
       state = state.copyWith(
@@ -93,6 +99,7 @@ class YandexNotifier extends StateNotifier<YandexDiscState> {
         activeProvider: _cloud.activeProvider,
       );
     } catch (e) {
+      if (gen != _loadGen) return;
       state = state.copyWith(
         errorMessage: "Ошибка загрузки файлов: $e",
         loading: false,
@@ -117,6 +124,7 @@ class YandexNotifier extends StateNotifier<YandexDiscState> {
   }
 
   Future<void> cycleCloudProvider() async {
+    if (!ref.read(canSelectCloudSourceProvider)) return;
     _cloud.cycleForcedProvider();
     await loadFiles(forceRefresh: true);
   }

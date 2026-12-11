@@ -56,7 +56,8 @@ class ChekTypeFilesService {
         lower.endsWith('.aac') ||
         lower.endsWith('.wav') ||
         lower.endsWith('.wma') ||
-        lower.endsWith('.mpeg') ||
+        lower.endsWith('.flac') ||
+        lower.endsWith('.opus') ||
         lower.endsWith('.ogg');
   }
 
@@ -66,6 +67,7 @@ class ChekTypeFilesService {
         lower.endsWith('.mov') ||
         lower.endsWith('.m4v') ||
         lower.endsWith('.mpg') ||
+        lower.endsWith('.mpeg') ||
         lower.endsWith('.avi') ||
         lower.endsWith('.mkv');
   }

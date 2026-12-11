@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:fitplayer_flutter/core/domain/services/api_config.dart';
 import 'package:fitplayer_flutter/core/domain/services/session_log_service.dart';
 import 'package:fitplayer_flutter/modules/payment/domain/models/payment_api_results.dart';
@@ -34,11 +35,15 @@ class PaymentApiRepo {
         'isDebug': ApiConfig.useDebugTinkoffTerminal.toString(),
       };
 
-  Map<String, String> _headers({bool json = false}) => {
-        'Accept': 'application/json',
-        'X-FitPlayer-App-Key': ApiConfig.appApiKey,
-        if (json) 'Content-Type': 'application/json',
-      };
+  Future<Map<String, String>> _headers({bool json = false}) async {
+    final token = await FirebaseAuth.instance.currentUser?.getIdToken();
+    return {
+      'Accept': 'application/json',
+      'X-FitPlayer-App-Key': ApiConfig.appApiKey,
+      if (json) 'Content-Type': 'application/json',
+      if (token != null && token.isNotEmpty) 'Authorization': 'Bearer $token',
+    };
+  }
 
   static const _retryableClientErrors = [
     'Bad file descriptor',
@@ -163,7 +168,7 @@ class PaymentApiRepo {
       return await _withRetry(() async {
         final response = await http.get(
           _uri('/payments/plans'),
-          headers: _headers(),
+          headers: await _headers(),
         );
         appLog(
           'fetchPremiumItems HTTP ${response.statusCode}',
@@ -198,7 +203,7 @@ class PaymentApiRepo {
     try {
       final response = await http.post(
         _uri('/payments/init'),
-        headers: _headers(json: true),
+        headers: await _headers(json: true),
         body: jsonEncode({
           'userId': userId,
           'subscriptionId': subscriptionId,
@@ -241,7 +246,7 @@ class PaymentApiRepo {
     try {
       final response = await http.post(
         _uri('/payments/confirm'),
-        headers: _headers(json: true),
+        headers: await _headers(json: true),
         body: jsonEncode({
           'userId': userId,
           'paymentId': paymentId,
@@ -285,7 +290,7 @@ class PaymentApiRepo {
     try {
       final response = await http.post(
         _uri('/payments/cancel'),
-        headers: _headers(json: true),
+        headers: await _headers(json: true),
         body: jsonEncode({
           'userId': userId,
           ..._debugField(),
@@ -329,7 +334,7 @@ class PaymentApiRepo {
       return await _withRetry(() async {
         final response = await http.get(
           _uri('/payments/subscription/$userId', _debugQuery()),
-          headers: _headers(),
+          headers: await _headers(),
         );
         appLog('syncSubscription HTTP ${response.statusCode}', name: 'payments.client');
         if (response.statusCode < 200 || response.statusCode > 299) {

@@ -500,6 +500,7 @@ class PlaylistNotifier extends StateNotifier<PlaylistsState> {
         );
       }
     }
+    await localNotifier.refreshCurrent();
   }
 }
 

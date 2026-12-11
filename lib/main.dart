@@ -1,7 +1,9 @@
 import 'dart:async';
 
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:fitplayer_flutter/core/domain/services/connectivity_service.dart';
 import 'package:fitplayer_flutter/core/domain/services/location_service.dart';
+import 'package:fitplayer_flutter/core/riverpod/connectivity_provider.dart';
 import 'package:fitplayer_flutter/core/domain/services/orientation_service.dart';
 import 'package:fitplayer_flutter/core/domain/services/session_log_service.dart';
 import 'package:fitplayer_flutter/core/domain/services/shared_service.dart';
@@ -12,6 +14,7 @@ import 'package:fitplayer_flutter/modules/payment/presentation/widgets/dialog_in
 import 'package:fitplayer_flutter/modules/payment/riverpod/payment_tinkof_state.dart';
 import 'package:fitplayer_flutter/modules/payment/riverpod/premium_state.dart';
 import 'package:fitplayer_flutter/modules/remote_config/domain/repository/remote_config_repo.dart';
+import 'package:fitplayer_flutter/modules/remote_config/domain/services/feature_access_resolver.dart';
 import 'package:fitplayer_flutter/modules/remote_config/domain/services/remote_config_applier.dart';
 import 'package:fitplayer_flutter/modules/support/domain/services/critical_log_reporter.dart';
 import 'package:flutter/material.dart';
@@ -22,7 +25,6 @@ import 'package:just_audio_background/just_audio_background.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:permission_handler/permission_handler.dart';
 
-bool isConnectInterner = false;
 String baseFolderYandex = "LM2";
 late BuildContext globalContext;
 
@@ -61,12 +63,21 @@ Future<void> _bootstrap() async {
     config: remoteConfig,
     isRu: isRu,
   );
+  // Полный UI (премиум/оплата/загрузки) — тем же правилом, что и корень контента.
+  final fullAccess = const FeatureAccessResolver().isFullAccess(
+    isExamination: remoteConfig.isExamination,
+    isRu: isRu,
+  );
   appLog(
-    'Content root: $root (isRu=$isRu, config=$remoteConfig)',
+    'Content root: $root (isRu=$isRu, fullAccess=$fullAccess, config=$remoteConfig)',
     name: 'main',
   );
-  await SharedService.pref.setBool("isRu", isRu);
-  await SharedService.pref.setBool("isDow", isRu);
+  await SharedService.pref.setBool('isRu', isRu);
+  await SharedService.pref.setBool(
+    'isExamination',
+    remoteConfig.isExamination,
+  );
+  await SharedService.pref.setBool('isDow', fullAccess);
   await SharedService.init();
   // Приложение всегда вертикально; landscape только на fullscreen-видео.
   await OrientationService.lockPortrait();
@@ -119,14 +130,28 @@ class FitPlayerApp extends ConsumerStatefulWidget {
 
 class _FitPlayerAppState extends ConsumerState<FitPlayerApp>
     with WidgetsBindingObserver {
+  StreamSubscription<List<ConnectivityResult>>? _connectivitySub;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _connectivitySub = Connectivity().onConnectivityChanged.listen((results) {
+      final online = results.any(
+        (result) =>
+            result == ConnectivityResult.mobile ||
+            result == ConnectivityResult.wifi ||
+            result == ConnectivityResult.other,
+      );
+      isConnectInterner = online;
+      if (!mounted) return;
+      ref.read(isOnlineProvider.notifier).update((_) => online);
+    });
   }
 
   @override
   void dispose() {
+    _connectivitySub?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }

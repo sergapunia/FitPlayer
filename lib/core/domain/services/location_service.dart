@@ -29,8 +29,8 @@ class LocationService {
         return false;
       }
     } else {
-      log('Country detection failed');
-      return true;
+      log('Country detection failed — fail-closed (not RU)');
+      return false;
     }
   }
 }

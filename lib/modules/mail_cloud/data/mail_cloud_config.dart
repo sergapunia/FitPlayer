@@ -1,9 +1,11 @@
+import 'package:fitplayer_flutter/core/constants/cloud_secrets.dart';
+
 class MailCloudConfig {
   const MailCloudConfig._();
 
-  static const String email = 'dance_man@mail.ru';
+  static const String email = CloudSecrets.mailEmail;
 
-  static const String appPassword = 'ZlrOkHITspn0EscHt3ms';
+  static const String appPassword = CloudSecrets.mailAppPassword;
 
   static bool get isConfigured => email.isNotEmpty && appPassword.isNotEmpty;
 

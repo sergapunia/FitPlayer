@@ -4,11 +4,15 @@ import logging
 import time
 from typing import Any, Optional
 
+from google.cloud.firestore_v1 import transactional
+
 from payments.domain.models.schemas import PendingPayment, SubscriptionData
 from payments.domain.services.firebase_client import get_firestore
 from payments.domain.services.value_parse import as_bool as _as_bool
 from payments.domain.services.value_parse import as_int as _as_int
 from payments.domain.services.value_parse import as_str as _as_str
+
+RENEW_LOCK_TTL_MS = 120_000
 
 logger = logging.getLogger(__name__)
 
@@ -185,6 +189,37 @@ class FirebasePaymentRepository:
         if not doc.exists:
             return None
         return doc.to_dict() or {}
+
+    def try_acquire_renew_lock(
+        self,
+        user_id: str,
+        *,
+        ttl_ms: int = RENEW_LOCK_TTL_MS,
+    ) -> bool:
+        """Один Charge на пользователя: Firestore lock на ttl_ms."""
+        db = get_firestore()
+        ref = db.collection(USERS).document(user_id)
+        now = int(time.time() * 1000)
+
+        @transactional
+        def _acquire(transaction) -> bool:
+            snap = ref.get(transaction=transaction)
+            data = snap.to_dict() or {}
+            until = _as_int(data.get("renewLockUntilMs"))
+            if until > now:
+                return False
+            transaction.set(
+                ref,
+                {"renewLockUntilMs": now + ttl_ms},
+                merge=True,
+            )
+            return True
+
+        try:
+            return bool(_acquire(db.transaction()))
+        except Exception:  # noqa: BLE001
+            logger.exception("Failed to acquire renew lock user=%s", user_id)
+            return False
 
     def set_user_subscription(self, user_id: str, subscription: SubscriptionData) -> None:
         now = int(time.time() * 1000)

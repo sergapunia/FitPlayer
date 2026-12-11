@@ -1,7 +1,6 @@
 import 'package:fitplayer_flutter/core/domain/services/dev_log.dart';
 
 import 'package:fitplayer_flutter/core/domain/services/dialog_service.dart';
-import 'package:fitplayer_flutter/core/domain/services/shared_service.dart';
 import 'package:fitplayer_flutter/core/presentation/pages/home_screen.dart';
 import 'package:fitplayer_flutter/core/presentation/pages/main_tab_screen.dart';
 import 'package:fitplayer_flutter/core/riverpod/nav_path_state.dart';
@@ -73,7 +72,7 @@ final GoRouter router = GoRouter(
       builder: (context, state, navigationShell) {
         return MainTabScreen(shell: navigationShell);
       },
-      branches: [yandexBranch,if(SharedService.pref.getBool("isDow")==true) localBranch, playlistBranch, profileBranch],
+      branches: [yandexBranch, localBranch, playlistBranch, profileBranch],
     ),
   ],
 );

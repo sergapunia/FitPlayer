@@ -87,7 +87,8 @@ class _MainTabScreenState extends ConsumerState<MainTabScreen> {
   Widget build(BuildContext context) {
     globalContext = context;
     final premium = ref.watch(premiumProvider);
-    final isRu = ref.watch(isVisiblePremiumProvider);
+    // Полный режим (не «сырой» isRu): учитывает is_examination.
+    final isFullAccess = ref.watch(isVisiblePremiumProvider);
     final player = ref.watch(audioPlayerProvider);
     // Следим за стеками папок, чтобы canPop обновлялся.
     ref.watch(yandexDiscState);
@@ -121,7 +122,7 @@ class _MainTabScreenState extends ConsumerState<MainTabScreen> {
                   const TopBarWithSignOut(),
                   const DownloadWindowWidget(),
                   body(
-                    isRu: isRu,
+                    isFullAccess: isFullAccess,
                     isActive: isActive,
                     isLoading: premium.isLoading,
                   ),
@@ -141,18 +142,20 @@ class _MainTabScreenState extends ConsumerState<MainTabScreen> {
   }
 
   Widget body({
-    required bool isRu,
+    required bool isFullAccess,
     required bool isActive,
     required bool isLoading,
   }) {
     // Лоадер только при самом первом определении подписки,
     // чтобы resume/синк не размонтировали уже открытый контент.
-    if (isRu && isLoading && !isActive) {
+    if (isFullAccess && isLoading && !isActive) {
       return const Expanded(
         child: Center(child: CircularProgressIndicator()),
       );
     }
-    return isActive || !isRu
+    // Review (не РФ + проверка вкл): контент без подписки.
+    // Полный режим: нужен активный premium/demo.
+    return isActive || !isFullAccess
         ? Expanded(
           child: Stack(
             alignment: Alignment.bottomCenter,

@@ -20,8 +20,8 @@ class _TimerDemoPeriodState extends ConsumerState<TimerDemoPeriod> {
   @override
   Widget build(BuildContext context) {
     PremiumState state = ref.watch(premiumProvider);
-    bool isRu = ref.watch(isVisiblePremiumProvider);
-    return !isRu
+    final isFullAccess = ref.watch(isVisiblePremiumProvider);
+    return !isFullAccess
         ? const SizedBox.shrink()
         : state.demoDuration == null && state.premiumDuration == null
         ? const SizedBox.shrink()
@@ -86,7 +86,9 @@ class _TimerDemoPeriodState extends ConsumerState<TimerDemoPeriod> {
                         )
                       : CountdownTimer(
                           duration: state.demoDuration!,
-                          onFinished: () {},
+                          onFinished: () {
+                            ref.read(premiumProvider.notifier).chekTimeForDemo();
+                          },
                         ),
                 ],
               ),

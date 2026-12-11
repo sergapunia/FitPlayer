@@ -69,6 +69,17 @@ void main() {
         isNull,
       );
     });
+
+    test('local expired subscription is not kept by in-memory remaining', () {
+      expect(
+        status.resolvePremiumRemaining(
+          localRemaining: null,
+          alreadyConfirmed: const Duration(days: 3),
+          hasLocalSubscription: true,
+        ),
+        isNull,
+      );
+    });
   });
 
   group('isContentUnlocked', () {
@@ -109,11 +120,9 @@ void main() {
   });
 
   group('demoRemaining', () {
-    test('gives 3 days when createDate is missing (uses now)', () {
+    test('no createDate — no demo', () {
       final user = UserModel(email: 'a@b.c', subscription: null);
-      final remaining = status.demoRemaining(user, now: now);
-      expect(remaining, isNotNull);
-      expect(remaining!.inDays, 3);
+      expect(status.demoRemaining(user, now: now), isNull);
     });
   });
 

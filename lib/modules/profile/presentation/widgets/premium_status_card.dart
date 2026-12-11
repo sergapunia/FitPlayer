@@ -14,8 +14,8 @@ class PremiumStatusCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isRu = ref.watch(isVisiblePremiumProvider);
-    if (!isRu) return const SizedBox.shrink();
+    final isFullAccess = ref.watch(isVisiblePremiumProvider);
+    if (!isFullAccess) return const SizedBox.shrink();
 
     final state = ref.watch(premiumProvider);
     final hasDemo = state.demoDuration != null;
