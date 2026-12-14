@@ -1,5 +1,6 @@
 import 'package:fitplayer_flutter/core/domain/models/disk_info.dart';
 import 'package:fitplayer_flutter/core/domain/models/disk_resource.dart';
+import 'package:fitplayer_flutter/core/domain/services/cloud_request_retry.dart';
 import 'package:fitplayer_flutter/core/domain/services/dev_log.dart';
 import 'package:fitplayer_flutter/modules/cloud_storage/data/mail_cloud_provider.dart';
 import 'package:fitplayer_flutter/modules/cloud_storage/data/yandex_cloud_provider.dart';
@@ -73,6 +74,12 @@ class CloudStorageRepository {
   bool get isAutoMode => _forcedProvider == null;
 
   bool get isUsingFallback => _activeProvider == CloudProviderType.mailCloud;
+
+  bool get isPrimaryInCooldown {
+    final failedAt = _primaryFailedAt;
+    if (failedAt == null) return false;
+    return DateTime.now().difference(failedAt) < failoverCooldown;
+  }
 
   void configureYandex(String token) => _yandexAuth?.configure(token);
 
@@ -159,13 +166,13 @@ class CloudStorageRepository {
     final listings = <List<DiskResource>>[];
     Object? firstError;
     StackTrace? firstStack;
-    CloudProviderType? firstSuccess;
+    CloudProviderType? structureProvider;
 
     for (final provider in providers) {
       try {
         final files = await provider.fetchFiles(canonicalPath: path);
         listings.add(files);
-        firstSuccess ??= provider.type;
+        structureProvider ??= provider.type;
         log(
           '${provider.type.displayName}: ${files.length} items at $path',
           name: 'cloud',
@@ -173,7 +180,14 @@ class CloudStorageRepository {
       } catch (e, st) {
         firstError ??= e;
         firstStack ??= st;
-        _onProviderFailure(provider.type, 'fetchFiles($path)', e);
+        if (CloudRequestRetry.isNotFound(e)) {
+          log(
+            '${provider.type.displayName}: path not found at $path',
+            name: 'cloud',
+          );
+        } else {
+          _onProviderFailure(provider.type, 'fetchFiles($path)', e);
+        }
       }
     }
 
@@ -182,12 +196,13 @@ class CloudStorageRepository {
     }
 
     final merged = _listingMerger.merge(listings);
-    if (firstSuccess != null) {
-      _onProviderSuccess(firstSuccess);
+    if (structureProvider != null) {
+      _onProviderSuccess(structureProvider);
     }
     log(
       'Merged listing at $path: ${merged.length} items '
-      'from ${listings.length} providers',
+      'from ${listings.length} providers '
+      '(structure: ${structureProvider?.displayName})',
       name: 'cloud',
     );
     return merged;
@@ -261,12 +276,6 @@ class CloudStorageRepository {
     _fallback.invalidateListCache(path);
   }
 
-  bool get _isPrimaryInCooldown {
-    final failedAt = _primaryFailedAt;
-    if (failedAt == null) return false;
-    return DateTime.now().difference(failedAt) < failoverCooldown;
-  }
-
   CloudStorageProvider _providerOf(CloudProviderType type) {
     return type == CloudProviderType.yandex ? _primary : _fallback;
   }
@@ -292,7 +301,14 @@ class CloudStorageRepository {
       } catch (e, st) {
         firstError ??= e;
         firstStack ??= st;
-        _onProviderFailure(provider.type, operationName, e);
+        if (CloudRequestRetry.isNotFound(e)) {
+          log(
+            '${provider.type.displayName}: not found on $operationName',
+            name: 'cloud',
+          );
+        } else {
+          _onProviderFailure(provider.type, operationName, e);
+        }
       }
     }
 
@@ -305,16 +321,11 @@ class CloudStorageRepository {
       return [_providerOf(forced)];
     }
 
+    // Auto: всегда Яндекс, затем Mail. 404 на одном диске — не повод
+    // уходить в Mail-first: иначе пропадают превью и структура.
     final primaryReady = await _primary.isAvailable();
     final fallbackReady = await _fallback.isAvailable();
-
     final list = <CloudStorageProvider>[];
-    if (_isPrimaryInCooldown && fallbackReady) {
-      list.add(_fallback);
-      if (primaryReady) list.add(_primary);
-      return list;
-    }
-
     if (primaryReady) list.add(_primary);
     if (fallbackReady) list.add(_fallback);
     return list;
@@ -349,7 +360,9 @@ class CloudStorageRepository {
       'Cloud provider ${type.displayName} failed on $operationName: $error',
       name: 'cloud',
     );
-    if (type == CloudProviderType.yandex && _forcedProvider == null) {
+    if (type == CloudProviderType.yandex &&
+        _forcedProvider == null &&
+        CloudRequestRetry.isOutage(error)) {
       _primaryFailedAt = DateTime.now();
     }
   }

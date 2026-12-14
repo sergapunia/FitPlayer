@@ -31,6 +31,13 @@ class PaymentTinkNotif extends StateNotifier<PaymentTinkofState> {
   final ConfirmPaymentUseCase _confirm = ConfirmPaymentUseCase();
   final SubscriptionStatusService _status = const SubscriptionStatusService();
   bool _confirmInFlight = false;
+  bool _resultDialogPending = false;
+
+  bool takeResultDialogPending() {
+    final pending = _resultDialogPending;
+    _resultDialogPending = false;
+    return pending;
+  }
 
   PaymentTinkNotif({required this.ref})
     : super(
@@ -94,16 +101,18 @@ class PaymentTinkNotif extends StateNotifier<PaymentTinkofState> {
 
   /// После возврата из T-Pay / банка: дожать confirm по сохранённому платежу.
   Future<bool> resumePendingPaymentIfNeeded() async {
-    if (_confirmInFlight || state.isLoad) return false;
+    await _waitConfirmIdle();
 
     var payData = state.payData;
     payData ??= PendingPaymentStore.read();
-    if (payData == null || payData.paymentId.isEmpty) return false;
+    if (payData == null || payData.paymentId.isEmpty) {
+      return _resultDialogPending;
+    }
 
     final status = state.currentPayStatus?.status;
     if (status == 'CONFIRMED') {
       await PendingPaymentStore.clear();
-      return false;
+      return _resultDialogPending;
     }
 
     if (state.payData == null) {
@@ -112,6 +121,16 @@ class PaymentTinkNotif extends StateNotifier<PaymentTinkofState> {
     log('Resume pending payment confirm: ${payData.paymentId}');
     await chekCurrentPayment();
     return state.currentPayStatus?.status == 'CONFIRMED';
+  }
+
+  Future<void> _waitConfirmIdle() async {
+    final started = DateTime.now();
+    while (_confirmInFlight || state.isLoad) {
+      if (DateTime.now().difference(started) > const Duration(seconds: 30)) {
+        return;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 40));
+    }
   }
 
   Future<void> chekCurrentPayment({int attempt = 0}) async {
@@ -150,9 +169,13 @@ class PaymentTinkNotif extends StateNotifier<PaymentTinkofState> {
         case ConfirmPaymentPhase.finished:
           final status = outcome.status;
           final result = outcome.result;
+          final wasConfirmed = state.currentPayStatus?.status == 'CONFIRMED';
           state = state.copyWith(currentPayStatus: status, isLoad: false);
           if (status?.status == 'CONFIRMED') {
             await PendingPaymentStore.clear();
+            if (!wasConfirmed) {
+              _resultDialogPending = true;
+            }
           }
           if (status?.status == 'CONFIRMED' &&
               result != null &&

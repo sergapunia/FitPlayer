@@ -37,6 +37,23 @@ void main() {
     expect(url, 'https://p/video');
   });
 
+  test('pickImageFile предпочитает cover.jpg', () {
+    final file = picker.pickImageFile([
+      _file('random.png'),
+      _file('cover.jpg'),
+      _file('notes.pdf'),
+    ]);
+    expect(file?.name, 'cover.jpg');
+  });
+
+  test('pickPreviewUrl без видео берёт картинку', () {
+    final url = picker.pickPreviewUrl([
+      _file('cover.jpg', preview: 'https://p/cover'),
+      _file('release.mkv'),
+    ]);
+    expect(url, 'https://p/cover');
+  });
+
   test('childDirsToProbe пропускает MUSIC', () {
     final dirs = picker.childDirsToProbe(
       [

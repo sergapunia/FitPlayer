@@ -1,6 +1,7 @@
 import 'package:fitplayer_flutter/core/ui_kit/ui_kit.dart';
 import 'package:fitplayer_flutter/modules/payment/domain/models/init_payment_ui_result.dart';
 import 'package:fitplayer_flutter/modules/payment/domain/models/premium_item.dart';
+import 'package:fitplayer_flutter/modules/payment/domain/services/premium_plan_look.dart';
 import 'package:fitplayer_flutter/modules/payment/domain/services/premium_plan_pricing.dart';
 import 'package:fitplayer_flutter/modules/payment/presentation/widgets/item_pay_widget.dart';
 import 'package:fitplayer_flutter/modules/payment/riverpod/payment_tinkof_state.dart';
@@ -35,6 +36,8 @@ class _PremiumPayScreenState extends ConsumerState<PremiumPayScreen> {
   Widget build(BuildContext context) {
     final state = ref.watch(premiumProvider);
     items = PremiumPlanPricing.sortedByDuration(state.premiumItems);
+    final monthly = PremiumPlanPricing.monthlyBase(items);
+    final bestId = PremiumPlanPricing.bestValueId(items);
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -42,21 +45,31 @@ class _PremiumPayScreenState extends ConsumerState<PremiumPayScreen> {
         child: Column(
           children: [
             AppHeaderBar(
+              title: 'Премиум',
               onBack: () => Navigator.pop(context),
             ),
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.md,
+                  AppSpacing.xs,
+                  AppSpacing.md,
+                  AppSpacing.md,
+                ),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-                      child: Text('Выберите план', style: AppTypography.h2),
+                    Text(
+                      'Выберите план',
+                      textAlign: TextAlign.center,
+                      style: AppTypography.h1,
                     ),
+                    const SizedBox(height: AppSpacing.md),
                     if (items.isEmpty)
                       Padding(
-                        padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
+                        padding: const EdgeInsets.symmetric(
+                          vertical: AppSpacing.lg,
+                        ),
                         child: Text(
                           'Тарифы не загрузились. Потяните экран назад и откройте оплату снова.',
                           textAlign: TextAlign.center,
@@ -65,7 +78,6 @@ class _PremiumPayScreenState extends ConsumerState<PremiumPayScreen> {
                       ),
                     ...List.generate(items.length, (index) {
                       final item = items[index];
-                      final monthly = PremiumPlanPricing.monthlyBase(items);
                       final benefit = monthly == null
                           ? null
                           : PremiumPlanPricing.benefitFor(item, monthly);
@@ -74,15 +86,24 @@ class _PremiumPayScreenState extends ConsumerState<PremiumPayScreen> {
                         child: ItemPayWidget(
                           item: item,
                           isSelected: currentItem == index,
+                          look: PremiumPlanLook.forIndex(index),
                           benefit: benefit,
+                          isBestValue: item.id == bestId,
                         ),
                       );
                     }),
-                    buttonPay(),
-                    const SizedBox(height: AppSpacing.lg),
                   ],
                 ),
               ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                AppSpacing.xs,
+                AppSpacing.md,
+                AppSpacing.md,
+              ),
+              child: buttonPay(),
             ),
           ],
         ),
@@ -115,13 +136,10 @@ class _PremiumPayScreenState extends ConsumerState<PremiumPayScreen> {
   }
 
   Widget buttonPay() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-      child: AppPrimaryButton(
-        label: _payInFlight ? 'Подождите...' : 'К оплате',
-        isLoading: _payInFlight,
-        onPressed: currentItem != -1 && !_payInFlight ? _onPayTap : null,
-      ),
+    return AppPrimaryButton(
+      label: _payInFlight ? 'Подождите...' : 'К оплате',
+      isLoading: _payInFlight,
+      onPressed: currentItem != -1 && !_payInFlight ? _onPayTap : null,
     );
   }
 }

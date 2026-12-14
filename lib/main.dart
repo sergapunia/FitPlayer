@@ -10,7 +10,7 @@ import 'package:fitplayer_flutter/core/domain/services/shared_service.dart';
 import 'package:fitplayer_flutter/core/routes/go_router_service.dart';
 import 'package:fitplayer_flutter/core/ui_kit/app_theme.dart';
 import 'package:fitplayer_flutter/firebase_options.dart';
-import 'package:fitplayer_flutter/modules/payment/presentation/widgets/dialog_info_payment.dart';
+import 'package:fitplayer_flutter/modules/payment/presentation/services/payment_result_dialog.dart';
 import 'package:fitplayer_flutter/modules/payment/riverpod/payment_tinkof_state.dart';
 import 'package:fitplayer_flutter/modules/payment/riverpod/premium_state.dart';
 import 'package:fitplayer_flutter/modules/remote_config/domain/repository/remote_config_repo.dart';
@@ -26,7 +26,6 @@ import 'package:media_kit/media_kit.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 String baseFolderYandex = "LM2";
-late BuildContext globalContext;
 
 Future<void> _bootstrap() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -169,11 +168,12 @@ class _FitPlayerAppState extends ConsumerState<FitPlayerApp>
         .read(paymentTinkofProvider.notifier)
         .resumePendingPaymentIfNeeded();
     await ref.read(premiumProvider.notifier).init();
-    if (!mounted || !confirmed) return;
-    await showDialog<void>(
-      context: context,
-      builder: (_) => const DialogInfoPayment(),
-    );
+    if (!mounted) return;
+    final pendingDialog = ref
+        .read(paymentTinkofProvider.notifier)
+        .takeResultDialogPending();
+    if (!confirmed && !pendingDialog) return;
+    await PaymentResultDialog.show();
   }
 
   @override

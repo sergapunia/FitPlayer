@@ -1,11 +1,16 @@
 // ignore_for_file: public_member_api_docs, sort_constructors_first
+import 'dart:async';
+
 import 'package:fitplayer_flutter/core/constants/cloud_secrets.dart';
+import 'package:fitplayer_flutter/core/domain/services/cloud_request_retry.dart';
+import 'package:fitplayer_flutter/core/domain/services/debug_cache_reset_service.dart';
 import 'package:fitplayer_flutter/core/domain/services/dev_log.dart';
 
 import 'package:fitplayer_flutter/main.dart';
 import 'package:fitplayer_flutter/modules/cloud_storage/domain/models/cloud_provider_type.dart';
 import 'package:fitplayer_flutter/modules/cloud_storage/domain/repository/cloud_storage_repository.dart';
 import 'package:fitplayer_flutter/modules/cloud_storage/riverpod/cloud_source_switch_access_provider.dart';
+import 'package:fitplayer_flutter/modules/media_service/domain/services/cover_art_cache.dart';
 import 'package:fitplayer_flutter/modules/media_service/domain/services/folder_number_service.dart';
 import 'package:fitplayer_flutter/modules/yandex_disc/domain/services/yandex_disc_browse_service.dart';
 import 'package:fitplayer_flutter/modules/yandex_disc/riverpod/programms_name_provider.dart';
@@ -39,6 +44,7 @@ class YandexNotifier extends StateNotifier<YandexDiscState> {
           lockedFolderPaths: {},
           sortDescending: true,
           activeProvider: CloudProviderType.yandex,
+          coverEpoch: 0,
         ),
       ) {
     init();
@@ -60,9 +66,11 @@ class YandexNotifier extends StateNotifier<YandexDiscState> {
   Future<void> loadFiles({bool forceRefresh = false}) async {
     final gen = ++_loadGen;
     final path = state.currentPath;
+    // Листинг всегда свежий: файлы в папках могут добавляться.
+    _cloud.invalidateListCache(path);
     if (forceRefresh) {
-      _cloud.invalidateListCache(path);
       _cloud.resetFailover();
+      CoverArtCache.instance.invalidateMisses();
     }
     state = state.copyWith(loading: true, clearError: true);
     try {
@@ -97,17 +105,70 @@ class YandexNotifier extends StateNotifier<YandexDiscState> {
         novelFolderPaths: {},
         lockedFolderPaths: {},
         activeProvider: _cloud.activeProvider,
+        coverEpoch: state.coverEpoch + 1,
       );
+      unawaited(_warmupFolderCovers(sorted, gen));
     } catch (e) {
       if (gen != _loadGen) return;
       state = state.copyWith(
-        errorMessage: "Ошибка загрузки файлов: $e",
+        errorMessage: _listingErrorMessage(e),
         loading: false,
         novelFolderPaths: {},
         lockedFolderPaths: {},
         activeProvider: _cloud.activeProvider,
       );
     }
+  }
+
+  String _listingErrorMessage(Object error) {
+    if (CloudRequestRetry.isNotFound(error)) {
+      return 'Папка не найдена на Яндексе. '
+          'Проверьте режим облака или потяните вниз, чтобы обновить.';
+    }
+    return 'Ошибка загрузки файлов: $error';
+  }
+
+  Future<void> _warmupFolderCovers(List<DiskResource> files, int gen) async {
+    final dirs = files
+        .where(
+          (f) =>
+              f.type == 'dir' &&
+              (f.preview == null || f.preview!.isEmpty) &&
+              !CoverArtCache.isMusicFolderName(f.name),
+        )
+        .toList();
+    if (dirs.isEmpty) return;
+    log(
+      'Warmup folder covers: ${dirs.length} dirs',
+      name: 'cover',
+    );
+    final arts = await CoverArtCache.instance.prefetchDirectories(
+      dirs.map((d) => d.path).toList(),
+    );
+    if (gen != _loadGen || arts.isEmpty) return;
+
+    var changed = false;
+    final updated = <DiskResource>[];
+    for (final file in state.files) {
+      final key = file.path.endsWith('/')
+          ? file.path.substring(0, file.path.length - 1)
+          : file.path;
+      final art = arts[key];
+      if (art != null &&
+          art.networkUrl != null &&
+          art.networkUrl!.isNotEmpty &&
+          (file.preview == null || file.preview!.isEmpty)) {
+        updated.add(file.copyWith(preview: art.networkUrl));
+        changed = true;
+      } else {
+        updated.add(file);
+      }
+    }
+    if (gen != _loadGen) return;
+    state = state.copyWith(
+      files: changed ? updated : null,
+      coverEpoch: state.coverEpoch + 1,
+    );
   }
 
   void toggleSort() {
@@ -126,6 +187,12 @@ class YandexNotifier extends StateNotifier<YandexDiscState> {
   Future<void> cycleCloudProvider() async {
     if (!ref.read(canSelectCloudSourceProvider)) return;
     _cloud.cycleForcedProvider();
+    await loadFiles(forceRefresh: true);
+  }
+
+  Future<void> resetAllCache() async {
+    if (!ref.read(canSelectCloudSourceProvider)) return;
+    await const DebugCacheResetService().resetAll();
     await loadFiles(forceRefresh: true);
   }
 
@@ -167,6 +234,12 @@ class YandexNotifier extends StateNotifier<YandexDiscState> {
     loadFiles();
   }
 
+  void goToRoot() {
+    if (state.currentPath == _defaultPat && state.pathStack.isEmpty) return;
+    state = state.copyWith(currentPath: _defaultPat, pathStack: []);
+    loadFiles();
+  }
+
   String getFolderName() {
     return _browse.folderName(
       currentPath: state.currentPath,
@@ -186,6 +259,7 @@ class YandexDiscState {
   final Set<String> lockedFolderPaths;
   final bool sortDescending;
   final CloudProviderType activeProvider;
+  final int coverEpoch;
   YandexDiscState({
     required this.files,
     this.errorMessage,
@@ -196,6 +270,7 @@ class YandexDiscState {
     this.lockedFolderPaths = const {},
     this.sortDescending = true,
     this.activeProvider = CloudProviderType.yandex,
+    this.coverEpoch = 0,
   });
 
   YandexDiscState copyWith({
@@ -209,6 +284,7 @@ class YandexDiscState {
     Set<String>? lockedFolderPaths,
     bool? sortDescending,
     CloudProviderType? activeProvider,
+    int? coverEpoch,
   }) {
     return YandexDiscState(
       files: files ?? this.files,
@@ -220,6 +296,7 @@ class YandexDiscState {
       lockedFolderPaths: lockedFolderPaths ?? this.lockedFolderPaths,
       sortDescending: sortDescending ?? this.sortDescending,
       activeProvider: activeProvider ?? this.activeProvider,
+      coverEpoch: coverEpoch ?? this.coverEpoch,
     );
   }
 }

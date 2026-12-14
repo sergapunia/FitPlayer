@@ -11,7 +11,8 @@ class MailCloudRepository {
   final MailCloudWebDavApi _api;
   final MailCloudBrowseService _browse;
 
-  final Map<String, List<DiskResource>> _listCache = {};
+  /// Только склейка параллельных запросов. Список файлов не кэшируем.
+  final Map<String, Future<List<DiskResource>>> _listInFlight = {};
 
   MailCloudRepository._({
     MailCloudWebDavApi? api,
@@ -28,17 +29,24 @@ class MailCloudRepository {
   Future<List<DiskResource>> fetchFiles({
     String path = MailCloudConfig.rootPath,
     bool forceRefresh = false,
-  }) async {
+  }) {
     final normalized = _browse.normalizePath(path);
     if (!forceRefresh) {
-      final cached = _listCache[normalized];
-      if (cached != null) return cached;
+      final pending = _listInFlight[normalized];
+      if (pending != null) return pending;
     }
 
-    final items = await _api.listDirectory(normalized);
-    final resources = items.map((e) => e.toDiskResource()).toList();
-    _listCache[normalized] = resources;
-    return resources;
+    final future = () async {
+      final items = await _api.listDirectory(normalized);
+      return items.map((e) => e.toDiskResource()).toList();
+    }();
+    _listInFlight[normalized] = future;
+    future.whenComplete(() {
+      if (identical(_listInFlight[normalized], future)) {
+        _listInFlight.remove(normalized);
+      }
+    }).ignore();
+    return future;
   }
 
   Future<Uri> getDownloadUrl({required String path}) async {
@@ -51,10 +59,10 @@ class MailCloudRepository {
 
   void invalidateListCache([String? path]) {
     if (path == null) {
-      _listCache.clear();
+      _listInFlight.clear();
       return;
     }
-    _listCache.remove(_browse.normalizePath(path));
+    _listInFlight.remove(_browse.normalizePath(path));
   }
 
   Future<List<DiskResource>> enrichWithFolderCovers({

@@ -36,6 +36,22 @@ class EmbeddedCoverService {
     return _cacheDir!;
   }
 
+  Future<void> clearAll() async {
+    _memory.clear();
+    _inFlight.clear();
+    _artByFolder.clear();
+    _cacheDir = null;
+    try {
+      final root = await getApplicationSupportDirectory();
+      final dir = Directory(p.join(root.path, 'embedded_covers'));
+      if (await dir.exists()) {
+        await dir.delete(recursive: true);
+      }
+    } catch (e) {
+      log('Embedded cover cache clear failed: $e', name: 'cover');
+    }
+  }
+
   String _key(String resourcePath) =>
       resourcePath.replaceAll(RegExp(r'[/\\:\s]+'), '_');
 

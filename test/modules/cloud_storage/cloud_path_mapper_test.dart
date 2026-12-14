@@ -15,6 +15,17 @@ void main() {
     app.baseFolderYandex = 'LM';
   });
 
+  test('Mail href без корня каталога дополняется baseFolder', () {
+    expect(
+      mapper.fromMailCloudPath('/PILATES 03', isDirectory: true),
+      'disk:/LM/PILATES 03/',
+    );
+    expect(
+      mapper.fromMailCloudPath('/PILATES 03/clip.m4v'),
+      'disk:/LM/PILATES 03/clip.m4v',
+    );
+  });
+
   test('канонический путь ↔ Mail.ru сохраняет структуру', () {
     expect(mapper.toMailCloudPath('disk:/LM/'), '/LM');
     expect(mapper.toMailCloudPath('disk:/LM/BODY/101'), '/LM/BODY/101');
@@ -85,6 +96,24 @@ void main() {
     );
     expect(fromYandex, fromMailMapped);
     expect(fromYandex, 'BODY/track.mp3');
+  });
+
+  test('сохраняет пробелы в начале и конце имени папки', () {
+    const yandex = 'disk:/LM/PILATES/PILATES 02 ';
+    expect(mapper.toYandexPath(yandex), yandex);
+    expect(mapper.toMailCloudPath(yandex), '/LM/PILATES/PILATES 02 ');
+    expect(
+      mapper.fromMailCloudPath('/LM/PILATES/PILATES 02 ', isDirectory: true),
+      'disk:/LM/PILATES/PILATES 02 /',
+    );
+    expect(
+      mapper.ensureDirectoryPath('disk:/LM/BODYBALANCE/ BODYBALANCE  100'),
+      'disk:/LM/BODYBALANCE/ BODYBALANCE  100/',
+    );
+    expect(
+      localMapper.toRelativePath('disk:/LM/PILATES/PILATES 02 /a.mp4'),
+      'PILATES/PILATES 02 /a.mp4',
+    );
   });
 
   test('isMailCloudUrl / isYandexUrl', () {

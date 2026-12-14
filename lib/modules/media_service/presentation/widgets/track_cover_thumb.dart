@@ -20,6 +20,7 @@ class TrackCoverThumb extends StatefulWidget {
     this.fallbackIcon = Icons.music_note_rounded,
     this.fallbackPreview,
     this.localFilePath,
+    this.reloadToken = 0,
   });
 
   final String resourcePath;
@@ -31,6 +32,8 @@ class TrackCoverThumb extends StatefulWidget {
   /// Превью релиза (видео/pdf) — не для аудио и MUSIC-папок.
   final String? fallbackPreview;
   final String? localFilePath;
+  /// Смена токена (pull-to-refresh) перезапускает загрузку.
+  final int reloadToken;
 
   @override
   State<TrackCoverThumb> createState() => _TrackCoverThumbState();
@@ -64,7 +67,8 @@ class _TrackCoverThumbState extends State<TrackCoverThumb> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.resourcePath != widget.resourcePath ||
         oldWidget.fallbackPreview != widget.fallbackPreview ||
-        oldWidget.localFilePath != widget.localFilePath) {
+        oldWidget.localFilePath != widget.localFilePath ||
+        oldWidget.reloadToken != widget.reloadToken) {
       _load();
     }
   }
@@ -146,20 +150,28 @@ class _TrackCoverThumbState extends State<TrackCoverThumb> {
 
     // 4) Папки / видео / pdf — картинка в папке.
     if (!_isAudio) {
-      final art = await CoverArtCache.instance.coverFast(
-        resourcePath: widget.resourcePath,
-        fileName: widget.fileName,
-        isDirectory: widget.isDirectory,
-        fallbackPreview: widget.fallbackPreview,
-      );
-      if (!mounted || gen != _loadGen) return;
-      if (art != null && art.hasImage) {
-        setState(() {
-          _url = art.networkUrl;
-          _bytes = art.bytes;
-          _loading = false;
-        });
-        return;
+      for (var attempt = 0; attempt < 4; attempt++) {
+        final art = await CoverArtCache.instance.coverFast(
+          resourcePath: widget.resourcePath,
+          fileName: widget.fileName,
+          isDirectory: widget.isDirectory,
+          fallbackPreview: widget.fallbackPreview,
+        );
+        if (!mounted || gen != _loadGen) return;
+        if (art != null && art.hasImage) {
+          setState(() {
+            _url = art.networkUrl;
+            _bytes = art.bytes;
+            _loading = false;
+          });
+          return;
+        }
+        if (attempt < 3) {
+          await Future<void>.delayed(
+            Duration(milliseconds: 700 * (1 << attempt)),
+          );
+          if (!mounted || gen != _loadGen) return;
+        }
       }
       if (mounted && gen == _loadGen) setState(() => _loading = false);
       return;

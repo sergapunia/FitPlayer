@@ -1,6 +1,9 @@
+import 'package:fitplayer_flutter/core/domain/services/home_tab_tap_policy.dart';
 import 'package:fitplayer_flutter/core/riverpod/is_active_downloading.dart';
 import 'package:fitplayer_flutter/core/routes/main_tab_index.dart';
 import 'package:fitplayer_flutter/core/ui_kit/ui_kit.dart';
+import 'package:fitplayer_flutter/main.dart';
+import 'package:fitplayer_flutter/modules/yandex_disc/riverpod/yandex_disc_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -21,12 +24,33 @@ class CustomBottomBar extends ConsumerStatefulWidget {
 
 class _CustomBottomBarState extends ConsumerState<CustomBottomBar> {
   void onTap(int visualIndex, bool showDownloads) {
-    widget.shell.goBranch(
-      MainTabIndex.toShell(
-        visualIndex: visualIndex,
-        showDownloads: showDownloads,
-      ),
+    final shellIndex = MainTabIndex.toShell(
+      visualIndex: visualIndex,
+      showDownloads: showDownloads,
     );
+    if (shellIndex == MainTabIndex.yandex) {
+      _onHomeTap();
+      return;
+    }
+    widget.shell.goBranch(shellIndex);
+  }
+
+  void _onHomeTap() {
+    final yandex = ref.read(yandexDiscState);
+    final insideFolder = yandex.pathStack.isNotEmpty ||
+        yandex.currentPath != 'disk:/$baseFolderYandex/';
+    final action = const HomeTabTapPolicy().resolve(
+      alreadyOnHome: widget.shell.currentIndex == MainTabIndex.yandex,
+      insideFolder: insideFolder,
+    );
+    switch (action) {
+      case HomeTabTapAction.switchToHome:
+        widget.shell.goBranch(MainTabIndex.yandex);
+      case HomeTabTapAction.goToRoot:
+        ref.read(yandexDiscState.notifier).goToRoot();
+      case HomeTabTapAction.none:
+        break;
+    }
   }
 
   @override

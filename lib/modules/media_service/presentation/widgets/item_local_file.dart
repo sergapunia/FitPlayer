@@ -1,9 +1,11 @@
+import 'package:fitplayer_flutter/core/domain/models/disk_resource.dart';
 import 'package:fitplayer_flutter/core/domain/services/dialog_service.dart';
 import 'package:fitplayer_flutter/core/domain/services/path_service.dart';
+import 'package:fitplayer_flutter/core/presentation/widgets/course_folder_card.dart';
 import 'package:fitplayer_flutter/core/routes/go_router_service.dart';
 import 'package:fitplayer_flutter/core/ui_kit/ui_kit.dart';
-import 'package:fitplayer_flutter/main.dart';
 import 'package:fitplayer_flutter/modules/media_service/domain/models/local_file_model.dart';
+import 'package:fitplayer_flutter/modules/media_service/domain/services/local_cover_path_service.dart';
 import 'package:fitplayer_flutter/modules/media_service/domain/services/program_label_service.dart';
 import 'package:fitplayer_flutter/modules/media_service/domain/use_case/chek_type_files_service.dart';
 import 'package:fitplayer_flutter/modules/media_service/presentation/pages/pdf_viewer_screen.dart';
@@ -76,10 +78,11 @@ class _ItemLocalFileState extends ConsumerState<ItemLocalFile> {
     try {
       final baseDirPath =
           await ref.read(localFilesProvider.notifier).getBasePath();
-      final relative = p.relative(widget.file.path, from: baseDirPath);
-      if (relative.startsWith('..')) return;
-      final yandexPath =
-          'disk:/$baseFolderYandex/${relative.replaceAll('\\', '/')}';
+      final yandexPath = const LocalCoverPathService().toDiskPath(
+        localPath: widget.file.path,
+        downloadsBase: baseDirPath,
+      );
+      if (yandexPath == null) return;
       if (!mounted) return;
       setState(() => _coverResourcePath = yandexPath);
     } catch (_) {
@@ -153,6 +156,48 @@ class _ItemLocalFileState extends ConsumerState<ItemLocalFile> {
             .watch(localFilesProvider)
             .novelFolderPaths
             .contains(widget.file.path);
+    if (typeFile == TypeFile.dir) {
+      return WithNewFolderBadge(
+        show: isNewFolder,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.page,
+            vertical: 6,
+          ),
+          child: Stack(
+            children: [
+              CourseFolderCard(
+                folder: DiskResource(
+                  name: widget.file.name,
+                  path: _coverResourcePath ?? widget.file.path,
+                  type: 'dir',
+                  size: widget.file.size,
+                  modified: widget.file.modified,
+                ),
+                onTap: onTap,
+              ),
+              Positioned(
+                top: AppSpacing.xs,
+                right: AppSpacing.xs,
+                child: Material(
+                  color: AppColors.ink.withValues(alpha: 0.45),
+                  shape: const CircleBorder(),
+                  child: IconButton(
+                    tooltip: 'Удалить',
+                    onPressed: _confirmDelete,
+                    icon: const Icon(
+                      Icons.delete_outline_rounded,
+                      color: Colors.white,
+                      size: 20,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     return WithNewFolderBadge(
       show: isNewFolder,
       child: AppListRow(

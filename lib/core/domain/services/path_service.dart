@@ -9,7 +9,7 @@ class PathService {
   static String extractRelativeFolderPath(String fullPath) {
     var relativePath = _stripRoot(fullPath);
     var dirPath = p.dirname(relativePath);
-    dirPath = dirPath.trimLeft().replaceFirst(RegExp(r'^/+'), '');
+    dirPath = dirPath.replaceFirst(RegExp(r'^/+'), '');
     if (dirPath == '.' || dirPath == './') return '';
     return dirPath;
   }

@@ -36,6 +36,21 @@ void main() {
     );
   });
 
+  test('сохраняет пробелы в имени папки', () {
+    expect(
+      PathService.extractRelativeFolderPath(
+        'disk:/LM2/PILATES/PILATES 02 /track.mp4',
+      ),
+      'PILATES/PILATES 02 ',
+    );
+    expect(
+      PathService.extractRelativeFolderPath(
+        'disk:/LM2/BODYBALANCE/ BODYBALANCE  100/a.mp4',
+      ),
+      'BODYBALANCE/ BODYBALANCE  100',
+    );
+  });
+
   test('корень обновляется при смене baseFolderYandex', () {
     baseFolderYandex = 'LM';
     expect(

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:fitplayer_flutter/core/domain/services/cloud_request_retry.dart';
 import 'package:fitplayer_flutter/core/domain/services/dev_log.dart';
 import 'package:fitplayer_flutter/main.dart';
 import 'package:flutter/foundation.dart';
@@ -12,6 +13,7 @@ enum YandexDiskApiErrorType {
   invalidResponse,
   decodingError,
   unauthorized,
+  notFound,
 }
 
 class YandexDiskApiError implements Exception {
@@ -28,7 +30,10 @@ class YandexDiskAPI {
   static final YandexDiskAPI shared = YandexDiskAPI._();
   static const _baseUrl = 'https://cloud-api.yandex.net/v1/disk';
   String? _token;
-  final Map<String, List<DiskResource>> _listCache = {};
+
+  /// Только склейка параллельных запросов. Листинг папок не кэшируем:
+  /// файлы на Диске могут добавиться в любой момент.
+  final Map<String, Future<List<DiskResource>>> _listInFlight = {};
 
   YandexDiskAPI._();
 
@@ -95,7 +100,8 @@ class YandexDiskAPI {
     return files.map((file) {
       if (file.preview != null && file.preview!.isNotEmpty) return file;
       final n = file.name.toLowerCase();
-      final isAudio = n.endsWith('.mp3') ||
+      final isAudio =
+          n.endsWith('.mp3') ||
           n.endsWith('.m4a') ||
           n.endsWith('.flac') ||
           n.endsWith('.wav') ||
@@ -130,12 +136,13 @@ class YandexDiskAPI {
     };
   }
 
-  static const _requestTimeout = Duration(seconds: 10);
+  static const _requestTimeout = Duration(seconds: 15);
 
   Future<DiskInfo> fetchDiskInfo() async {
     final uri = Uri.parse(_baseUrl);
-    final response =
-        await http.get(uri, headers: _headers()).timeout(_requestTimeout);
+    final response = await http
+        .get(uri, headers: _headers())
+        .timeout(_requestTimeout);
 
     if (response.statusCode < 200 || response.statusCode > 299) {
       throw YandexDiskApiError(
@@ -193,10 +200,7 @@ class YandexDiskAPI {
     int maxParentHops = 2,
   }) async {
     if (!currentPath.startsWith('disk:')) {
-      log(
-        'Skip cover scan for non-disk path: $currentPath',
-        name: 'cover',
-      );
+      log('Skip cover scan for non-disk path: $currentPath', name: 'cover');
       return null;
     }
     var folder = currentPath;
@@ -207,10 +211,7 @@ class YandexDiskAPI {
 
       final found = await _findCoverInFolder(folder, trackName);
       if (found != null) {
-        log(
-          'Cover found for "$trackName" in $folder',
-          name: 'cover',
-        );
+        log('Cover found for "$trackName" in $folder', name: 'cover');
         return found;
       }
       final parent = _parentPath(folder);
@@ -224,7 +225,10 @@ class YandexDiskAPI {
     return null;
   }
 
-  Future<String?> _findCoverInFolder(String folderPath, String trackName) async {
+  Future<String?> _findCoverInFolder(
+    String folderPath,
+    String trackName,
+  ) async {
     try {
       final files = await fetchFiles(path: folderPath);
       final names = files.map((f) => f.name).toList();
@@ -234,9 +238,10 @@ class YandexDiskAPI {
         name: 'cover',
       );
 
-      final trackBase = trackName
-          .toLowerCase()
-          .replaceAll(RegExp(r'\.(mp3|m4a|flac|wav|aac|ogg)$'), '');
+      final trackBase = trackName.toLowerCase().replaceAll(
+        RegExp(r'\.(mp3|m4a|flac|wav|aac|ogg)$'),
+        '',
+      );
       final candidates = <String>[
         ..._coverFileNames,
         '$trackBase.jpg',
@@ -301,64 +306,107 @@ class YandexDiskAPI {
     return parent;
   }
 
-  Future<List<DiskResource>> fetchFiles({String path = 'disk:/'}) async {
+  Future<List<DiskResource>> fetchFiles({String path = 'disk:/'}) {
     final cacheKey = _normalize(path);
-    final cached = _listCache[cacheKey];
-    if (cached != null) return cached;
+    final pending = _listInFlight[cacheKey];
+    if (pending != null) return pending;
 
-    final uri = Uri.parse(
-      '$_baseUrl/resources',
-    ).replace(
-      queryParameters: {
-        'path': path,
-        'limit': '200',
-        'preview_size': 'XL',
-      },
-    );
-    final response =
-        await http.get(uri, headers: _headers()).timeout(_requestTimeout);
-
-    if (response.statusCode < 200 || response.statusCode > 299) {
-      throw YandexDiskApiError(
-        YandexDiskApiErrorType.invalidResponse,
-        'Status code: ${response.statusCode}',
-      );
-    }
-
-    try {
-      final data = jsonDecode(utf8.decode(response.bodyBytes));
-      final embedded = data['_embedded'] ?? {};
-      final items = embedded['items'] as List<dynamic>? ?? [];
-      final list = items.map((item) => DiskResource.fromJson(item)).toList();
-      _listCache[cacheKey] = list;
-      return list;
-    } catch (e) {
-      throw YandexDiskApiError(
-        YandexDiskApiErrorType.decodingError,
-        e.toString(),
-      );
-    }
+    final future = _fetchFilesFresh(path);
+    _listInFlight[cacheKey] = future;
+    future.whenComplete(() {
+      if (identical(_listInFlight[cacheKey], future)) {
+        _listInFlight.remove(cacheKey);
+      }
+    }).ignore();
+    return future;
   }
 
-  /// Сброс кэша листинга (после навигации/обновления).
+  Future<List<DiskResource>> _fetchFilesFresh(String path) async {
+    final uri = _resourcesUri({
+      'path': path,
+      'limit': '200',
+      'preview_size': 'XL',
+    });
+
+    return CloudRequestRetry.run(
+      action: () async {
+        final response = await http
+            .get(uri, headers: _headers())
+            .timeout(_requestTimeout);
+
+        if (response.statusCode == 404) {
+          throw YandexDiskApiError(
+            YandexDiskApiErrorType.notFound,
+            'Status code: 404',
+          );
+        }
+        if (response.statusCode == 429 || response.statusCode >= 500) {
+          throw YandexDiskApiError(
+            YandexDiskApiErrorType.requestFailed,
+            'Status code: ${response.statusCode}',
+          );
+        }
+        if (response.statusCode < 200 || response.statusCode > 299) {
+          throw YandexDiskApiError(
+            response.statusCode == 401 || response.statusCode == 403
+                ? YandexDiskApiErrorType.unauthorized
+                : YandexDiskApiErrorType.invalidResponse,
+            'Status code: ${response.statusCode}',
+          );
+        }
+
+        try {
+          final data = jsonDecode(utf8.decode(response.bodyBytes));
+          final embedded = data['_embedded'] ?? {};
+          final items = embedded['items'] as List<dynamic>? ?? [];
+          return items.map((item) => DiskResource.fromJson(item)).toList();
+        } catch (e) {
+          throw YandexDiskApiError(
+            YandexDiskApiErrorType.decodingError,
+            e.toString(),
+          );
+        }
+      },
+    );
+  }
+
+  /// Сброс склейки листинга (после навигации/обновления).
   void invalidateListCache([String? path]) {
     if (path == null) {
-      _listCache.clear();
+      _listInFlight.clear();
       return;
     }
-    _listCache.remove(_normalize(path));
+    _listInFlight.remove(_normalize(path));
   }
 
   Future<Uri> getDirectVideoUrl({required String path}) async {
     return await getDownloadUrl(path: path);
   }
 
+  Uri _resourcesUri(Map<String, String> query, {String suffix = ''}) {
+    final encoded = query.entries
+        .map((e) {
+          final key = Uri.encodeQueryComponent(e.key);
+          final value = Uri.encodeQueryComponent(
+            e.value,
+          ).replaceAll('+', '%20');
+          return '$key=$value';
+        })
+        .join('&');
+    return Uri.parse('$_baseUrl/resources$suffix?$encoded');
+  }
+
   Future<Uri> getDownloadUrl({required String path}) async {
-    final uri = Uri.parse(
-      '$_baseUrl/resources/download',
-    ).replace(queryParameters: {'path': path});
-    final response =
-        await http.get(uri, headers: _headers()).timeout(_requestTimeout);
+    final uri = _resourcesUri({'path': path}, suffix: '/download');
+    final response = await http
+        .get(uri, headers: _headers())
+        .timeout(_requestTimeout);
+    if (response.statusCode == 404) {
+      throw YandexDiskApiError(
+        YandexDiskApiErrorType.notFound,
+        'Status code: 404',
+      );
+    }
     if (response.statusCode < 200 || response.statusCode > 299) {
       throw YandexDiskApiError(
         YandexDiskApiErrorType.invalidResponse,

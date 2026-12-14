@@ -85,7 +85,6 @@ class _MainTabScreenState extends ConsumerState<MainTabScreen> {
 
   @override
   Widget build(BuildContext context) {
-    globalContext = context;
     final premium = ref.watch(premiumProvider);
     // Полный режим (не «сырой» isRu): учитывает is_examination.
     final isFullAccess = ref.watch(isVisiblePremiumProvider);
@@ -95,7 +94,8 @@ class _MainTabScreenState extends ConsumerState<MainTabScreen> {
     ref.watch(localFilesProvider);
     GoRouterState.of(context).matchedLocation;
 
-    final isActive = DebugFlags.unlockPremium ||
+    final isActive =
+        DebugFlags.unlockPremium ||
         const SubscriptionStatusService().isContentUnlocked(
           premiumDuration: premium.premiumDuration,
           demoDuration: premium.demoDuration,
@@ -149,9 +149,7 @@ class _MainTabScreenState extends ConsumerState<MainTabScreen> {
     // Лоадер только при самом первом определении подписки,
     // чтобы resume/синк не размонтировали уже открытый контент.
     if (isFullAccess && isLoading && !isActive) {
-      return const Expanded(
-        child: Center(child: CircularProgressIndicator()),
-      );
+      return const Expanded(child: Center(child: CircularProgressIndicator()));
     }
     // Review (не РФ + проверка вкл): контент без подписки.
     // Полный режим: нужен активный premium/demo.

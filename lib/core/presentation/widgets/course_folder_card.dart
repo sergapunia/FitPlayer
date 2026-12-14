@@ -13,12 +13,14 @@ class CourseFolderCard extends StatelessWidget {
     required this.onTap,
     this.height = 130,
     this.radius = 18,
+    this.reloadToken = 0,
   });
 
   final DiskResource folder;
   final VoidCallback onTap;
   final double height;
   final double radius;
+  final int reloadToken;
 
   @override
   Widget build(BuildContext context) {
@@ -42,6 +44,7 @@ class CourseFolderCard extends StatelessWidget {
                 _Cover(
                   folder: folder,
                   radius: radius,
+                  reloadToken: reloadToken,
                 ),
                 Align(
                   alignment: Alignment.bottomLeft,
@@ -69,7 +72,7 @@ class CourseFolderCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.h3.copyWith(
                         color: Colors.white,
-                        fontSize: 15,
+                        fontSize: 21,
                         fontWeight: FontWeight.w700,
                         shadows: [
                           Shadow(
@@ -92,9 +95,14 @@ class CourseFolderCard extends StatelessWidget {
 }
 
 class _Cover extends StatelessWidget {
-  const _Cover({required this.folder, required this.radius});
+  const _Cover({
+    required this.folder,
+    required this.radius,
+    required this.reloadToken,
+  });
   final DiskResource folder;
   final double radius;
+  final int reloadToken;
 
   @override
   Widget build(BuildContext context) {
@@ -110,6 +118,7 @@ class _Cover extends StatelessWidget {
           size: size,
           borderRadius: BorderRadius.circular(radius),
           fallbackPreview: folder.preview,
+          reloadToken: reloadToken,
         );
       },
     );

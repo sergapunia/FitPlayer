@@ -4,7 +4,7 @@ class CloudListingMerger {
   const CloudListingMerger();
 
   String normalizePathKey(String path) {
-    var key = path.trim();
+    var key = path;
     if (key.endsWith('/') && key != 'disk:/' && key != '/') {
       key = key.substring(0, key.length - 1);
     }
@@ -17,7 +17,17 @@ class CloudListingMerger {
       for (final item in listing) {
         final key = normalizePathKey(item.path);
         if (key.isEmpty) continue;
-        byPath.putIfAbsent(key, () => item);
+        final existing = byPath[key];
+        if (existing == null) {
+          byPath[key] = item;
+          continue;
+        }
+        final incomingPreview = item.preview;
+        if ((existing.preview == null || existing.preview!.isEmpty) &&
+            incomingPreview != null &&
+            incomingPreview.isNotEmpty) {
+          byPath[key] = existing.copyWith(preview: incomingPreview);
+        }
       }
     }
     return byPath.values.toList();

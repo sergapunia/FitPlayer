@@ -20,6 +20,7 @@ import 'package:fitplayer_flutter/modules/video_player/riverpod/video_player_con
 import 'package:fitplayer_flutter/modules/cloud_storage/domain/models/cloud_provider_type.dart';
 import 'package:fitplayer_flutter/modules/cloud_storage/domain/repository/cloud_storage_repository.dart';
 import 'package:fitplayer_flutter/modules/cloud_storage/presentation/widgets/cloud_source_indicator.dart';
+import 'package:fitplayer_flutter/modules/payment/riverpod/premium_state.dart';
 import 'package:fitplayer_flutter/modules/yandex_disc/riverpod/yandex_disc_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -170,6 +171,7 @@ class _ItemElementFilesState extends ConsumerState<ItemElementFiles> {
           ),
           child: CourseFolderCard(
             folder: widget.item,
+            reloadToken: discState.coverEpoch,
             onTap: () => ref.read(yandexDiscState.notifier).openFolder(
                   widget.item,
                 ),
@@ -190,6 +192,7 @@ class _ItemElementFilesState extends ConsumerState<ItemElementFiles> {
                 fallbackIcon: fallbackIcon,
                 fallbackPreview:
                     (isAudio || isMusicFolder) ? null : widget.item.preview,
+                reloadToken: discState.coverEpoch,
               )
             : Icon(
                 fallbackIcon,
@@ -219,13 +222,40 @@ class _ItemElementFilesState extends ConsumerState<ItemElementFiles> {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        ValueListenableBuilder<CloudProviderType>(
-          valueListenable:
-              CloudStorageRepository.shared.activeProviderNotifier,
-          builder: (_, provider, __) => CloudSourceDot(provider: provider),
-        ),
+        _adminCloudDot(),
+        if (typeFile == TypeFile.audio) _playlistAddButton(),
         if (download != null) download,
       ],
+    );
+  }
+
+  Widget _adminCloudDot() {
+    if (!ref.watch(premiumProvider).isAdmin) {
+      return const SizedBox.shrink();
+    }
+    return ValueListenableBuilder<CloudProviderType>(
+      valueListenable: CloudStorageRepository.shared.activeProviderNotifier,
+      builder: (_, provider, __) => Padding(
+        padding: const EdgeInsets.only(right: 4),
+        child: CloudSourceDot(provider: provider),
+      ),
+    );
+  }
+
+  Widget _playlistAddButton() {
+    return IconButton(
+      tooltip: 'В плейлист',
+      onPressed: () {
+        DialogService.showMyDialog(
+          context,
+          (dContext) => SelectPlaylistDialog(resourse: widget.item),
+        );
+      },
+      icon: Icon(
+        Icons.playlist_add_rounded,
+        color: AppColors.secondaryText,
+        size: 22,
+      ),
     );
   }
 
@@ -250,11 +280,7 @@ class _ItemElementFilesState extends ConsumerState<ItemElementFiles> {
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          ValueListenableBuilder<CloudProviderType>(
-            valueListenable:
-                CloudStorageRepository.shared.activeProviderNotifier,
-            builder: (_, provider, __) => CloudSourceDot(provider: provider),
-          ),
+          _adminCloudDot(),
           IconButton(
             tooltip: 'Отменить',
             onPressed: () => ref

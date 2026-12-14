@@ -1,11 +1,11 @@
 import 'package:fitplayer_flutter/core/domain/services/dev_log.dart';
 
-import 'package:fitplayer_flutter/core/domain/services/dialog_service.dart';
 import 'package:fitplayer_flutter/core/presentation/pages/home_screen.dart';
+import 'package:fitplayer_flutter/core/routes/app_navigator_key.dart';
 import 'package:fitplayer_flutter/core/presentation/pages/main_tab_screen.dart';
 import 'package:fitplayer_flutter/core/riverpod/nav_path_state.dart';
-import 'package:fitplayer_flutter/main.dart';
 import 'package:fitplayer_flutter/modules/payment/presentation/pages/premium_pay_screen.dart';
+import 'package:fitplayer_flutter/modules/payment/presentation/services/payment_result_dialog.dart';
 import 'package:fitplayer_flutter/modules/payment/riverpod/payment_tinkof_state.dart';
 import 'package:fitplayer_flutter/modules/play_lists/presentation/pages/only_playlistScreen.dart';
 import 'package:fitplayer_flutter/modules/play_lists/presentation/pages/playlists_screen.dart';
@@ -16,12 +16,12 @@ import 'package:fitplayer_flutter/modules/media_service/presentation/pages/downl
 import 'package:fitplayer_flutter/modules/profile/presentation/pages/profile_screen.dart';
 import 'package:fitplayer_flutter/modules/video_player/presentation/pages/video_player_screen.dart';
 import 'package:fitplayer_flutter/modules/webview/presentation/pages/web_view_page.dart';
-import 'package:fitplayer_flutter/modules/payment/presentation/widgets/dialog_info_payment.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 final GoRouter router = GoRouter(
+  navigatorKey: appNavigatorKey,
   initialLocation: "/yandexMain",
   redirect: (context, state) async {
     log("NAVIGATOR PATH: ${state.matchedLocation}");
@@ -45,12 +45,11 @@ final GoRouter router = GoRouter(
     }
     if (state.matchedLocation == "/payStatus") {
       log("REDIRECT GO router for payment");
-      container.read(paymentTinkofProvider.notifier).chekCurrentPayment();
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        DialogService.showMyDialog(
-          globalContext,
-          (dContext) => DialogInfoPayment(),
-        );
+      final payment = container.read(paymentTinkofProvider.notifier);
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        await payment.chekCurrentPayment();
+        payment.takeResultDialogPending();
+        await PaymentResultDialog.show();
       });
       return "/yandexMain";
     }

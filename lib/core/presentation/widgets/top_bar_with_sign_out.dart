@@ -1,7 +1,10 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:fitplayer_flutter/core/routes/go_router_service.dart';
 import 'package:fitplayer_flutter/core/ui_kit/ui_kit.dart';
+import 'package:flutter/foundation.dart';
 import 'package:fitplayer_flutter/modules/auth/riverpod/user_info_provider.dart';
 import 'package:fitplayer_flutter/modules/cloud_storage/domain/repository/cloud_storage_repository.dart';
+import 'package:fitplayer_flutter/modules/cloud_storage/presentation/widgets/cache_reset_button.dart';
 import 'package:fitplayer_flutter/modules/cloud_storage/presentation/widgets/cloud_source_indicator.dart';
 import 'package:fitplayer_flutter/modules/cloud_storage/riverpod/cloud_source_switch_access_provider.dart';
 import 'package:fitplayer_flutter/modules/payment/presentation/widgets/timer_demo_period.dart';
@@ -19,6 +22,23 @@ class TopBarWithSignOut extends ConsumerStatefulWidget {
 }
 
 class _TopBarWithSignOutState extends ConsumerState<TopBarWithSignOut> {
+  bool _resettingCache = false;
+
+  Future<void> _resetCache() async {
+    if (_resettingCache) return;
+    setState(() => _resettingCache = true);
+    try {
+      await ref.read(yandexDiscState.notifier).resetAllCache();
+      if (!mounted) return;
+      AppSnack.show(context, 'Кэш сброшен');
+    } catch (e) {
+      if (!mounted) return;
+      AppSnack.show(context, 'Не удалось сбросить кэш');
+    } finally {
+      if (mounted) setState(() => _resettingCache = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     User? user = ref.watch(userInfoProvider);
@@ -41,7 +61,23 @@ class _TopBarWithSignOutState extends ConsumerState<TopBarWithSignOut> {
               ],
             ),
           ),
-          if (canSelectCloudSource)
+          if (kDebugMode) ...[
+            IconButton(
+              tooltip: 'Открыть пейволл',
+              onPressed: () => toPremiumPay(context),
+              icon: Icon(
+                Icons.workspace_premium_outlined,
+                size: 22,
+                color: AppColors.secondaryText,
+              ),
+            ),
+          ],
+          if (canSelectCloudSource) ...[
+            CacheResetButton(
+              busy: _resettingCache,
+              onReset: _resetCache,
+            ),
+            const SizedBox(width: AppSpacing.xs),
             ValueListenableBuilder(
               valueListenable:
                   CloudStorageRepository.shared.activeProviderNotifier,
@@ -54,6 +90,7 @@ class _TopBarWithSignOutState extends ConsumerState<TopBarWithSignOut> {
                 );
               },
             ),
+          ],
           if (user != null) reportProblemButton(context),
         ],
       ),

@@ -1,9 +1,12 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:fitplayer_flutter/core/domain/services/dev_log.dart';
 
 import 'package:fitplayer_flutter/modules/media_service/domain/repository/downloader_repository.dart';
+import 'package:fitplayer_flutter/modules/media_service/domain/services/cover_art_cache.dart';
 import 'package:fitplayer_flutter/modules/media_service/domain/services/folder_novelty_service.dart';
 import 'package:fitplayer_flutter/modules/media_service/domain/services/folder_number_service.dart';
+import 'package:fitplayer_flutter/modules/media_service/domain/services/local_cover_path_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:path/path.dart' as p;
@@ -121,6 +124,28 @@ class LocalFilesNotifier extends StateNotifier<LocalFilesState> {
       isLoad: false,
       novelFolderPaths: novel,
     );
+    unawaited(_warmupFolderCovers(files));
+  }
+
+  Future<void> _warmupFolderCovers(List<LocalFileInfo> files) async {
+    final base = await getBasePath();
+    const mapper = LocalCoverPathService();
+    final dirs = files
+        .where(
+          (f) =>
+              f.isDerictory && !CoverArtCache.isMusicFolderName(f.name),
+        )
+        .map(
+          (f) => mapper.toDiskPath(
+            localPath: f.path,
+            downloadsBase: base,
+          ),
+        )
+        .whereType<String>()
+        .toList();
+    if (dirs.isEmpty) return;
+    log('Warmup local folder covers: ${dirs.length} dirs', name: 'cover');
+    await CoverArtCache.instance.prefetchDirectories(dirs);
   }
 
   Future<void> goBack() async {

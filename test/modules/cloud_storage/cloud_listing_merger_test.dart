@@ -31,6 +31,33 @@ void main() {
     expect(merged.single.name, 'from-yandex');
   });
 
+  test('если у Яндекса нет preview — берёт его из Mail', () {
+    final merged = merger.merge([
+      [_item('X', 'disk:/LM/X/', type: 'file')],
+      [
+        DiskResource(
+          name: 'X-mail',
+          path: 'disk:/LM/X/',
+          type: 'file',
+          size: 0,
+          modified: DateTime.utc(2024),
+          preview: 'https://mail/cover.jpg',
+        ),
+      ],
+    ]);
+    expect(merged, hasLength(1));
+    expect(merged.single.name, 'X');
+    expect(merged.single.preview, 'https://mail/cover.jpg');
+  });
+
+  test('не склеивает папки, которые отличаются концевым пробелом', () {
+    final merged = merger.merge([
+      [_item('PILATES 02 ', 'disk:/LM/PILATES/PILATES 02 ')],
+      [_item('PILATES 02', 'disk:/LM/PILATES/PILATES 02')],
+    ]);
+    expect(merged, hasLength(2));
+  });
+
   test('нормализует trailing slash', () {
     final merged = merger.merge([
       [_item('X', 'disk:/LM/X/')],

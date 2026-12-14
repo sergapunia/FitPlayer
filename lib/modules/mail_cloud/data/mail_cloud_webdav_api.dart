@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:fitplayer_flutter/core/domain/models/disk_info.dart';
+import 'package:fitplayer_flutter/core/domain/services/cloud_request_retry.dart';
 import 'package:fitplayer_flutter/modules/mail_cloud/data/mail_cloud_config.dart';
 import 'package:fitplayer_flutter/modules/mail_cloud/domain/models/mail_cloud_enums.dart';
 import 'package:fitplayer_flutter/modules/mail_cloud/domain/models/mail_cloud_exception.dart';
@@ -87,11 +88,20 @@ class MailCloudWebDavApi {
 
     final items = <MailCloudItem>[];
     for (final response in _findByLocalName(xml, 'response')) {
-      final href = _firstTextByLocalName(response, 'href');
+      final href = _firstTextByLocalName(response, 'href', trim: false);
       if (href == null || href.isEmpty) continue;
 
-      final itemPath = _decodeHrefPath(href);
+      var itemPath = _decodeHrefPath(href);
       if (itemPath == normalizedDir) continue;
+      final underDir = normalizedDir == '/'
+          ? itemPath.length > 1
+          : itemPath.startsWith('$normalizedDir/');
+      if (!underDir) {
+        final leaf = _browse.fileName(itemPath);
+        if (itemPath != '/$leaf' && itemPath.contains('/')) continue;
+        itemPath =
+            normalizedDir == '/' ? '/$leaf' : '$normalizedDir/$leaf';
+      }
 
       final prop = _findFirstByLocalName(response, 'prop');
       final resourceType =
@@ -100,9 +110,11 @@ class MailCloudWebDavApi {
           _findFirstByLocalName(resourceType, 'collection') != null;
 
       final displayName =
-          prop != null ? _firstTextByLocalName(prop, 'displayname') : null;
+          prop != null
+              ? _firstTextByLocalName(prop, 'displayname', trim: false)
+              : null;
       final name = (displayName != null && displayName.trim().isNotEmpty)
-          ? displayName.trim()
+          ? displayName
           : _browse.fileName(itemPath);
 
       final size = prop != null ? _parseIntTag(prop, 'getcontentlength') : null;
@@ -133,42 +145,53 @@ class MailCloudWebDavApi {
     required String path,
     required String depth,
     required String body,
-  }) async {
-    final uri = Uri.https(MailCloudConfig.webDavHost, path);
-    final request = http.Request('PROPFIND', uri)
-      ..headers.addAll({
-        ...authHeaders,
-        'Depth': depth,
-        'Content-Type': 'application/xml; charset=utf-8',
-      })
-      ..body = body;
+  }) {
+    return CloudRequestRetry.run(
+      action: () async {
+        final uri = Uri.https(MailCloudConfig.webDavHost, path);
+        final request = http.Request('PROPFIND', uri)
+          ..headers.addAll({
+            ...authHeaders,
+            'Depth': depth,
+            'Content-Type': 'application/xml; charset=utf-8',
+          })
+          ..body = body;
 
-    final http.Response response;
-    try {
-      final streamed =
-          await _client.send(request).timeout(MailCloudConfig.requestTimeout);
-      response = await http.Response.fromStream(streamed)
-          .timeout(MailCloudConfig.requestTimeout);
-    } catch (e) {
-      throw MailCloudException.network(e);
-    }
+        final http.Response response;
+        try {
+          final streamed = await _client
+              .send(request)
+              .timeout(MailCloudConfig.requestTimeout);
+          response = await http.Response.fromStream(streamed)
+              .timeout(MailCloudConfig.requestTimeout);
+        } catch (e) {
+          throw MailCloudException.network(e);
+        }
 
-    if (response.statusCode != 207 &&
-        (response.statusCode < 200 || response.statusCode > 299)) {
-      throw MailCloudException.fromStatusCode(
-        response.statusCode,
-        'PROPFIND $path',
-      );
-    }
+        if (response.statusCode == 429 || response.statusCode >= 500) {
+          throw MailCloudException.fromStatusCode(
+            response.statusCode,
+            'PROPFIND $path',
+          );
+        }
+        if (response.statusCode != 207 &&
+            (response.statusCode < 200 || response.statusCode > 299)) {
+          throw MailCloudException.fromStatusCode(
+            response.statusCode,
+            'PROPFIND $path',
+          );
+        }
 
-    try {
-      return XmlDocument.parse(utf8.decode(response.bodyBytes));
-    } catch (e) {
-      throw MailCloudException(
-        MailCloudErrorType.decodingError,
-        message: 'Некорректный XML WebDAV: $e',
-      );
-    }
+        try {
+          return XmlDocument.parse(utf8.decode(response.bodyBytes));
+        } catch (e) {
+          throw MailCloudException(
+            MailCloudErrorType.decodingError,
+            message: 'Некорректный XML WebDAV: $e',
+          );
+        }
+      },
+    );
   }
 
   String _decodeHrefPath(String rawHref) {
@@ -199,10 +222,14 @@ class MailCloudWebDavApi {
     return null;
   }
 
-  String? _firstTextByLocalName(XmlNode root, String localName) {
+  String? _firstTextByLocalName(
+    XmlNode root,
+    String localName, {
+    bool trim = true,
+  }) {
     final el = _findFirstByLocalName(root, localName);
     if (el == null) return null;
-    final text = el.innerText.trim();
+    final text = trim ? el.innerText.trim() : el.innerText;
     return text.isEmpty ? null : text;
   }
 

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:fitplayer_flutter/core/domain/services/orientation_service.dart';
 import 'package:fitplayer_flutter/core/ui_kit/ui_kit.dart';
+import 'package:fitplayer_flutter/modules/video_player/domain/services/video_leave_policy.dart';
 import 'package:fitplayer_flutter/modules/video_player/presentation/widgets/video_seek_controls.dart';
 import 'package:fitplayer_flutter/modules/video_player/riverpod/video_player_controller.dart';
 import 'package:flutter/material.dart';
@@ -21,11 +22,15 @@ class _VideoPlayerScreenState extends ConsumerState<VideoPlayerScreen> {
   static const _hideAfter = Duration(seconds: 3);
 
   bool _controlsVisible = true;
+  bool _keepMiniPlayer = false;
+  bool _stoppedOnLeave = false;
   Timer? _hideTimer;
+  late final VideoPlayerController _video;
 
   @override
   void initState() {
     super.initState();
+    _video = ref.read(videoPlayerProvider.notifier);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     unawaited(OrientationService.allowVideoFullscreen());
     WidgetsBinding.instance.addPostFrameCallback((_) => _bumpControls());
@@ -34,9 +39,30 @@ class _VideoPlayerScreenState extends ConsumerState<VideoPlayerScreen> {
   @override
   void dispose() {
     _hideTimer?.cancel();
+    _stopIfLeavingWithoutMini();
     unawaited(OrientationService.lockPortrait());
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     super.dispose();
+  }
+
+  void _stopIfLeavingWithoutMini() {
+    if (_stoppedOnLeave) return;
+    if (!shouldStopVideoWhenLeavingFullscreen(keepMiniPlayer: _keepMiniPlayer)) {
+      return;
+    }
+    _stoppedOnLeave = true;
+    unawaited(_video.stop());
+  }
+
+  void _closeVideo() {
+    _keepMiniPlayer = false;
+    _stopIfLeavingWithoutMini();
+    if (context.mounted) context.pop();
+  }
+
+  void _minimizeToMiniPlayer() {
+    _keepMiniPlayer = true;
+    if (context.mounted) context.pop();
   }
 
   void _bumpControls({bool forceShow = true}) {
@@ -81,9 +107,16 @@ class _VideoPlayerScreenState extends ConsumerState<VideoPlayerScreen> {
       }
     });
 
-    return Scaffold(
-      backgroundColor: Colors.black,
-      body: SafeArea(
+    return PopScope(
+      canPop: true,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) return;
+        // Свайп iOS и системная «Назад» закрывают видео, как крестик.
+        _stopIfLeavingWithoutMini();
+      },
+      child: Scaffold(
+        backgroundColor: Colors.black,
+        body: SafeArea(
         top: false,
         bottom: false,
         child: Stack(
@@ -108,10 +141,7 @@ class _VideoPlayerScreenState extends ConsumerState<VideoPlayerScreen> {
               _ErrorOverlay(
                 message: state.errorMessage!,
                 onRetry: () => ref.read(videoPlayerProvider.notifier).retry(),
-                onClose: () {
-                  ref.read(videoPlayerProvider.notifier).stop();
-                  context.pop();
-                },
+                onClose: _closeVideo,
               )
             else ...[
               VideoDoubleTapSeekLayer(
@@ -142,10 +172,7 @@ class _VideoPlayerScreenState extends ConsumerState<VideoPlayerScreen> {
                               iconColor: AppColors.onPrimary,
                               size: 40,
                               iconSize: 20,
-                              onPressed: () {
-                                ref.read(videoPlayerProvider.notifier).stop();
-                                context.pop();
-                              },
+                              onPressed: _closeVideo,
                             ),
                             AppCircleIconButton(
                               icon: Icons.picture_in_picture_alt_rounded,
@@ -155,7 +182,7 @@ class _VideoPlayerScreenState extends ConsumerState<VideoPlayerScreen> {
                               iconColor: AppColors.onPrimary,
                               size: 40,
                               iconSize: 20,
-                              onPressed: () => context.pop(),
+                              onPressed: _minimizeToMiniPlayer,
                             ),
                           ],
                         ),
@@ -210,6 +237,7 @@ class _VideoPlayerScreenState extends ConsumerState<VideoPlayerScreen> {
               ),
             ],
           ],
+        ),
         ),
       ),
     );

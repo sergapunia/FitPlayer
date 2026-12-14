@@ -27,17 +27,30 @@ void main() {
     expect(sorted.map((e) => e.id), ['m', 'q', 'y']);
   });
 
-  test('quarter shows percent benefit vs monthly', () {
+  test('quarter benefit is calculated from monthly price', () {
     final benefit = PremiumPlanPricing.benefitFor(quarter, month);
-    expect(benefit, isNotNull);
-    expect(benefit!.discountPercent, isNotNull);
-    expect(benefit.freeMonths, isNull);
+    expect(benefit.months, 3);
+    expect(benefit.fullPrice, 90000);
+    expect(benefit.savedAmount, 10100);
+    expect(benefit.discountPercent, 11);
+    expect(benefit.monthlyEquivalent, 26633);
+    expect(benefit.hasSavings, isTrue);
   });
 
-  test('year shows free months, not percent', () {
+  test('year benefit includes percent, savings and free months', () {
     final benefit = PremiumPlanPricing.benefitFor(year, month);
-    expect(benefit, isNotNull);
-    expect(benefit!.discountPercent, isNull);
-    expect(benefit.freeMonths, greaterThan(0));
+    expect(benefit.months, 12);
+    expect(benefit.fullPrice, 360000);
+    expect(benefit.savedAmount, 60100);
+    expect(benefit.discountPercent, 17);
+    expect(benefit.freeMonths, 2);
+    expect(benefit.monthlyEquivalent, 24992);
+  });
+
+  test('best value is the plan with the biggest discount', () {
+    expect(
+      PremiumPlanPricing.bestValueId([month, quarter, year]),
+      'y',
+    );
   });
 }

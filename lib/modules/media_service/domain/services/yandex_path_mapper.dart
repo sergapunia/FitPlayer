@@ -1,3 +1,4 @@
+import 'package:fitplayer_flutter/core/domain/services/cloud_path_whitespace.dart';
 import 'package:fitplayer_flutter/main.dart';
 import 'package:path/path.dart' as p;
 
@@ -9,17 +10,17 @@ class YandexPathMapper {
   String get _prefixNoSlash => 'disk:/$baseFolderYandex';
 
   String toRelativePath(String yandexPath) {
-    final trimmed = yandexPath.trim();
-    if (trimmed.startsWith(prefix)) {
-      return trimmed.substring(prefix.length);
+    final cleaned = preserveCloudPath(yandexPath);
+    if (cleaned.startsWith(prefix)) {
+      return cleaned.substring(prefix.length);
     }
-    if (trimmed == _prefixNoSlash || trimmed == '$_prefixNoSlash/') {
+    if (cleaned == _prefixNoSlash || cleaned == '$_prefixNoSlash/') {
       return '';
     }
-    if (trimmed.startsWith('$_prefixNoSlash/')) {
-      return trimmed.substring(_prefixNoSlash.length + 1);
+    if (cleaned.startsWith('$_prefixNoSlash/')) {
+      return cleaned.substring(_prefixNoSlash.length + 1);
     }
-    return trimmed;
+    return cleaned;
   }
 
   String toYandexPath(String relativePath) {

@@ -1,10 +1,12 @@
+import 'package:fitplayer_flutter/core/domain/services/cloud_path_whitespace.dart';
+
 class MailCloudBrowseService {
   const MailCloudBrowseService();
 
   String normalizePath(String path) {
-    final trimmed = path.trim();
-    if (trimmed.isEmpty || trimmed == '/') return '/';
-    var result = trimmed.startsWith('/') ? trimmed : '/$trimmed';
+    final cleaned = preserveCloudPath(path);
+    if (cleaned.isEmpty || cleaned == '/') return '/';
+    var result = cleaned.startsWith('/') ? cleaned : '/$cleaned';
     while (result.length > 1 && result.endsWith('/')) {
       result = result.substring(0, result.length - 1);
     }

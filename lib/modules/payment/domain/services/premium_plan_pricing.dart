@@ -2,13 +2,23 @@ import 'package:fitplayer_flutter/modules/payment/domain/models/premium_item.dar
 
 /// Выгода тарифа относительно помесячной покупки.
 class PremiumPlanBenefit {
-  final int? discountPercent;
-  final int? freeMonths;
+  final int months;
+  final int fullPrice;
+  final int savedAmount;
+  final int monthlyEquivalent;
+  final int discountPercent;
+  final int freeMonths;
 
   const PremiumPlanBenefit({
-    this.discountPercent,
-    this.freeMonths,
+    required this.months,
+    required this.fullPrice,
+    required this.savedAmount,
+    required this.monthlyEquivalent,
+    required this.discountPercent,
+    required this.freeMonths,
   });
+
+  bool get hasSavings => savedAmount > 0 && discountPercent > 0;
 }
 
 class PremiumPlanPricing {
@@ -33,41 +43,67 @@ class PremiumPlanPricing {
     return (item.durationDays / monthly.durationDays).round().clamp(1, 120);
   }
 
-  /// Скидка и бесплатные месяцы. Для базового тарифа — null.
-  /// «+N бесплатных месяцев» показываем для длинных планов (≥ 11 мес.).
-  static PremiumPlanBenefit? benefitFor(
+  static int monthlyEquivalent(PremiumItem item, PremiumItem monthly) {
+    final months = monthsCovered(item, monthly);
+    if (months <= 0) return item.amount;
+    return (item.amount / months).round();
+  }
+
+  /// Скидка, экономия в копейках и бесплатные месяцы. Для базового тарифа — расчёт без экономии.
+  static PremiumPlanBenefit benefitFor(
     PremiumItem item,
     PremiumItem monthly,
   ) {
-    if (item.id == monthly.id || item.durationDays <= monthly.durationDays) {
-      return null;
-    }
-    if (monthly.amount <= 0) return null;
-
     final months = monthsCovered(item, monthly);
-    if (months <= 1) return null;
-
-    final fullPrice = monthly.amount * months;
-    if (fullPrice <= item.amount) return null;
-
-    final saved = fullPrice - item.amount;
-    final discountPercent = ((saved * 100) / fullPrice).round();
-    if (discountPercent <= 0) return null;
-
-    final freeMonths = (saved / monthly.amount).round();
-    final showFreeMonths = months >= 11 && freeMonths > 0;
-
-    // Для годовых планов показываем только бесплатные месяцы, без %.
-    if (showFreeMonths) {
+    final monthlyEquivalentAmount = monthlyEquivalent(item, monthly);
+    if (monthly.amount <= 0 || months <= 1) {
       return PremiumPlanBenefit(
-        discountPercent: null,
-        freeMonths: freeMonths,
+        months: months,
+        fullPrice: item.amount,
+        savedAmount: 0,
+        monthlyEquivalent: monthlyEquivalentAmount,
+        discountPercent: 0,
+        freeMonths: 0,
       );
     }
 
+    final fullPrice = monthly.amount * months;
+    final saved = fullPrice > item.amount ? fullPrice - item.amount : 0;
+    final discountPercent =
+        fullPrice <= 0 ? 0 : ((saved * 100) / fullPrice).round();
+    final freeMonths =
+        monthly.amount <= 0 ? 0 : (saved / monthly.amount).floor();
+
     return PremiumPlanBenefit(
+      months: months,
+      fullPrice: fullPrice,
+      savedAmount: saved,
+      monthlyEquivalent: monthlyEquivalentAmount,
       discountPercent: discountPercent,
-      freeMonths: null,
+      freeMonths: freeMonths,
     );
+  }
+
+  static String? bestValueId(List<PremiumItem> items) {
+    final monthly = monthlyBase(items);
+    if (monthly == null) return null;
+    PremiumItem? best;
+    var bestDiscount = 0;
+    for (final item in items) {
+      final benefit = benefitFor(item, monthly);
+      if (benefit.discountPercent > bestDiscount) {
+        bestDiscount = benefit.discountPercent;
+        best = item;
+      }
+    }
+    return best?.id;
+  }
+
+  static String formatRubles(int amountKopecks) {
+    final rubles = amountKopecks / 100;
+    if (rubles == rubles.roundToDouble()) {
+      return '${rubles.toInt()} ₽';
+    }
+    return '${rubles.toStringAsFixed(2)} ₽';
   }
 }

@@ -4,6 +4,23 @@ class FolderCoverPicker {
   const FolderCoverPicker();
 
   static const imageExt = ['.jpg', '.jpeg', '.png', '.webp'];
+  static const namedCoverFiles = [
+    'cover.jpg',
+    'cover.jpeg',
+    'cover.png',
+    'cover.webp',
+    'folder.jpg',
+    'folder.jpeg',
+    'folder.png',
+    'preview.jpg',
+    'preview.jpeg',
+    'preview.png',
+    'thumb.jpg',
+    'thumb.png',
+    'album.jpg',
+    'album.jpeg',
+    'album.png',
+  ];
   static const videoExt = [
     '.m4v',
     '.mp4',
@@ -55,11 +72,19 @@ class FolderCoverPicker {
   }
 
   DiskResource? pickImageFile(List<DiskResource> files) {
+    DiskResource? named;
+    DiskResource? any;
     for (final file in files) {
       if (file.type == 'dir') continue;
-      if (isImageFileName(file.name)) return file;
+      if (!isImageFileName(file.name)) continue;
+      final n = file.name.toLowerCase();
+      if (namedCoverFiles.contains(n)) {
+        named ??= file;
+      } else {
+        any ??= file;
+      }
     }
-    return null;
+    return named ?? any;
   }
 
   List<DiskResource> childDirsToProbe(

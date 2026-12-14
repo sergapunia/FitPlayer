@@ -12,6 +12,7 @@ class _FakeProvider implements CloudStorageProvider {
     this.files = const [],
     this.throwOnFetch = false,
     this.throwOnDownload = false,
+    this.fetchError,
   });
 
   @override
@@ -20,6 +21,7 @@ class _FakeProvider implements CloudStorageProvider {
   List<DiskResource> files;
   bool throwOnFetch;
   bool throwOnDownload;
+  Object? fetchError;
   int fetchCalls = 0;
   int downloadCalls = 0;
 
@@ -39,6 +41,7 @@ class _FakeProvider implements CloudStorageProvider {
   @override
   Future<List<DiskResource>> fetchFiles({required String canonicalPath}) async {
     fetchCalls++;
+    if (fetchError != null) throw fetchError!;
     if (throwOnFetch) throw Exception('${type.name} fetch failed');
     return files;
   }
@@ -169,6 +172,36 @@ void main() {
 
       final again = await repo.fetchFiles(path: 'disk:/LM/');
       expect(again.single.name, 'mail');
+      expect(yandex.fetchCalls, 1);
+      expect(mail.fetchCalls, 1);
+    });
+
+    test('404 Яндекса не включает cooldown и не ставит Mail первым', () async {
+      final yandex = _FakeProvider(
+        type: CloudProviderType.yandex,
+        fetchError: Exception('Status code: 404'),
+      );
+      final mail = _FakeProvider(
+        type: CloudProviderType.mailCloud,
+        files: [_dir('mail', 'disk:/LM/mail')],
+      );
+      final repo = CloudStorageRepository(
+        primary: yandex,
+        fallback: mail,
+        failoverCooldown: const Duration(minutes: 5),
+      );
+
+      final files = await repo.fetchFiles(path: 'disk:/LM/missing');
+      expect(files.single.name, 'mail');
+      expect(repo.isPrimaryInCooldown, isFalse);
+      expect(repo.activeProvider, CloudProviderType.mailCloud);
+
+      yandex.fetchCalls = 0;
+      mail.fetchCalls = 0;
+      await repo.fetchFiles(
+        path: 'disk:/LM/missing',
+        complementary: false,
+      );
       expect(yandex.fetchCalls, 1);
       expect(mail.fetchCalls, 1);
     });

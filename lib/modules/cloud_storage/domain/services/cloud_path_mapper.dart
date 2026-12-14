@@ -1,3 +1,4 @@
+import 'package:fitplayer_flutter/core/domain/services/cloud_path_whitespace.dart';
 import 'package:fitplayer_flutter/main.dart';
 import 'package:fitplayer_flutter/modules/mail_cloud/data/mail_cloud_config.dart';
 
@@ -7,24 +8,24 @@ class CloudPathMapper {
   String get canonicalRoot => 'disk:/$baseFolderYandex/';
 
   String toYandexPath(String canonicalPath) {
-    final trimmed = canonicalPath.trim();
-    if (trimmed.isEmpty) return canonicalRoot;
-    if (trimmed.startsWith('disk:')) return trimmed;
-    final clean = trimmed.replaceAll(RegExp(r'^/+'), '');
+    final cleaned = preserveCloudPath(canonicalPath);
+    if (cleaned.isEmpty) return canonicalRoot;
+    if (cleaned.startsWith('disk:')) return cleaned;
+    final clean = cleaned.replaceAll(RegExp(r'^/+'), '');
     return 'disk:/$clean';
   }
 
   String toMailCloudPath(String canonicalPath) {
-    final trimmed = canonicalPath.trim();
+    final cleaned = preserveCloudPath(canonicalPath);
     final root = _normalizeSlashPath(MailCloudConfig.rootPath);
 
     String relative;
-    if (trimmed.startsWith('disk:/')) {
-      relative = trimmed.substring('disk:/'.length);
-    } else if (trimmed.startsWith('disk:')) {
-      relative = trimmed.substring('disk:'.length);
+    if (cleaned.startsWith('disk:/')) {
+      relative = cleaned.substring('disk:/'.length);
+    } else if (cleaned.startsWith('disk:')) {
+      relative = cleaned.substring('disk:'.length);
     } else {
-      relative = trimmed;
+      relative = cleaned;
     }
 
     relative = relative.replaceAll(RegExp(r'^/+'), '');
@@ -55,6 +56,9 @@ class CloudPathMapper {
     if (relative.isEmpty) return canonicalRoot;
 
     if (relative == baseFolderYandex) return canonicalRoot;
+    if (!relative.startsWith('$baseFolderYandex/')) {
+      relative = '$baseFolderYandex/$relative';
+    }
 
     final path = 'disk:/$relative';
     if (isDirectory && !path.endsWith('/')) return '$path/';
@@ -62,10 +66,10 @@ class CloudPathMapper {
   }
 
   String ensureDirectoryPath(String canonicalPath) {
-    final trimmed = canonicalPath.trim();
-    if (trimmed.isEmpty) return canonicalRoot;
-    if (trimmed.endsWith('/')) return trimmed;
-    return '$trimmed/';
+    final cleaned = preserveCloudPath(canonicalPath);
+    if (cleaned.isEmpty) return canonicalRoot;
+    if (cleaned.endsWith('/')) return cleaned;
+    return '$cleaned/';
   }
 
   bool isYandexUrl(String url) {
@@ -80,9 +84,9 @@ class CloudPathMapper {
   }
 
   String _normalizeSlashPath(String path) {
-    final trimmed = path.trim();
-    if (trimmed.isEmpty || trimmed == '/') return '/';
-    var res = trimmed.startsWith('/') ? trimmed : '/$trimmed';
+    final cleaned = preserveCloudPath(path);
+    if (cleaned.isEmpty || cleaned == '/') return '/';
+    var res = cleaned.startsWith('/') ? cleaned : '/$cleaned';
     if (res.length > 1 && res.endsWith('/')) {
       res = res.substring(0, res.length - 1);
     }

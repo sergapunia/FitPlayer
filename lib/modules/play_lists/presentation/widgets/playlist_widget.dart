@@ -2,6 +2,7 @@ import 'package:fitplayer_flutter/core/routes/go_router_service.dart';
 import 'package:fitplayer_flutter/core/ui_kit/ui_kit.dart';
 import 'package:fitplayer_flutter/modules/auth/riverpod/user_info_provider.dart';
 import 'package:fitplayer_flutter/modules/play_lists/domain/models/playlist_model.dart';
+import 'package:fitplayer_flutter/modules/play_lists/presentation/widgets/playlist_cover_card.dart';
 import 'package:fitplayer_flutter/modules/play_lists/riverpod/current_playlist_state.dart';
 import 'package:fitplayer_flutter/modules/play_lists/riverpod/playlists_stat.dart';
 import 'package:fitplayer_flutter/modules/profile/presentation/widgets/require_telegram_dialog.dart';
@@ -33,7 +34,6 @@ class _PlaylistWidgetState extends ConsumerState<PlaylistWidget> {
         final saved = await showRequireTelegramDialog(context);
         if (!saved) return;
         if (!mounted) {
-          // Ник уже сохранён — публикуем даже если плитка успела размонтироваться.
           try {
             await notifier.setPlaylistPublic(playlistId, true);
           } catch (_) {}
@@ -72,75 +72,52 @@ class _PlaylistWidgetState extends ConsumerState<PlaylistWidget> {
         (ref.watch(playlistProvider).localFilesForPlay[widget.play.id] ?? [])
             .length;
 
-    return AppCard(
-      margin: const EdgeInsets.only(bottom: AppSpacing.sm),
-      onTap: toPlaylist,
-      child: Column(
-        children: [
-          Row(
-            children: [
-              if (widget.play.isPublic) ...[
-                Icon(
-                  Icons.public,
-                  color: AppColors.secondaryText,
-                  size: 22,
-                ),
-                const SizedBox(width: AppSpacing.xs),
-              ],
-              Expanded(
-                child: Text(
-                  widget.play.name,
-                  textAlign: TextAlign.center,
-                  style: AppTypography.h1,
-                ),
-              ),
-              IconButton(
-                tooltip: widget.play.isPublic
-                    ? 'Скрыть из публичных'
-                    : 'Сделать публичным',
-                visualDensity: VisualDensity.compact,
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-                onPressed: () => _togglePublic(!widget.play.isPublic),
-                icon: Icon(
-                  widget.play.isPublic
-                      ? Icons.public_off_outlined
-                      : Icons.public_outlined,
-                  color: AppColors.secondaryText,
-                  size: 22,
-                ),
-              ),
-              IconButton(
-                tooltip: 'Удалить',
-                visualDensity: VisualDensity.compact,
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-                onPressed: _delete,
-                icon: Icon(
-                  Icons.delete_outline,
-                  color: AppColors.danger,
-                  size: 22,
-                ),
-              ),
-            ],
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+      child: PlaylistCoverCard(
+        play: widget.play,
+        onTap: toPlaylist,
+        title: widget.play.name,
+        leading: widget.play.isPublic
+            ? const Icon(Icons.public, color: Colors.white, size: 18)
+            : null,
+        actions: [
+          PlaylistCoverIconButton(
+            tooltip: widget.play.isPublic
+                ? 'Скрыть из публичных'
+                : 'Сделать публичным',
+            icon: widget.play.isPublic
+                ? Icons.public_off_outlined
+                : Icons.public_outlined,
+            onPressed: () => _togglePublic(!widget.play.isPublic),
           ),
-          Row(
-            children: [
-              Icon(Icons.list, color: AppColors.secondaryText, size: 18),
-              Text('$localCount', style: AppTypography.caption),
-              if (widget.play.isPublic) ...[
-                const SizedBox(width: AppSpacing.md),
-                Icon(
-                  Icons.favorite_border,
-                  size: 18,
-                  color: AppColors.secondaryText,
-                ),
-                const SizedBox(width: AppSpacing.xxs),
-                Text('${widget.play.likesCount}', style: AppTypography.caption),
-              ],
-            ],
+          PlaylistCoverIconButton(
+            tooltip: 'Удалить',
+            icon: Icons.delete_outline,
+            color: const Color(0xFFFF8A80),
+            onPressed: _delete,
           ),
         ],
+        footer: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.list, color: Colors.white, size: 16),
+            const SizedBox(width: 4),
+            Text(
+              '$localCount',
+              style: AppTypography.caption.copyWith(color: Colors.white),
+            ),
+            if (widget.play.isPublic) ...[
+              const SizedBox(width: AppSpacing.sm),
+              const Icon(Icons.favorite_border, size: 16, color: Colors.white),
+              const SizedBox(width: 4),
+              Text(
+                '${widget.play.likesCount}',
+                style: AppTypography.caption.copyWith(color: Colors.white),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }
