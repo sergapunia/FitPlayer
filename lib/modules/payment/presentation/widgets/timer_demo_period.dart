@@ -51,67 +51,69 @@ class _TimerDemoPeriodState extends ConsumerState<TimerDemoPeriod> {
   }
 
   Widget demoTimer(PremiumState state) {
-    return Expanded(
-      child: InkWell(
-        onTap: () {
-          toPremiumPay(context);
-        },
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.xs,
-                vertical: AppSpacing.xxs,
-              ),
-              decoration: BoxDecoration(
-                borderRadius: AppRadii.input,
-                color: AppColors.softFill,
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text('Demo: ', style: AppTypography.caption.copyWith(
+    return InkWell(
+      onTap: () {
+        toPremiumPay(context);
+      },
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.center,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.xs,
+              vertical: AppSpacing.xxs,
+            ),
+            decoration: BoxDecoration(
+              borderRadius: AppRadii.input,
+              color: AppColors.softFill,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Demo: ',
+                  style: AppTypography.caption.copyWith(
                     fontWeight: FontWeight.w600,
                     color: AppColors.ink,
-                  )),
-                  (state.demoDuration?.inDays ?? 0) > 0
-                      ? Text(
-                          '${state.demoDuration!.inDays} д.',
-                          style: AppTypography.caption.copyWith(
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.ink,
-                          ),
-                        )
-                      : CountdownTimer(
-                          duration: state.demoDuration!,
-                          onFinished: () {
-                            ref.read(premiumProvider.notifier).chekTimeForDemo();
-                          },
-                        ),
-                ],
-              ),
-            ),
-            Container(
-              padding: const EdgeInsets.all(AppSpacing.xxs),
-              margin: const EdgeInsets.only(top: AppSpacing.xxs),
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: AppRadii.input,
-                boxShadow: AppShadows.softSm,
-              ),
-              child: Text(
-                'Стать Premium',
-                textAlign: TextAlign.center,
-                style: AppTypography.caption.copyWith(
-                  color: AppColors.ink,
-                  fontWeight: FontWeight.w600,
+                  ),
                 ),
+                (state.demoDuration?.inDays ?? 0) > 0
+                    ? Text(
+                        '${state.demoDuration!.inDays} д.',
+                        style: AppTypography.caption.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.ink,
+                        ),
+                      )
+                    : CountdownTimer(
+                        duration: state.demoDuration!,
+                        onFinished: () {
+                          ref.read(premiumProvider.notifier).chekTimeForDemo();
+                        },
+                      ),
+              ],
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.all(AppSpacing.xxs),
+            margin: const EdgeInsets.only(top: AppSpacing.xxs),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: AppRadii.input,
+              boxShadow: AppShadows.softSm,
+            ),
+            child: Text(
+              'Стать Premium',
+              textAlign: TextAlign.center,
+              style: AppTypography.caption.copyWith(
+                color: AppColors.ink,
+                fontWeight: FontWeight.w600,
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
