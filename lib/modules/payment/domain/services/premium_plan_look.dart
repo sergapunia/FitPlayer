@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// Спортивный градиент карточки тарифа.
 class PremiumPlanLook {
   const PremiumPlanLook({
     required this.colors,

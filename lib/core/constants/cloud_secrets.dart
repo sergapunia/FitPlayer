@@ -1,4 +1,4 @@
-/// Секреты облаков: `--dart-define` перекрывает значения по умолчанию.
+
 abstract final class CloudSecrets {
   static const String yandexOAuthToken = String.fromEnvironment(
     'YANDEX_OAUTH_TOKEN',

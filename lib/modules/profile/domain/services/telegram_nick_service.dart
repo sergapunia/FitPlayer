@@ -9,10 +9,8 @@ import 'package:fitplayer_flutter/modules/play_lists/riverpod/playlists_stat.dar
 import 'package:fitplayer_flutter/modules/play_lists/riverpod/public_playlists_state.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Сохраняет ник Telegram в Firestore + локальный userData
-/// и синхронизирует имя автора в публичных плейлистах.
 class TelegramNickService {
-  /// [container] безопасен после async-gap (в отличие от WidgetRef).
+
   static Future<bool> save(ProviderContainer container, String raw) async {
     final uid = container.read(uidUserFirebase);
     final user = container.read(userDataProvider);

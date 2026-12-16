@@ -3,7 +3,6 @@ import 'dart:developer' as developer;
 
 import 'package:fitplayer_flutter/core/domain/services/session_log_service.dart';
 
-/// Drop-in замена `dart:developer` `log`, пишет ещё и в session_logs.txt.
 void log(
   String message, {
   DateTime? time,

@@ -6,7 +6,6 @@ typedef LocalTrackLookup = Future<LocalFileInfo?> Function(
   String path,
 );
 
-/// Резолв локальных файлов для треков плейлистов.
 class PlaylistLocalFilesResolver {
   const PlaylistLocalFilesResolver();
 
@@ -28,7 +27,7 @@ class PlaylistLocalFilesResolver {
     LocalTrackLookup lookup,
     Map<String, List<LocalFileInfo>> localFiles,
   ) async {
-    // Порядок = порядок tracks в плейлисте (не параллельный Future.wait).
+
     final ordered = <LocalFileInfo>[];
     for (final track in play.tracks) {
       final data = await lookup(track.name, track.path);

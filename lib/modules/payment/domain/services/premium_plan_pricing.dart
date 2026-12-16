@@ -1,6 +1,5 @@
 import 'package:fitplayer_flutter/modules/payment/domain/models/premium_item.dart';
 
-/// Выгода тарифа относительно помесячной покупки.
 class PremiumPlanBenefit {
   final int months;
   final int fullPrice;
@@ -24,20 +23,20 @@ class PremiumPlanBenefit {
 class PremiumPlanPricing {
   PremiumPlanPricing._();
 
-  /// Месяц → квартал → год (по durationDays).
+
   static List<PremiumItem> sortedByDuration(List<PremiumItem> items) {
     final sorted = List<PremiumItem>.from(items);
     sorted.sort((a, b) => a.durationDays.compareTo(b.durationDays));
     return sorted;
   }
 
-  /// Базовый месячный тариф — с минимальной длительностью.
+
   static PremiumItem? monthlyBase(List<PremiumItem> items) {
     if (items.isEmpty) return null;
     return sortedByDuration(items).first;
   }
 
-  /// Сколько «месяцев» в тарифе относительно базового.
+
   static int monthsCovered(PremiumItem item, PremiumItem monthly) {
     if (monthly.durationDays <= 0) return 1;
     return (item.durationDays / monthly.durationDays).round().clamp(1, 120);
@@ -49,7 +48,7 @@ class PremiumPlanPricing {
     return (item.amount / months).round();
   }
 
-  /// Скидка, экономия в копейках и бесплатные месяцы. Для базового тарифа — расчёт без экономии.
+
   static PremiumPlanBenefit benefitFor(
     PremiumItem item,
     PremiumItem monthly,

@@ -131,7 +131,6 @@ abstract final class AppTheme {
   }
 }
 
-/// Синхронизирует [AppColors] с текущим [Theme] и форсирует rebuild веток shell.
 Widget appThemeBinder({required Widget? child}) {
   return Builder(
     builder: (context) {

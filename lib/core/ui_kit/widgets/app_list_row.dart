@@ -4,7 +4,6 @@ import 'package:fitplayer_flutter/core/ui_kit/app_spacing.dart';
 import 'package:fitplayer_flutter/core/ui_kit/app_typography.dart';
 import 'package:flutter/material.dart';
 
-/// Track-list style row: index/leading | title+meta+subtitle | trailing.
 class AppListRow extends StatelessWidget {
   const AppListRow({
     super.key,
@@ -22,7 +21,7 @@ class AppListRow extends StatelessWidget {
 
   final String title;
   final String? subtitle;
-  /// Строка над статусом (программа, напр. BODYATTACK 100).
+
   final String? meta;
   final String? indexLabel;
   final Widget? leading;

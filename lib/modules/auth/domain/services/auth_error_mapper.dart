@@ -1,4 +1,4 @@
-/// Маппинг кодов ошибок Firebase Auth → тексты для UI.
+
 class AuthErrorMapper {
   const AuthErrorMapper();
 

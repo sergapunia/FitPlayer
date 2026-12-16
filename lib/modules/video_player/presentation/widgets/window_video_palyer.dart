@@ -71,7 +71,7 @@ class _WindowVideoPalyerState extends ConsumerState<WindowVideoPalyer> {
         state.errorMessage == null &&
         navPath != '/videoPlayer';
 
-    // Снова показали мини-плеер (выход из fullscreen) — перезапустить таймер.
+
     if (visible && !_wasVisible) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _bumpControls();

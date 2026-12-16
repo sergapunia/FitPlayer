@@ -116,7 +116,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   Widget folderTitle() {
     final name = ref.read(yandexDiscState.notifier).getFolderName();
-    // В корне LM заголовок не показываем.
+
     if (name == baseFolderYandex) {
       return const SizedBox.shrink();
     }

@@ -1,7 +1,6 @@
 import 'package:fitplayer_flutter/core/domain/services/shared_service.dart';
 import 'package:fitplayer_flutter/modules/payment/domain/models/payment_data_model.dart';
 
-/// Локальное хранение незавершённого платежа (T-Pay / kill process).
 class PendingPaymentStore {
   static const _key = 'pending_tinkoff_payment';
 
@@ -26,7 +25,7 @@ class PendingPaymentStore {
     final id = map['PaymentId']?.toString() ?? '';
     if (id.isEmpty) return null;
     final savedAt = int.tryParse('${map['savedAtMs'] ?? 0}') ?? 0;
-    // Старше 7 дней — мусор.
+
     if (savedAt > 0) {
       final age = DateTime.now().millisecondsSinceEpoch - savedAt;
       if (age > const Duration(days: 7).inMilliseconds) {

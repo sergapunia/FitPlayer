@@ -1,11 +1,10 @@
 import 'package:fitplayer_flutter/modules/auth/domain/models/user_model.dart';
 import 'package:fitplayer_flutter/modules/payment/domain/models/subscription_user_model.dart';
 
-/// Чистые расчёты статуса demo/premium и refund.
 class SubscriptionStatusService {
   const SubscriptionStatusService();
 
-  /// Демо: 3 дня с даты создания аккаунта. null если истекло или нет createDate.
+
   Duration? demoRemaining(UserModel user, {DateTime? now}) {
     final created = user.createDate;
     if (created == null) return null;
@@ -19,7 +18,7 @@ class SubscriptionStatusService {
     return null;
   }
 
-  /// Остаток платной подписки. null если истекла / нет даты.
+
   Duration? premiumRemaining(SubscriptionUserModel? subscription, {DateTime? now}) {
     if (subscription == null || subscription.dateEnd <= 0) return null;
     final currentDate = now ?? DateTime.now();
@@ -29,7 +28,7 @@ class SubscriptionStatusService {
     return null;
   }
 
-  /// Контент доступен при платной подписке, демо или админе.
+
   bool isContentUnlocked({
     required Duration? premiumDuration,
     required Duration? demoDuration,
@@ -38,8 +37,8 @@ class SubscriptionStatusService {
     return premiumDuration != null || demoDuration != null || isAdmin;
   }
 
-  /// Локальный Users.subscription может быть пустым после ручной выдачи,
-  /// пока Firebase/парсер не подтянулся. Серверный remaining не затираем.
+
+
   Duration? resolvePremiumRemaining({
     required Duration? localRemaining,
     required Duration? alreadyConfirmed,
@@ -55,7 +54,7 @@ class SubscriptionStatusService {
     return null;
   }
 
-  /// Дней с момента старта подписки (> 0) или null.
+
   int? completedPremiumDays(
     SubscriptionUserModel? subscription, {
     DateTime? now,
@@ -67,7 +66,7 @@ class SubscriptionStatusService {
     return daysPassed > 0 ? daysPassed : null;
   }
 
-  /// Полная длительность подписки в календарных днях.
+
   int subscriptionDurationDays(SubscriptionUserModel? subscription) {
     if (subscription == null) return 0;
     final startMillis = subscription.dateStart;
@@ -95,7 +94,7 @@ class SubscriptionStatusService {
         .inDays;
   }
 
-  /// Refund: серверный приоритетнее локального пропорционального.
+
   int refundAmount({
     required int serverRefundAmount,
     required Duration? premiumDuration,

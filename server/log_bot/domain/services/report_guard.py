@@ -5,7 +5,6 @@ from dataclasses import dataclass
 
 from security.rate_limit import RateLimiter
 
-# Firebase Auth UID: обычно 28 символов [A-Za-z0-9].
 _FIREBASE_UID = re.compile(r"^[A-Za-z0-9]{20,36}$")
 _EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 _SESSION_MAGIC = "Fit Player session start"
@@ -31,16 +30,13 @@ _FAKE_EMAILS = {
     "user@example.com",
 }
 
-
 @dataclass
 class ReportVerdict:
     ok: bool
     code: str = ""
     message: str = ""
 
-
 _rate_limiter = RateLimiter()
-
 
 def validate_report(
     *,

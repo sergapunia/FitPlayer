@@ -1,9 +1,8 @@
 import 'package:fitplayer_flutter/core/domain/services/shared_service.dart';
 
-/// Задержка между треками (секунды), хранится локально.
 class TrackDelaySettings {
   static const String key = 'trackDelaySeconds';
-  static const int maxSeconds = 30 * 60; // 30 минут
+  static const int maxSeconds = 30 * 60;
 
   static Duration load() {
     final sec = SharedService.pref.getInt(key) ?? 0;

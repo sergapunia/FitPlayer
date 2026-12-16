@@ -36,11 +36,11 @@ class ItemLocalFile extends ConsumerStatefulWidget {
   final LocalFileInfo file;
   final Function playAudioCallback;
   final Function? functionDelete;
-  /// Путь на Я.Диске (`disk:/…`), если известен — для обложки.
+
   final String? yandexResourcePath;
   final String? fallbackPreview;
   final bool showAddToPlaylist;
-  /// Если задан — показывается ручка для ReorderableListView.
+
   final int? reorderIndex;
   final String? deleteConfirmTitle;
   final String? deleteConfirmMessage;
@@ -86,7 +86,7 @@ class _ItemLocalFileState extends ConsumerState<ItemLocalFile> {
       if (!mounted) return;
       setState(() => _coverResourcePath = yandexPath);
     } catch (_) {
-      // без сети / маппинга — останется fallback-иконка
+
     }
   }
 

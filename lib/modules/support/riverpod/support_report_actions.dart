@@ -8,7 +8,6 @@ import 'package:fitplayer_flutter/modules/support/domain/use_case/build_report_p
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Кнопка «Отправить отчёт»: сразу открывает share-меню с txt логов сессии.
 Future<void> shareSupportReport(BuildContext context, WidgetRef ref) async {
   try {
     final authUser = FirebaseAuth.instance.currentUser;
@@ -39,7 +38,6 @@ Future<void> shareSupportReport(BuildContext context, WidgetRef ref) async {
   }
 }
 
-/// iPad требует точку привязки popover'а share-меню.
 Rect? _shareOrigin(BuildContext context) {
   final box = context.findRenderObject();
   if (box is! RenderBox || !box.hasSize) return null;

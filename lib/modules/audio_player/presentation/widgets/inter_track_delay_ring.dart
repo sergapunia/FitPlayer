@@ -1,7 +1,6 @@
 import 'package:fitplayer_flutter/core/ui_kit/ui_kit.dart';
 import 'package:flutter/material.dart';
 
-/// Круговой индикатор паузы между треками + оставшееся время.
 class InterTrackDelayRing extends StatelessWidget {
   const InterTrackDelayRing({
     super.key,
@@ -12,7 +11,7 @@ class InterTrackDelayRing extends StatelessWidget {
     this.onPrimary = false,
   });
 
-  /// 1 → 0 по мере убывания.
+
   final double progress;
   final Duration remaining;
   final double size;
@@ -38,7 +37,7 @@ class InterTrackDelayRing extends StatelessWidget {
             height: 1,
           );
 
-    // Кольцо рисуем с внутренним отступом, чтобы цифры не прилипали к дуге.
+
     final ringInset = isLarge ? size * 0.12 : 0.0;
 
     return SizedBox(

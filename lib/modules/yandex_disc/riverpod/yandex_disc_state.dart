@@ -66,7 +66,7 @@ class YandexNotifier extends StateNotifier<YandexDiscState> {
   Future<void> loadFiles({bool forceRefresh = false}) async {
     final gen = ++_loadGen;
     final path = state.currentPath;
-    // Листинг всегда свежий: файлы в папках могут добавляться.
+
     _cloud.invalidateListCache(path);
     if (forceRefresh) {
       _cloud.resetFailover();

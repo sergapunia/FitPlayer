@@ -56,7 +56,7 @@ class PlaylistNotifier extends StateNotifier<PlaylistsState> {
     return copy;
   }
 
-  /// Подтягивает likesCount с Firebase для публичных плейлистов пользователя.
+
   Future<void> _syncPublicMeta(List<PlaylistModel> plays) async {
     final publicOnes = plays.where((p) => p.isPublic).toList();
     if (publicOnes.isEmpty) return;
@@ -83,7 +83,7 @@ class PlaylistNotifier extends StateNotifier<PlaylistsState> {
   }
 
   Future<void> _getFilesForPlaylists(List<PlaylistModel> plays) async {
-    // Не прячем уже загруженный список за лоадером при повторном init.
+
     final showLoader = state.playlists.isEmpty;
     if (showLoader) {
       state = state.copyWith(isLoad: true);
@@ -188,7 +188,7 @@ class PlaylistNotifier extends StateNotifier<PlaylistsState> {
     await _localRepo.savePlaylists(sorted);
   }
 
-  /// Сохраняет изменение плейлиста, обновляет локальные файлы и public sync.
+
   Future<PlaylistModel?> _commitPlaylistChange(
     String id,
     PlaylistModel Function(PlaylistModel current) update,
@@ -200,7 +200,7 @@ class PlaylistNotifier extends StateNotifier<PlaylistsState> {
       updatedAtMs: DateTime.now().millisecondsSinceEpoch,
     );
 
-    // Публичный плейлист без треков — снимаем с публикации.
+
     if (updated.isPublic && updated.tracks.isEmpty) {
       try {
         await _publicRepo.unpublish(id);
@@ -266,7 +266,7 @@ class PlaylistNotifier extends StateNotifier<PlaylistsState> {
     return uid;
   }
 
-  /// Обновляет отображаемое имя автора в локальных публичных плейлистах.
+
   Future<void> applyOwnerDisplayName(String ownerName) async {
     final uid = ref.read(uidUserFirebase);
     if (uid == null) return;
@@ -303,7 +303,7 @@ class PlaylistNotifier extends StateNotifier<PlaylistsState> {
     return null;
   }
 
-  /// После скачивания (download — в presentation) добавляет трек в плейлисты.
+
   Future<void> addDownloadedTrackToPlaylists(
     List<String> selectedIds,
     DiskResource resourse,
@@ -318,7 +318,7 @@ class PlaylistNotifier extends StateNotifier<PlaylistsState> {
     await init();
   }
 
-  /// Синхронизирует членство уже скачанного трека по отмеченным плейлистам.
+
   Future<void> syncTrackInPlaylists(
     TrackInPlaylist track,
     List<String> selectedIds,
@@ -376,7 +376,7 @@ class PlaylistNotifier extends StateNotifier<PlaylistsState> {
     );
   }
 
-  /// Меняет порядок треков. [newIndex] — индекс после removeAt (как в ReorderableListView).
+
   Future<void> reorderTracks(String id, int oldIndex, int newIndex) async {
     await _commitPlaylistChange(id, (p) {
       final tracks = [...p.tracks];
@@ -396,7 +396,7 @@ class PlaylistNotifier extends StateNotifier<PlaylistsState> {
     await _commitPlaylistChange(id, (p) => p.copyWith(name: trimmed));
   }
 
-  /// Копия публичного плейлиста в локальные «Мои» + скачивание треков.
+
   Future<PlaylistModel> importPublicPlaylist(PlaylistModel public) async {
     final already = state.playlists.cast<PlaylistModel?>().firstWhere(
           (p) =>
@@ -432,7 +432,7 @@ class PlaylistNotifier extends StateNotifier<PlaylistsState> {
     return local;
   }
 
-  /// Докачивает недостающие треки уже импортированного плейлиста.
+
   Future<void> ensurePlaylistTracksDownloaded(String playlistId) async {
     PlaylistModel? play;
     for (final p in state.playlists) {
@@ -447,8 +447,8 @@ class PlaylistNotifier extends StateNotifier<PlaylistsState> {
     await _getFilesForPlaylists(state.playlists);
   }
 
-  /// Скачивает треки плейлиста, которых ещё нет в downloads.
-  /// Параллельные вызовы для одного плейлиста ждут один общий Future.
+
+
   Future<void> _downloadMissingTracks(PlaylistModel playlist) async {
     if (playlist.tracks.isEmpty) return;
     final jobKey = playlist.sourcePublicId ?? playlist.id;

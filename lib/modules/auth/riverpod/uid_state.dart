@@ -31,8 +31,8 @@ class AuthNotifier extends StateNotifier<String?> {
         UserModel? dataUser;
         if (state != null) {
           dataUser = await AuthRepo.userExist('Users', state!);
-          // Гонка регистрации: Auth уже есть, Users/{uid} ещё пишется.
-          // Без документа syncSubscription → USER_NOT_FOUND.
+
+
           if (dataUser == null && user?.email != null) {
             try {
               dataUser = await AuthRepo.setNewUserToDatabase(

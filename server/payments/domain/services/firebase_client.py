@@ -12,7 +12,6 @@ from config.settings import settings
 logger = logging.getLogger(__name__)
 _db: Client | None = None
 
-
 def init_firebase() -> Client:
     global _db
     if _db is not None:
@@ -33,7 +32,6 @@ def init_firebase() -> Client:
 
     _db = firestore.client()
     return _db
-
 
 def get_firestore() -> Client:
     if _db is None:

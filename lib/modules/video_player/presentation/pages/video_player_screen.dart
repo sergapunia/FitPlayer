@@ -111,7 +111,7 @@ class _VideoPlayerScreenState extends ConsumerState<VideoPlayerScreen> {
       canPop: true,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) return;
-        // Свайп iOS и системная «Назад» закрывают видео, как крестик.
+
         _stopIfLeavingWithoutMini();
       },
       child: Scaffold(

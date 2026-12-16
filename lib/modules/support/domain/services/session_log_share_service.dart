@@ -6,13 +6,10 @@ import 'package:fitplayer_flutter/modules/support/domain/use_case/build_report_p
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
-/// Ручная отправка логов сессии через системное меню «Поделиться».
-/// Работает независимо от бэкенда и TG-бота: файл уходит прямо из приложения
-/// в выбранный мессенджер (Telegram и т.д.).
 class SessionLogShareService {
   const SessionLogShareService();
 
-  /// Собирает txt (шапка с данными пользователя + логи сессии) и открывает share.
+
   Future<void> share({
     required SupportReportPayload payload,
     Rect? sharePositionOrigin,
@@ -27,7 +24,7 @@ class SessionLogShareService {
   }
 
   Future<File> _buildFile(SupportReportPayload payload) async {
-    // Снимок до записи в файл: appLog ниже не должен менять содержимое.
+
     final logBytes = await SessionLogService.instance.snapshotUtf8Bytes();
     final dir = await getTemporaryDirectory();
     final stamp = DateTime.now().millisecondsSinceEpoch;
@@ -46,7 +43,7 @@ class SessionLogShareService {
     return file;
   }
 
-  /// Шапка нужна админам: по ней видно, чей это отчёт.
+
   String _header(SupportReportPayload payload) {
     final fields = <String, String>{
       'Firebase UID': payload.userId,

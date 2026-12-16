@@ -9,7 +9,6 @@ DEFAULT_LOG_DIR = SERVER_DIR / "cloud_sync" / "logs"
 DEFAULT_STATE_DIR = SERVER_DIR / "cloud_sync" / "state"
 DEFAULT_TEMP_DIR = SERVER_DIR / "cloud_sync" / "tmp"
 
-
 @dataclass(frozen=True)
 class CloudSyncConfig:
     yandex_token: str = field(
@@ -30,7 +29,7 @@ class CloudSyncConfig:
             "ZlrOkHITspn0EscHt3ms",
         ).strip()
     )
-    # Обычный пароль аккаунта (не app-password) — для Cloud API крупных файлов.
+
     mail_account_password: str = field(
         default_factory=lambda: os.getenv("MAIL_CLOUD_PASSWORD", "").strip()
     )
@@ -46,9 +45,9 @@ class CloudSyncConfig:
     upload_timeout_sec: float = 3600.0
     max_retries: int = 6
     retry_sleep_sec: float = 5.0
-    # Файлы >= порога качаем во временный файл, затем PUT (надёжнее стрима).
+
     temp_upload_min_bytes: int = 8 * 1024 * 1024
-    # WebDAV nginx часто рвёт PUT ~3 мин; выше порога сразу пробуем Cloud API / меньше ретраев.
+
     webdav_soft_limit_bytes: int = 1200 * 1024 * 1024
     log_dir: Path = field(default_factory=lambda: Path(
         os.getenv("CLOUD_SYNC_LOG_DIR", str(DEFAULT_LOG_DIR))

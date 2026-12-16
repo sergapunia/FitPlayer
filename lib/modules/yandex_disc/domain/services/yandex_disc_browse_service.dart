@@ -1,6 +1,5 @@
 import 'package:fitplayer_flutter/core/domain/models/disk_resource.dart';
 
-/// Фильтрация и имена папок при обходе Yandex Disk.
 class YandexDiscBrowseService {
   const YandexDiscBrowseService();
 

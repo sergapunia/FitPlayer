@@ -18,13 +18,11 @@ from security.rate_limit import rate_limit_middleware
 
 logger = logging.getLogger(__name__)
 
-
 def _setup_logging() -> None:
     logging.basicConfig(
         level=logging.INFO,
         format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
     )
-
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
@@ -34,7 +32,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     payment_service = PaymentService()
     logger.info("Tinkoff terminals: per-request isDebug (default prod)")
 
-    # Один проход при старте (не bootstrap+cycle = 2 полных чтения).
+
     await payment_service.process_subscription_cycle()
 
     scheduler = AsyncIOScheduler()
@@ -60,7 +58,6 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
 
     await bot.stop_polling()
     scheduler.shutdown(wait=False)
-
 
 def create_app() -> FastAPI:
     app = FastAPI(

@@ -6,9 +6,6 @@ import 'package:fitplayer_flutter/modules/media_service/domain/services/cover_ar
 import 'package:fitplayer_flutter/modules/media_service/presentation/widgets/yandex_preview_image.dart';
 import 'package:flutter/material.dart';
 
-/// Квадратный превью.
-/// Аудио / MUSIC-папка: лоадер → ID3 (без preview видео).
-/// Остальное: preview / картинка в папке.
 class TrackCoverThumb extends StatefulWidget {
   const TrackCoverThumb({
     super.key,
@@ -29,10 +26,10 @@ class TrackCoverThumb extends StatefulWidget {
   final double size;
   final BorderRadius? borderRadius;
   final IconData fallbackIcon;
-  /// Превью релиза (видео/pdf) — не для аудио и MUSIC-папок.
+
   final String? fallbackPreview;
   final String? localFilePath;
-  /// Смена токена (pull-to-refresh) перезапускает загрузку.
+
   final int reloadToken;
 
   @override
@@ -76,7 +73,7 @@ class _TrackCoverThumbState extends State<TrackCoverThumb> {
   Future<void> _load() async {
     final gen = ++_loadGen;
 
-    // 1) Готовый preview (не аудио и не MUSIC-папка).
+
     if (!_isAudio &&
         !_isMusicFolder &&
         widget.fallbackPreview != null &&
@@ -99,7 +96,7 @@ class _TrackCoverThumbState extends State<TrackCoverThumb> {
       });
     }
 
-    // 2) Локальные метаданные файла.
+
     if (widget.localFilePath != null && widget.localFilePath!.isNotEmpty) {
       final embedded = await CoverArtCache.instance.tryEmbeddedLocal(
         widget.localFilePath!,
@@ -120,7 +117,7 @@ class _TrackCoverThumbState extends State<TrackCoverThumb> {
       return;
     }
 
-    // 3) MUSIC-папка — ID3 первого трека.
+
     if (_isMusicFolder) {
       Future<void>.delayed(const Duration(seconds: 25), () {
         if (!mounted || gen != _loadGen) return;
@@ -148,7 +145,7 @@ class _TrackCoverThumbState extends State<TrackCoverThumb> {
       return;
     }
 
-    // 4) Папки / видео / pdf — картинка в папке.
+
     if (!_isAudio) {
       for (var attempt = 0; attempt < 4; attempt++) {
         final art = await CoverArtCache.instance.coverFast(
@@ -177,7 +174,7 @@ class _TrackCoverThumbState extends State<TrackCoverThumb> {
       return;
     }
 
-    // 5) Аудио на Диске — только ID3.
+
     Future<void>.delayed(const Duration(seconds: 25), () {
       if (!mounted || gen != _loadGen) return;
       if (_loading && _bytes == null) {

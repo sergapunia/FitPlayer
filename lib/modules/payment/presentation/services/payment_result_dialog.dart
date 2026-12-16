@@ -2,7 +2,6 @@ import 'package:fitplayer_flutter/core/routes/app_navigator_key.dart';
 import 'package:fitplayer_flutter/modules/payment/presentation/widgets/dialog_info_payment.dart';
 import 'package:flutter/material.dart';
 
-/// Безопасный показ диалога результата оплаты через root Navigator.
 class PaymentResultDialog {
   PaymentResultDialog._();
 

@@ -1,8 +1,6 @@
 from __future__ import annotations
 
-# Mail.ru WebDAV отклоняет часть символов в путях (например ':').
 _FORBIDDEN = set('<>:"|?*\\')
-
 
 def sanitize_segment(segment: str) -> str:
     out = []
@@ -13,7 +11,6 @@ def sanitize_segment(segment: str) -> str:
             out.append(ch)
     cleaned = "".join(out).strip().rstrip(".")
     return cleaned or "_"
-
 
 def sanitize_mail_path(relative_path: str) -> str:
     """Путь для Mail: те же сегменты, но без запрещённых символов."""

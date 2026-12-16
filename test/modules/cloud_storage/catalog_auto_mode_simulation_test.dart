@@ -13,7 +13,6 @@ import 'package:fitplayer_flutter/modules/media_service/domain/services/folder_n
 import 'package:fitplayer_flutter/modules/yandex_disc/domain/services/yandex_disc_browse_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Каталог-двойник: пути → содержимое.
 class CatalogProvider implements CloudStorageProvider {
   CatalogProvider({
     required this.type,
@@ -152,7 +151,6 @@ DiskResource _file(
       preview: preview,
     );
 
-/// Реалистичное дерево: корень программ → курсы → релизы → видео/MUSIC.
 Map<String, List<DiskResource>> yandexCatalog() {
   return {
     'disk:/LM2': [
@@ -237,7 +235,6 @@ Map<String, List<DiskResource>> yandexCatalog() {
   };
 }
 
-/// Mail: те же пути, но без видео-превью; плюс папка только на Mail.
 Map<String, List<DiskResource>> mailCatalog() {
   DiskResource stripVideoPreview(DiskResource item) {
     final n = item.name.toLowerCase();

@@ -1,4 +1,4 @@
-/// Сверка почты пользователя со списком админов из Firestore `Admins/list_admins`.
+
 class AdminEmailMatcher {
   const AdminEmailMatcher();
 

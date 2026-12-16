@@ -88,7 +88,7 @@ class LocalFilesNotifier extends StateNotifier<LocalFilesState> {
     );
   }
 
-  /// Перезагрузка текущей папки без сброса навигации.
+
   Future<void> refreshCurrent() async {
     await _loadFolder(
       folderRelativePath: state.currentPath,
@@ -197,7 +197,7 @@ class LocalFilesNotifier extends StateNotifier<LocalFilesState> {
     }
   }
 
-  /// После удаления: если текущая папка пуста/удалена — поднимаемся вверх.
+
   Future<void> _navigateAfterDelete() async {
     var stack = List<String>.from(state.pathStack);
     var path = state.currentPath;

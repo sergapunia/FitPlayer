@@ -9,12 +9,11 @@ import httpx
 from cloud_sync.config import CloudSyncConfig
 from cloud_sync.sync_logger import SyncLogger
 
-
 @dataclass(frozen=True)
 class YandexNode:
-    path: str  # disk:/LM2/BODY/file.mp4
+    path: str
     name: str
-    type: str  # file | dir
+    type: str
     size: int
 
     @property
@@ -24,7 +23,6 @@ class YandexNode:
         if p.startswith("disk:/"):
             p = p[len("disk:/") :]
         return p.strip("/")
-
 
 class YandexClient:
     def __init__(self, config: CloudSyncConfig, log: SyncLogger) -> None:
@@ -95,7 +93,7 @@ class YandexClient:
             seen_dirs.add(key)
             try:
                 children = self.list_children(current)
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:
                 self._log.error(f"Yandex list failed {current}: {exc}")
                 continue
 

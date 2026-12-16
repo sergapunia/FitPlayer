@@ -1,7 +1,5 @@
 enum HomeTabTapAction { switchToHome, goToRoot, none }
 
-/// Домик: с другой вкладки возвращает в текущую папку,
-/// повторное нажатие на Доме поднимает в корень.
 class HomeTabTapPolicy {
   const HomeTabTapPolicy();
 

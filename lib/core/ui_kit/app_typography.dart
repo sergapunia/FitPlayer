@@ -3,7 +3,6 @@ import 'package:fitplayer_flutter/core/ui_kit/app_palette.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Typography scale: Plus Jakarta Sans (template Soft UI).
 abstract final class AppTypography {
   static TextStyle _base([Color? color]) => GoogleFonts.plusJakartaSans(
         color: color ?? AppColors.ink,
@@ -15,21 +14,21 @@ abstract final class AppTypography {
         height: 1.25,
       );
 
-  /// Large title — album / now playing (~24–26)
+
   static TextStyle get h1 => _base().copyWith(
         fontSize: 26,
         fontWeight: FontWeight.w700,
         letterSpacing: -0.4,
       );
 
-  /// Section / album header (~20)
+
   static TextStyle get h2 => _base().copyWith(
         fontSize: 20,
         fontWeight: FontWeight.w700,
         letterSpacing: -0.2,
       );
 
-  /// Track title / screen title (~16)
+
   static TextStyle get h3 => _base().copyWith(
         fontSize: 16,
         fontWeight: FontWeight.w600,

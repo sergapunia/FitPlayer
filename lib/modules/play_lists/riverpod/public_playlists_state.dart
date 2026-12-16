@@ -119,7 +119,7 @@ class PublicPlaylistsNotifier extends StateNotifier<PublicPlaylistsState> {
     }
   }
 
-  /// Закладка: добавить в «Мои» + пометить saved; повторный тап — снять закладку.
+
   Future<void> toggleSaveAndImport(PlaylistModel play) async {
     final uid = _uid;
     if (uid == null) return;
@@ -170,7 +170,7 @@ class PublicPlaylistsNotifier extends StateNotifier<PublicPlaylistsState> {
     }
   }
 
-  /// Подставляет актуальный ник автора в уже загруженный список.
+
   void applyOwnerName(String ownerId, String ownerName) {
     state = state.copyWith(
       playlists: [
@@ -185,7 +185,7 @@ class PublicPlaylistsNotifier extends StateNotifier<PublicPlaylistsState> {
     }
   }
 
-  /// Учитывает локально импортированные / свои публичные.
+
   List<PlaylistModel> _withLocalSavedFlags(List<PlaylistModel> items) {
     final mine = ref.read(playlistProvider).playlists;
     final importedIds = <String>{

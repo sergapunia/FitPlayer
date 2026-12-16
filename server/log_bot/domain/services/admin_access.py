@@ -11,16 +11,13 @@ logger = logging.getLogger(__name__)
 ADMINS_COLLECTION = "Admins"
 ADMINS_DOCUMENT = "list_admins"
 
-
 def _normalize_username(username: str | None) -> str:
     if not username:
         return ""
     return username.strip().lstrip("@").lower()
 
-
 def _split_csv(raw: str) -> list[str]:
     return [part.strip() for part in raw.split(",") if part.strip()]
-
 
 class AdminAccessService:
     """Админы бота: Firestore Admins/list_admins + env TELEGRAM_ADMIN_*."""
@@ -77,6 +74,6 @@ class AdminAccessService:
             data = snap.to_dict() or {}
             value = data.get(field)
             return value if isinstance(value, list) else []
-        except Exception:  # noqa: BLE001
+        except Exception:
             logger.exception("Failed to read Admins/%s field=%s", ADMINS_DOCUMENT, field)
             return []

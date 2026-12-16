@@ -10,7 +10,6 @@ logger = logging.getLogger(__name__)
 COLLECTION = "config"
 DOCUMENT = "remote_config"
 
-
 class RemoteConfigStore:
     def get(self) -> dict[str, Any]:
         snap = get_firestore().collection(COLLECTION).document(DOCUMENT).get()

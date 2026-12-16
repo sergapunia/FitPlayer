@@ -46,7 +46,7 @@ Future<void> _bootstrap() async {
       androidStopForegroundOnPause: true,
     );
   } on MissingPluginException catch (e) {
-    // Hot restart не подхватывает новые native-плагины — нужен полный rebuild.
+
     debugPrint(
       'JustAudioBackground.init skipped ($e). '
       'Остановите приложение и сделайте полный flutter run.',
@@ -62,7 +62,7 @@ Future<void> _bootstrap() async {
     config: remoteConfig,
     isRu: isRu,
   );
-  // Полный UI (премиум/оплата/загрузки) — тем же правилом, что и корень контента.
+
   final fullAccess = const FeatureAccessResolver().isFullAccess(
     isExamination: remoteConfig.isExamination,
     isRu: isRu,
@@ -78,9 +78,9 @@ Future<void> _bootstrap() async {
   );
   await SharedService.pref.setBool('isDow', fullAccess);
   await SharedService.init();
-  // Приложение всегда вертикально; landscape только на fullscreen-видео.
+
   await OrientationService.lockPortrait();
-  // Android 13+: разрешение на медиа-уведомление в шторке.
+
   try {
     await Permission.notification.request();
   } catch (_) {}
@@ -90,7 +90,7 @@ Future<void> _bootstrap() async {
 void main() {
   runZonedGuarded(
     () {
-      // Перехват print() в зоне
+
       runZoned(
         () {
           unawaited(_bootstrap());
@@ -163,7 +163,7 @@ class _FitPlayerAppState extends ConsumerState<FitPlayerApp>
   }
 
   Future<void> _onAppResumed() async {
-    // T-Pay: после банка дожимаем confirm, затем обычный sync премиума.
+
     final confirmed = await ref
         .read(paymentTinkofProvider.notifier)
         .resumePendingPaymentIfNeeded();

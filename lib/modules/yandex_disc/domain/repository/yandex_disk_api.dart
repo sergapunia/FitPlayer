@@ -31,8 +31,8 @@ class YandexDiskAPI {
   static const _baseUrl = 'https://cloud-api.yandex.net/v1/disk';
   String? _token;
 
-  /// Только склейка параллельных запросов. Листинг папок не кэшируем:
-  /// файлы на Диске могут добавиться в любой момент.
+
+
   final Map<String, Future<List<DiskResource>>> _listInFlight = {};
 
   YandexDiskAPI._();
@@ -41,13 +41,13 @@ class YandexDiskAPI {
     _token = token;
   }
 
-  /// Заголовки для Image.network превью (если CDN требует OAuth).
+
   Map<String, String>? get previewHeaders {
     if (_token == null || _token!.isEmpty) return null;
     return {'Authorization': 'OAuth $_token'};
   }
 
-  /// Лучший preview из списка: Masterclass → видео → любой файл с preview.
+
   String? pickFolderCoverPreview(List<DiskResource> files) {
     String? master;
     String? video;
@@ -67,8 +67,8 @@ class YandexDiskAPI {
     return master ?? video ?? other;
   }
 
-  /// Для файлов без своего preview: видео/pdf/папки берут обложку папки.
-  /// Аудио и MUSIC-папки — нет (обложка из ID3 треков).
+
+
   Future<List<DiskResource>> enrichWithFolderCovers({
     required List<DiskResource> files,
     required String currentPath,
@@ -108,7 +108,7 @@ class YandexDiskAPI {
           n.endsWith('.aac') ||
           n.endsWith('.ogg');
       if (isAudio) return file;
-      // MUSIC-папка: не ставим preview видео — обложку даст первый трек.
+
       if (file.type == 'dir' && _isMusicFolderName(file.name)) return file;
       if (file.type == 'dir' ||
           _videoExt.any(n.endsWith) ||
@@ -192,8 +192,8 @@ class YandexDiskAPI {
     '.webm',
   ];
 
-  /// Ищет обложку-картинку в [currentPath] и родителях (cover.jpg и т.п.).
-  /// Без fallback на preview видео.
+
+
   Future<String?> findAlbumArt(
     String trackName,
     String currentPath, {
@@ -206,7 +206,7 @@ class YandexDiskAPI {
     var folder = currentPath;
     final stopAt = 'disk:/$baseFolderYandex';
     for (var hop = 0; hop <= maxParentHops; hop++) {
-      // Не сканируем корень программ (disk:/LM) — там только папки без превью.
+
       if (_normalize(folder) == _normalize(stopAt)) break;
 
       final found = await _findCoverInFolder(folder, trackName);
@@ -249,7 +249,7 @@ class YandexDiskAPI {
         '$trackBase.png',
       ];
 
-      // 1) Явные файлы обложки.
+
       for (final coverName in candidates) {
         for (final file in files) {
           if (file.name.toLowerCase() == coverName.toLowerCase() &&
@@ -263,7 +263,7 @@ class YandexDiskAPI {
         }
       }
 
-      // 2) Любое изображение (jpg/png…) — без fallback на видео.
+
       for (final file in files) {
         final n = file.name.toLowerCase();
         if (file.type != 'dir' &&
@@ -370,7 +370,7 @@ class YandexDiskAPI {
     );
   }
 
-  /// Сброс склейки листинга (после навигации/обновления).
+
   void invalidateListCache([String? path]) {
     if (path == null) {
       _listInFlight.clear();

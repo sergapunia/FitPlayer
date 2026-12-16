@@ -19,7 +19,7 @@ class VideoPlayerState {
   final bool isPlaying;
   final Duration duration;
   final Duration position;
-  /// Уже подгруженный кусок (как buffered на YouTube).
+
   final Duration buffer;
   final double aspectRatio;
   final String? errorMessage;
@@ -66,7 +66,7 @@ class VideoPlayerState {
     );
   }
 
-  /// Лоадер при старте / пока нет кадра.
+
   bool get showLoader => isLoading;
 }
 
@@ -207,7 +207,7 @@ class VideoPlayerController extends StateNotifier<VideoPlayerState> {
       );
       await player.open(media, play: true);
 
-      // Video сразу под лоадером — кадр появится, как только декодер готов.
+
       if (!mounted) return;
       state = state.copyWith(
         videoController: videoController,

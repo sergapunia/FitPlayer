@@ -6,15 +6,14 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from log_bot.domain.services.report_guard import validate_report  # noqa: E402
-from security.rate_limit import RateLimiter  # noqa: E402
+from log_bot.domain.services.report_guard import validate_report
+from security.rate_limit import RateLimiter
 
 REAL_LOG = (
     "=== Fit Player session start 2026-10-17T22:49:18.630326 ===\n"
     "[info] SessionLogService initialized\n"
     "[info] App starting\n"
 )
-
 
 class ReportGuardTests(unittest.TestCase):
     def test_accepts_real_session(self):
@@ -81,7 +80,6 @@ class ReportGuardTests(unittest.TestCase):
         self.assertTrue(limiter.allow("ip"))
         self.assertTrue(limiter.allow("ip"))
         self.assertFalse(limiter.allow("ip"))
-
 
 if __name__ == "__main__":
     unittest.main()

@@ -15,7 +15,6 @@ from cloud_sync.sync_logger import SyncLogger
 from cloud_sync.sync_service import SyncService
 from cloud_sync.yandex_client import YandexClient
 
-
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Зеркалирование Yandex Disk LM/LM2 → Mail.ru WebDAV",
@@ -42,7 +41,6 @@ def parse_args() -> argparse.Namespace:
         help="Имя лог-файла без расширения",
     )
     return parser.parse_args()
-
 
 def main() -> int:
     args = parse_args()
@@ -73,13 +71,12 @@ def main() -> int:
     except KeyboardInterrupt:
         log.warning("Interrupted by user")
         return 130
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         log.error(f"Fatal: {exc}")
         return 2
     finally:
         yandex.close()
         mail.close()
-        # MailCloudApi создаётся внутри SyncService и закроется с процессом.
 
 
 if __name__ == "__main__":

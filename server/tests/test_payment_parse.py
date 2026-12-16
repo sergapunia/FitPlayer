@@ -7,8 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from payments.domain.services.value_parse import as_int, payable_plans  # noqa: E402
-
+from payments.domain.services.value_parse import as_int, payable_plans
 
 class AsIntTests(unittest.TestCase):
     def test_int_double_string_and_list(self):
@@ -23,7 +22,6 @@ class AsIntTests(unittest.TestCase):
         dt = datetime(2026, 10, 22, tzinfo=timezone.utc)
         self.assertEqual(as_int(dt), int(dt.timestamp() * 1000))
 
-
 class PayablePlansTests(unittest.TestCase):
     def test_skips_invalid_and_keeps_payable(self):
         result = payable_plans(
@@ -37,7 +35,6 @@ class PayablePlansTests(unittest.TestCase):
         self.assertEqual([item["id"] for item in result], ["good", "year"])
         self.assertEqual(result[0]["amount"], 30000)
         self.assertEqual(result[1]["durationDays"], 365)
-
 
 if __name__ == "__main__":
     unittest.main()

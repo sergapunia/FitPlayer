@@ -18,7 +18,6 @@ class PublicPlaylistsPage {
   });
 }
 
-/// Firestore: `PublicPlaylists`, лайки и закладки пользователя.
 class PublicPlaylistRepo {
   PublicPlaylistRepo({FirebaseFirestore? firestore})
       : _db = firestore ?? FirebaseFirestore.instance;
@@ -60,7 +59,7 @@ class PublicPlaylistRepo {
       final remoteLikes = (existing.data()?['likesCount'] as num?)?.toInt();
       data['likesCount'] = remoteLikes ?? 0;
     } else {
-      // После unpublish документ удалён, но likes/ могли остаться — чистим.
+
       await _deleteSubcollection(_playlists.doc(playlist.id).collection('likes'));
       data['likesCount'] = 0;
     }
@@ -113,7 +112,7 @@ class PublicPlaylistRepo {
     );
   }
 
-  /// Актуальные ники Telegram авторов (Users.telegramNick).
+
   Future<Map<String, String>> _telegramNicksForOwners(
     Iterable<String> ownerIds,
   ) async {
@@ -132,7 +131,7 @@ class PublicPlaylistRepo {
     return result;
   }
 
-  /// Обновляет отображаемое имя автора во всех его публичных плейлистах.
+
   Future<void> updateOwnerNameForUser({
     required String ownerId,
     required String ownerName,

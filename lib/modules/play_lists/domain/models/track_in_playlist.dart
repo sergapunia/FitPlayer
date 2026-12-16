@@ -7,8 +7,6 @@ class TrackInPlaylist {
   final String path;
   TrackInPlaylist({required this.name, required this.path});
 
-
-
   bool chekOnlyProgrammWithAnyTrack(TrackInPlaylist anyTrack) {
     return anyTrack.getProgrammName() == getProgrammName();
   }

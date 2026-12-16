@@ -19,8 +19,8 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   @override
   void initState() {
     super.initState();
-    // Не показываем блок подтверждения сразу: если сессия без verify —
-    // выходим и оставляем чистый вход/регистрацию.
+
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(authProvider.notifier).resetToCredentialsForm();
     });

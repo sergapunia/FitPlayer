@@ -136,7 +136,7 @@ class _ItemElementFilesState extends ConsumerState<ItemElementFiles> {
       return ItemLocalFile(
         file: localFileInfo!,
         yandexResourcePath: widget.item.path,
-        // Аудио — только ID3, без preview видео.
+
         fallbackPreview:
             typeFile == TypeFile.audio ? null : widget.item.preview,
         playAudioCallback: () {

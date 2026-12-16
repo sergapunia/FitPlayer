@@ -4,7 +4,6 @@ import logging
 from datetime import datetime, timezone
 from pathlib import Path
 
-
 class SyncLogger:
     """Пишет и в stdout, и в txt-файл сессии + status.txt."""
 
@@ -73,5 +72,5 @@ class SyncLogger:
                 self.latest_path.unlink()
             self.latest_path.symlink_to(self.path.name)
         except OSError:
-            # Windows / FS без symlink — просто копируем путь в текстовый указатель.
+
             self.latest_path.write_text(str(self.path), encoding="utf-8")

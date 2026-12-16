@@ -24,7 +24,7 @@ class LocalDataNotifier extends StateNotifier<LocalDataState> {
   Ref ref;
   LocalDataNotifier({required this.ref})
     : super(LocalDataState(localUserData: null, uidUser: null)) {
-    // init();
+
   }
   void init() {
     state = state.copyWith(

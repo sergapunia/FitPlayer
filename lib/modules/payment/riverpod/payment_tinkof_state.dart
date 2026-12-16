@@ -10,6 +10,7 @@ import 'package:fitplayer_flutter/modules/payment/domain/models/init_payment_ui_
 import 'package:fitplayer_flutter/modules/payment/domain/models/payment_data_model.dart';
 import 'package:fitplayer_flutter/modules/payment/domain/models/premium_item.dart';
 import 'package:fitplayer_flutter/modules/payment/domain/models/status_pay_model.dart';
+import 'package:fitplayer_flutter/core/di/app_container.dart';
 import 'package:fitplayer_flutter/modules/payment/domain/repository/payment_api_repo.dart';
 import 'package:fitplayer_flutter/modules/payment/domain/services/pending_payment_store.dart';
 import 'package:fitplayer_flutter/modules/payment/domain/services/subscription_status_service.dart';
@@ -22,16 +23,24 @@ final currentItemSubscription = StateProvider<PremiumItem?>((ref) => null);
 
 final paymentTinkofProvider =
     StateNotifierProvider<PaymentTinkNotif, PaymentTinkofState>(
-      (ref) => PaymentTinkNotif(ref: ref),
+      (ref) => PaymentTinkNotif(
+        ref: ref,
+        api: ref.watch(paymentApiRepoProvider),
+        confirm: ref.watch(confirmPaymentUseCaseProvider),
+      ),
     );
 
 class PaymentTinkNotif extends StateNotifier<PaymentTinkofState> {
   Ref ref;
-  final PaymentApiRepo _api = PaymentApiRepo();
-  final ConfirmPaymentUseCase _confirm = ConfirmPaymentUseCase();
+  final PaymentApiRepo? _apiOverride;
+  final ConfirmPaymentUseCase? _confirmOverride;
   final SubscriptionStatusService _status = const SubscriptionStatusService();
   bool _confirmInFlight = false;
   bool _resultDialogPending = false;
+
+  late final PaymentApiRepo _api = _apiOverride ?? PaymentApiRepo();
+  late final ConfirmPaymentUseCase _confirm =
+      _confirmOverride ?? ConfirmPaymentUseCase(api: _apiOverride);
 
   bool takeResultDialogPending() {
     final pending = _resultDialogPending;
@@ -39,16 +48,21 @@ class PaymentTinkNotif extends StateNotifier<PaymentTinkofState> {
     return pending;
   }
 
-  PaymentTinkNotif({required this.ref})
-    : super(
-        PaymentTinkofState(
-          payData: null,
-          currentPayStatus: null,
-          isLoad: false,
-        ),
-      );
+  PaymentTinkNotif({
+    required this.ref,
+    PaymentApiRepo? api,
+    ConfirmPaymentUseCase? confirm,
+  })  : _apiOverride = api,
+        _confirmOverride = confirm,
+        super(
+          PaymentTinkofState(
+            payData: null,
+            currentPayStatus: null,
+            isLoad: false,
+          ),
+        );
 
-  /// Init без UI: presentation показывает SnackBar / открывает WebView.
+
   Future<InitPaymentUiResult> initPayment(PremiumItem item) async {
     final userId = ref.read(uidUserFirebase);
     if (userId == null) {
@@ -99,7 +113,7 @@ class PaymentTinkNotif extends StateNotifier<PaymentTinkofState> {
     }
   }
 
-  /// После возврата из T-Pay / банка: дожать confirm по сохранённому платежу.
+
   Future<bool> resumePendingPaymentIfNeeded() async {
     await _waitConfirmIdle();
 

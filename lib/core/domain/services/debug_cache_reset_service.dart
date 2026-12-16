@@ -8,7 +8,6 @@ import 'package:flutter/painting.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
-/// Полный сброс кэшей каталога и превью для отладки «как на новом устройстве».
 class DebugCacheResetService {
   const DebugCacheResetService();
 

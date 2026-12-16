@@ -17,7 +17,6 @@ _SENSITIVE_KEYS = {
     "private_key",
 }
 
-
 def _sanitize(value: Any) -> Any:
     if isinstance(value, dict):
         result = {}
@@ -32,7 +31,6 @@ def _sanitize(value: Any) -> Any:
     if isinstance(value, str) and len(value) > 2000:
         return value[:2000] + "...(truncated)"
     return value
-
 
 class OperationTrace:
     """Сбор пошаговых логов операции для сервера и ответа фронтенду."""

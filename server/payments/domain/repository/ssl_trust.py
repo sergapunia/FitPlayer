@@ -14,10 +14,9 @@ from pathlib import Path
 logger = logging.getLogger(__name__)
 
 _SYSTEM_CA_CANDIDATES = (
-    "/etc/ssl/certs/ca-certificates.crt",  # Debian/Ubuntu
-    "/etc/pki/tls/certs/ca-bundle.crt",  # RHEL
+    "/etc/ssl/certs/ca-certificates.crt",
+    "/etc/pki/tls/certs/ca-bundle.crt",
 )
-
 
 def ssl_verify_path() -> str | bool:
     """Путь к CA-бандлу для httpx `verify=...`, иначе True (certifi)."""

@@ -2,21 +2,20 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:firebase_auth/firebase_auth.dart';
+import 'package:dio/dio.dart';
 import 'package:fitplayer_flutter/core/domain/services/api_config.dart';
 import 'package:fitplayer_flutter/core/domain/services/session_log_service.dart';
+import 'package:fitplayer_flutter/core/network/app_dio_factory.dart';
 import 'package:fitplayer_flutter/modules/payment/domain/models/payment_api_results.dart';
 import 'package:fitplayer_flutter/modules/payment/domain/models/payment_data_model.dart';
 import 'package:fitplayer_flutter/modules/payment/domain/models/premium_item.dart';
 import 'package:fitplayer_flutter/modules/payment/domain/models/status_pay_model.dart';
 import 'package:fitplayer_flutter/modules/payment/domain/models/subscription_user_model.dart';
-import 'package:http/http.dart' as http;
 
-/// Клиент FastAPI payments. Вся логика Tinkoff/Firebase на сервере.
 class PaymentApiRepo {
-  Uri _uri(String path, [Map<String, String>? query]) {
-    return Uri.parse('${ApiConfig.baseUrl}$path').replace(queryParameters: query);
-  }
+  PaymentApiRepo({Dio? dio}) : _dio = dio ?? AppDioFactory.instance.backend;
+
+  final Dio _dio;
 
   Map<String, dynamic> _debugField() => {
         'isDebug': ApiConfig.useDebugTinkoffTerminal,
@@ -35,13 +34,10 @@ class PaymentApiRepo {
         'isDebug': ApiConfig.useDebugTinkoffTerminal.toString(),
       };
 
-  Future<Map<String, String>> _headers({bool json = false}) async {
-    final token = await FirebaseAuth.instance.currentUser?.getIdToken();
+  Map<String, String> _headers({bool json = false}) {
     return {
       'Accept': 'application/json',
-      'X-FitPlayer-App-Key': ApiConfig.appApiKey,
       if (json) 'Content-Type': 'application/json',
-      if (token != null && token.isNotEmpty) 'Authorization': 'Bearer $token',
     };
   }
 
@@ -58,7 +54,9 @@ class PaymentApiRepo {
 
   bool _isRetryableClientError(Object e) {
     final text = e.toString();
-    if (e is SocketException || e is TimeoutException) return true;
+    if (e is SocketException || e is TimeoutException || e is DioException) {
+      return true;
+    }
     return _retryableClientErrors.any(text.contains);
   }
 
@@ -81,11 +79,25 @@ class PaymentApiRepo {
     throw lastError ?? StateError('retry failed');
   }
 
+  int _status(Response<dynamic> response) => response.statusCode ?? 0;
+
+  dynamic _data(Response<dynamic> response) => response.data;
+
+  String _bodyText(dynamic data) {
+    if (data == null) return '';
+    if (data is String) return data;
+    try {
+      return jsonEncode(data);
+    } catch (_) {
+      return data.toString();
+    }
+  }
+
   void _logServerTrace(String operation, Map<String, dynamic> map) {
     final logs = _parseLogs(map['logs']);
     final details = _parseDetails(map['details']);
     final errorCode = map['errorCode']?.toString() ?? '';
-    // Гонка сразу после регистрации — не эскалируем в auto-report.
+
     final softUserMissing = errorCode == 'USER_NOT_FOUND';
     appLog(
       '[$operation] server details: ${jsonEncode(details)}',
@@ -119,9 +131,9 @@ class PaymentApiRepo {
     }
   }
 
-  void _logHttpError(String operation, http.Response response) {
+  void _logHttpError(String operation, int status, dynamic data) {
     try {
-      final decoded = jsonDecode(response.body);
+      final decoded = data is String ? jsonDecode(data) : data;
       if (decoded is Map<String, dynamic>) {
         final detail = decoded['detail'];
         if (detail is Map<String, dynamic>) {
@@ -131,9 +143,16 @@ class PaymentApiRepo {
         _logServerTrace('$operation.http_error', decoded);
         return;
       }
+      if (decoded is Map) {
+        _logServerTrace(
+          '$operation.http_error',
+          Map<String, dynamic>.from(decoded),
+        );
+        return;
+      }
     } catch (_) {}
     appLog(
-      '[$operation] HTTP ${response.statusCode}: ${response.body}',
+      '[$operation] HTTP $status: ${_bodyText(data)}',
       name: 'payments.server',
       level: 'error',
     );
@@ -163,23 +182,33 @@ class PaymentApiRepo {
     return null;
   }
 
+  Map<String, dynamic> _asMap(dynamic data) {
+    if (data is Map<String, dynamic>) return data;
+    if (data is Map) return Map<String, dynamic>.from(data);
+    if (data is String) {
+      final decoded = jsonDecode(data);
+      if (decoded is Map<String, dynamic>) return decoded;
+      if (decoded is Map) return Map<String, dynamic>.from(decoded);
+    }
+    return <String, dynamic>{};
+  }
+
   Future<List<PremiumItem>> fetchPremiumItems() async {
     try {
       return await _withRetry(() async {
-        final response = await http.get(
-          _uri('/payments/plans'),
-          headers: await _headers(),
+        final response = await _dio.get<dynamic>(
+          '/payments/plans',
+          options: Options(headers: _headers()),
         );
         appLog(
-          'fetchPremiumItems HTTP ${response.statusCode}',
+          'fetchPremiumItems HTTP ${_status(response)}',
           name: 'payments.client',
         );
-        if (response.statusCode < 200 || response.statusCode > 299) {
-          _logHttpError('fetchPremiumItems', response);
+        if (_status(response) < 200 || _status(response) > 299) {
+          _logHttpError('fetchPremiumItems', _status(response), _data(response));
           return const <PremiumItem>[];
         }
-        final decoded = jsonDecode(response.body);
-        return PremiumItem.parsePlansResponse(decoded);
+        return PremiumItem.parsePlansResponse(_data(response));
       }) ??
           const <PremiumItem>[];
     } catch (e, st) {
@@ -201,23 +230,23 @@ class PaymentApiRepo {
     String? phone,
   }) async {
     try {
-      final response = await http.post(
-        _uri('/payments/init'),
-        headers: await _headers(json: true),
-        body: jsonEncode({
+      final response = await _dio.post<dynamic>(
+        '/payments/init',
+        data: {
           'userId': userId,
           'subscriptionId': subscriptionId,
           if (email != null) 'email': email,
           if (phone != null) 'phone': phone,
           ..._initExtras(),
-        }),
+        },
+        options: Options(headers: _headers(json: true)),
       );
-      appLog('initPayment HTTP ${response.statusCode}', name: 'payments.client');
-      if (response.statusCode < 200 || response.statusCode > 299) {
-        _logHttpError('initPayment', response);
+      appLog('initPayment HTTP ${_status(response)}', name: 'payments.client');
+      if (_status(response) < 200 || _status(response) > 299) {
+        _logHttpError('initPayment', _status(response), _data(response));
         return const InitPaymentResult(payData: null);
       }
-      final map = jsonDecode(response.body) as Map<String, dynamic>;
+      final map = _asMap(_data(response));
       _logServerTrace('initPayment', map);
       return InitPaymentResult(
         payData: PaymentDataModel(
@@ -244,21 +273,21 @@ class PaymentApiRepo {
     required String paymentId,
   }) async {
     try {
-      final response = await http.post(
-        _uri('/payments/confirm'),
-        headers: await _headers(json: true),
-        body: jsonEncode({
+      final response = await _dio.post<dynamic>(
+        '/payments/confirm',
+        data: {
           'userId': userId,
           'paymentId': paymentId,
           ..._debugField(),
-        }),
+        },
+        options: Options(headers: _headers(json: true)),
       );
-      appLog('confirmPayment HTTP ${response.statusCode}', name: 'payments.client');
-      if (response.statusCode < 200 || response.statusCode > 299) {
-        _logHttpError('confirmPayment', response);
+      appLog('confirmPayment HTTP ${_status(response)}', name: 'payments.client');
+      if (_status(response) < 200 || _status(response) > 299) {
+        _logHttpError('confirmPayment', _status(response), _data(response));
         return null;
       }
-      final map = jsonDecode(response.body) as Map<String, dynamic>;
+      final map = _asMap(_data(response));
       _logServerTrace('confirmPayment', map);
       final status = StatusPayModel(
         succes: map['success'] == true,
@@ -288,17 +317,17 @@ class PaymentApiRepo {
     required String userId,
   }) async {
     try {
-      final response = await http.post(
-        _uri('/payments/cancel'),
-        headers: await _headers(json: true),
-        body: jsonEncode({
+      final response = await _dio.post<dynamic>(
+        '/payments/cancel',
+        data: {
           'userId': userId,
           ..._debugField(),
-        }),
+        },
+        options: Options(headers: _headers(json: true)),
       );
-      appLog('cancelSubscription HTTP ${response.statusCode}', name: 'payments.client');
-      if (response.statusCode < 200 || response.statusCode > 299) {
-        _logHttpError('cancelSubscription', response);
+      appLog('cancelSubscription HTTP ${_status(response)}', name: 'payments.client');
+      if (_status(response) < 200 || _status(response) > 299) {
+        _logHttpError('cancelSubscription', _status(response), _data(response));
         return const CancelSubscriptionResult(
           success: false,
           refundAmount: 0,
@@ -306,7 +335,7 @@ class PaymentApiRepo {
           errorCode: 'HTTP_ERROR',
         );
       }
-      final map = jsonDecode(response.body) as Map<String, dynamic>;
+      final map = _asMap(_data(response));
       _logServerTrace('cancelSubscription', map);
       return CancelSubscriptionResult(
         success: map['success'] == true,
@@ -332,16 +361,17 @@ class PaymentApiRepo {
   }) async {
     try {
       return await _withRetry(() async {
-        final response = await http.get(
-          _uri('/payments/subscription/$userId', _debugQuery()),
-          headers: await _headers(),
+        final response = await _dio.get<dynamic>(
+          '/payments/subscription/$userId',
+          queryParameters: _debugQuery(),
+          options: Options(headers: _headers()),
         );
-        appLog('syncSubscription HTTP ${response.statusCode}', name: 'payments.client');
-        if (response.statusCode < 200 || response.statusCode > 299) {
-          _logHttpError('syncSubscription', response);
+        appLog('syncSubscription HTTP ${_status(response)}', name: 'payments.client');
+        if (_status(response) < 200 || _status(response) > 299) {
+          _logHttpError('syncSubscription', _status(response), _data(response));
           return null;
         }
-        final map = jsonDecode(response.body) as Map<String, dynamic>;
+        final map = _asMap(_data(response));
         _logServerTrace('syncSubscription', map);
         return SubscriptionSyncResult(
           active: map['active'] == true,

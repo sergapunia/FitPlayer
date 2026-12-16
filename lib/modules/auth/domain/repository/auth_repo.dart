@@ -20,7 +20,7 @@ class AuthRepo {
         await setNewUserToDatabase(cred.user!.email!, cred.user!.uid);
         log('Users doc created for ${cred.user!.uid}');
       } catch (e) {
-        // Auth без Users → sync/оплата ломаются. Откатываем Auth.
+
         log('Firestore Users create failed, deleting Auth user: $e');
         try {
           await cred.user!.delete();
@@ -33,7 +33,7 @@ class AuthRepo {
         await FirebaseAuthService.shared.sendEmailVerification();
       } on FirebaseAuthException catch (e) {
         log('sendEmailVerification failed: ${e.code}');
-        // Аккаунт создан — пусть пользователь запросит письмо снова.
+
       }
       return 'verify-email-sent';
     } on FirebaseAuthException catch (e) {
@@ -99,8 +99,8 @@ class AuthRepo {
       ...user.toMap(),
       'createDate': FieldValue.serverTimestamp(),
     });
-    // serverTimestamp может быть null в локальном снимке сразу после set —
-    // get с сервера даёт стабильный createDate для Demo.
+
+
     DocumentSnapshot doc;
     try {
       doc = await ref.get(const GetOptions(source: Source.server));
@@ -142,7 +142,7 @@ class AuthRepo {
       SetOptions(merge: true),
     );
   }
-  
+
   static Future<bool> deleteUser(
     String id,
     String email,

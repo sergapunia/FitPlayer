@@ -38,10 +38,8 @@ MAX_RENEW_ATTEMPTS = 3
 DAY_MS = 24 * 60 * 60 * 1000
 _renew_in_flight: set[str] = set()
 
-
 def _is_manual_payment_id(payment_id: str) -> bool:
     return (payment_id or "").startswith("manual_")
-
 
 class PaymentService:
     def __init__(
@@ -53,7 +51,7 @@ class PaymentService:
         self._firebase = firebase or FirebasePaymentRepository()
 
     def _notification_url(self) -> Optional[str]:
-        # Совместимость со старыми деплоями, где в Settings ещё нет public_base_url.
+
         base = str(getattr(settings, "public_base_url", "") or "").strip().rstrip("/")
         if not base:
             return None
@@ -78,7 +76,7 @@ class PaymentService:
             )
         applied: Optional[SubscriptionData] = None
         for pending in pendings[:limit]:
-            # Не трогаем слишком старые pending (> 7 суток).
+
             age_ms = int(time.time() * 1000) - int(pending.created_at_ms or 0)
             if age_ms > 7 * DAY_MS:
                 continue
@@ -129,11 +127,11 @@ class PaymentService:
         )
         if not payment_id:
             trace.error("missing_payment_id", "В notification нет PaymentId")
-            return {"Success": True}  # Tinkoff ждёт Success=true чтобы не ретраить вечно
+            return {"Success": True}
 
         pending = self._firebase.get_pending_payment(payment_id)
         is_debug = pending.is_debug if pending is not None else False
-        # Пробуем оба терминала, если pending нет / token не сошёлся.
+
         token_ok = self._tinkoff.verify_notification_token(payload, is_debug=is_debug)
         if not token_ok and pending is None:
             token_ok = self._tinkoff.verify_notification_token(payload, is_debug=not is_debug)
@@ -141,7 +139,7 @@ class PaymentService:
                 is_debug = not is_debug
         if not token_ok:
             trace.error("bad_token", "Невалидный Token notification")
-            # Всё равно отвечаем Success, но не применяем — иначе Tinkoff будет долбить.
+
             return {"Success": True}
 
         trace.update_details(isDebug=is_debug, tinkoffMode="test" if is_debug else "prod")
@@ -152,7 +150,7 @@ class PaymentService:
         if status == "CONFIRMED":
             user_id = pending.user_id if pending is not None else ""
             if not user_id:
-                # Fallback: CustomerKey часто = userId
+
                 user_id = str(payload.get("CustomerKey", "") or "")
             if not user_id:
                 trace.error("no_user", "Не удалось определить userId для notification")
@@ -179,7 +177,7 @@ class PaymentService:
                     userId=user_id,
                 )
             else:
-                # Возможно pending уже удалён — дожимаем через GetState/confirm.
+
                 result = await self.confirm_payment(
                     user_id=user_id,
                     payment_id=payment_id,
@@ -239,8 +237,8 @@ class PaymentService:
         amount = _as_int(plan.get("amount"))
         duration_days = _as_int(plan.get("durationDays"))
 
-        # Длительность с фронта принимаем только в debug (test-терминал).
-        # На проде всегда период из тарифа Firebase (обычно месяц).
+
+
         effective_duration_ms = 0
         if duration_ms is not None and duration_ms > 0:
             if is_debug:
@@ -428,7 +426,7 @@ class PaymentService:
         is_debug: bool = False,
     ) -> PaymentStatusResponse:
         pending = self._firebase.get_pending_payment(payment_id)
-        # Терминал из pending важнее флага клиента (чтобы confirm совпал с init)
+
         effective_debug = pending.is_debug if pending is not None else is_debug
         trace = OperationTrace(
             "confirm_payment",
@@ -679,7 +677,7 @@ class PaymentService:
                 details=trace.details,
             )
 
-        # Терминал из подписки важнее флага клиента
+
         effective_debug = subscription.is_debug if subscription else is_debug
         trace.update_details(isDebug=effective_debug, tinkoffMode="test" if effective_debug else "prod")
 
@@ -778,9 +776,9 @@ class PaymentService:
 
         subscription = self._firebase.parse_subscription(user, fallback_user_id=user_id)
         now_ms = int(time.time() * 1000)
-        # Pending дожимаем только если подписки нет/истекла.
-        # Активным юзерам на каждый open/resume не нужен query PendingPayments
-        # (клиент уже делает confirm через PendingPaymentStore).
+
+
+
         needs_pending = subscription is None or subscription.date_end <= now_ms
         if needs_pending:
             pending_applied = await self._finalize_pending_for_user(
@@ -839,8 +837,8 @@ class PaymentService:
                         details=trace.details,
                     )
 
-                # Как в process_subscription_cycle: не чистим сразу,
-                # пока не исчерпан лимит попыток и есть rebillId.
+
+
                 latest = self._firebase.parse_subscription(
                     self._firebase.get_user(user_id) or {},
                     fallback_user_id=user_id,

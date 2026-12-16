@@ -1,4 +1,4 @@
-/// Barrel export for Soft UI Kit.
+
 library;
 
 export 'package:fitplayer_flutter/core/ui_kit/app_colors.dart';

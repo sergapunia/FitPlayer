@@ -1,7 +1,6 @@
 import 'package:fitplayer_flutter/modules/play_lists/domain/models/playlist_model.dart';
 import 'package:fitplayer_flutter/modules/play_lists/domain/models/track_in_playlist.dart';
 
-/// Правило: в плейлист можно добавить трек только той же программы.
 class PlaylistTrackValidationService {
   const PlaylistTrackValidationService();
 

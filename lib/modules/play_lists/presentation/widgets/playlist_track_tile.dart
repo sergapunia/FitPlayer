@@ -7,7 +7,6 @@ import 'package:fitplayer_flutter/modules/play_lists/domain/models/track_in_play
 import 'package:fitplayer_flutter/modules/play_lists/domain/services/playlist_yandex_path.dart';
 import 'package:flutter/material.dart';
 
-/// Строка трека в «Моём» плейлисте: локальный файл или ещё не скачанный.
 class PlaylistTrackTile extends StatelessWidget {
   const PlaylistTrackTile({
     super.key,

@@ -4,7 +4,7 @@ class DiskResource {
   final String type;
   final int size;
   final DateTime modified;
-  /// URL превью из API Яндекс.Диска (если есть).
+
   final String? preview;
 
   DiskResource({

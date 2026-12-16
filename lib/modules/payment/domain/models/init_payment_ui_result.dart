@@ -1,4 +1,4 @@
-/// Результат init оплаты для presentation-слоя (SnackBar / WebView).
+
 enum InitPaymentUiAction {
   notAuthorized,
   paymentError,

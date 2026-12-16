@@ -6,7 +6,6 @@ import 'package:fitplayer_flutter/modules/play_lists/domain/models/playlist_prog
 import 'package:fitplayer_flutter/modules/play_lists/domain/models/track_in_playlist.dart';
 import 'package:fitplayer_flutter/modules/play_lists/domain/services/playlist_yandex_path.dart';
 
-/// Обложка плейлиста = обложка папки программы, как у каталога.
 class PlaylistProgramCoverService {
   const PlaylistProgramCoverService();
 

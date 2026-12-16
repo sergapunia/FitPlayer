@@ -4,7 +4,6 @@ import 'package:fitplayer_flutter/core/ui_kit/app_radii.dart';
 import 'package:fitplayer_flutter/core/ui_kit/app_spacing.dart';
 import 'package:flutter/material.dart';
 
-/// Единые уведомления сверху экрана.
 abstract final class AppSnack {
   static const duration = Duration(seconds: 2);
 

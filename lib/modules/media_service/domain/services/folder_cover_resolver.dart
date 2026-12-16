@@ -2,7 +2,6 @@ import 'package:fitplayer_flutter/core/domain/models/disk_resource.dart';
 import 'package:fitplayer_flutter/modules/media_service/domain/services/cover_art_cache.dart';
 import 'package:fitplayer_flutter/modules/media_service/domain/services/folder_cover_picker.dart';
 
-/// Результат поиска обложки папки: URL и откуда он взят.
 class FolderCoverResolution {
   final String? url;
   final String source;
@@ -12,7 +11,6 @@ class FolderCoverResolution {
   bool get hasImage => url != null && url!.isNotEmpty;
 }
 
-/// Чистый резолв превью папки по листингу — без сети и диска.
 class FolderCoverResolver {
   const FolderCoverResolver({this.picker = const FolderCoverPicker()});
 

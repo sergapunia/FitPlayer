@@ -6,7 +6,6 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
-/// Журнал текущей сессии приложения для отправки разработчикам.
 class SessionLogService {
   SessionLogService._();
   static final SessionLogService instance = SessionLogService._();
@@ -19,10 +18,10 @@ class SessionLogService {
   static const int _maxBufferedLines = 20000;
   DebugPrintCallback? _previousDebugPrint;
 
-  /// Не триггерить авто-репорт на собственные логи отправки.
+
   bool _suppressAutoReport = false;
 
-  /// Колбэк на критические ошибки (автоотправка в TG). Вешается из bootstrap.
+
   void Function(String reason)? onCriticalError;
 
   File? get logFile => _file;
@@ -34,7 +33,7 @@ class SessionLogService {
     final dir = await getApplicationDocumentsDirectory();
     _file = File('${dir.path}/session_logs.txt');
 
-    // Новая сессия: буфер — источник истины для экспорта в TG.
+
     final header =
         '=== Fit Player session start ${DateTime.now().toIso8601String()} ===';
     _buffer
@@ -124,7 +123,7 @@ class SessionLogService {
     try {
       _sink?.writeln(text);
     } catch (_) {
-      // ignore IO issues during shutdown
+
     }
 
     if (!_suppressAutoReport &&
@@ -135,7 +134,7 @@ class SessionLogService {
     }
   }
 
-  /// Вызывать вокруг отправки отчёта, чтобы не зациклить авто-репорт.
+
   Future<T> runWithoutAutoReport<T>(Future<T> Function() action) async {
     _suppressAutoReport = true;
     try {
@@ -156,7 +155,7 @@ class SessionLogService {
     return '';
   }
 
-  /// Снимок логов: буфер сессии (все appLog/log/print/ошибки), не только файл.
+
   Future<List<int>> snapshotUtf8Bytes() async {
     if (!_initialized) await init();
     await _sink?.flush();
@@ -194,7 +193,6 @@ class SessionLogService {
   }
 }
 
-/// Единая точка логирования приложения + запись в session txt.
 void appLog(
   String message, {
   String name = 'app',

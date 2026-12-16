@@ -45,7 +45,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
     );
   }
 
-  /// Чистая форма входа: незавершённую verify-сессию сбрасываем.
+
   Future<void> resetToCredentialsForm() async {
     final user = FirebaseAuth.instance.currentUser;
     if (user != null && !user.emailVerified) {
@@ -98,8 +98,8 @@ class AuthNotifier extends StateNotifier<AuthState> {
       return false;
     }
     if (code == 'verify-email-sent') {
-      // false = не уходим на главный экран; ждём подтверждения почты.
-      // Это успех регистрации, не «Result auth failed».
+
+
       state = state.copyWith(
         awaitingEmailVerification: true,
         verificationJustSent: true,
@@ -177,7 +177,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
     await ref.read(premiumProvider.notifier).init();
   }
 
-  /// true = есть ошибка валидации (не вызывать Firebase).
+
   bool _validateCredentials(
     String email,
     String password, {

@@ -14,8 +14,8 @@ class PremiumItem {
     required this.durationDays,
   });
 
-  /// Последний резерв, если Firestore и API не отдали тарифы.
-  /// id — реальные документы коллекции Subscriptions.
+
+
   static List<PremiumItem> fallbackCatalog() => [
         PremiumItem(
           id: 'NsycKuSZi0R1AkofknST',
@@ -72,7 +72,7 @@ class PremiumItem {
     );
   }
 
-  /// Один битый документ не должен ронять весь каталог.
+
   static PremiumItem? tryFromMap(
     Map<String, dynamic>? map, {
     String? documentId,

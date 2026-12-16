@@ -63,10 +63,10 @@ class AudioPlayerController extends StateNotifier<AudioPlayerState> {
       _syncUiFromIndex(index);
     });
 
-    // Автопереход трека (не seek) — пауза между треками.
-    // seekToNext с экрана блокировки идёт как seek → без задержки.
-    // Важно: не вызывать pause() синхронно из этого стрима —
-    // just_audio/rxdart Subject ещё «firing» → Bad state.
+
+
+
+
     _discontinuitySub = _player.positionDiscontinuityStream.listen((event) {
       if (event.reason != PositionDiscontinuityReason.autoAdvance) return;
       if (_startingGap || state.isInterTrackDelay) return;
@@ -82,7 +82,7 @@ class AudioPlayerController extends StateNotifier<AudioPlayerState> {
     if (_playlist.isEmpty || index < 0 || index >= _playlist.length) return;
     final track = _playlist[index];
     if (state.isInterTrackDelay) {
-      // Во время паузы показываем следующий трек.
+
       state = state.copyWith(
         trackTitle: track.title,
         programLabel: track.programLabel,
@@ -213,7 +213,7 @@ class AudioPlayerController extends StateNotifier<AudioPlayerState> {
     );
   }
 
-  /// Очередь через ConcatenatingAudioSource — нужен для next/prev на lock screen.
+
   Future<void> _playPlaylist(int startIndex, int gen) async {
     if (_playlist.isEmpty) return;
     try {
@@ -278,7 +278,7 @@ class AudioPlayerController extends StateNotifier<AudioPlayerState> {
     if (_startingGap || state.isInterTrackDelay) return;
     _startingGap = true;
     try {
-      // Ещё один тик — страховка от реентрантного pause().
+
       await Future<void>.delayed(Duration.zero);
       if (!state.isInterTrackDelay) {
         try {
@@ -327,7 +327,7 @@ class AudioPlayerController extends StateNotifier<AudioPlayerState> {
     }
   }
 
-  /// Досрочный пропуск паузы — трек уже выбран плеером.
+
   Future<void> skipInterTrackDelay() async {
     await _cancelGap();
     await _player.play();
@@ -342,7 +342,7 @@ class AudioPlayerController extends StateNotifier<AudioPlayerState> {
     state = state.copyWith(isShuffle: enabled);
   }
 
-  /// off → all → one → off
+
   Future<void> cycleLoopMode() async {
     final next = switch (state.loopMode) {
       LoopMode.off => LoopMode.all,
@@ -359,7 +359,7 @@ class AudioPlayerController extends StateNotifier<AudioPlayerState> {
   }) async {
     if (resources.isEmpty) return [];
     final prefer = preferIndex.clamp(0, resources.length - 1);
-    // Сначала выбранный трек — прогревает шаринг обложки папки.
+
     final preferred = await _getTrackYandex(resources[prefer]);
     final others = await Future.wait([
       for (var i = 0; i < resources.length; i++)

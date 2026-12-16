@@ -14,7 +14,6 @@ String formatVideoTime(Duration d) {
   return '${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
 }
 
-/// Полоса прогресса: фон → буфер → проиграно + thumb.
 class VideoBufferedProgressBar extends ConsumerWidget {
   const VideoBufferedProgressBar({
     super.key,
@@ -69,7 +68,6 @@ class VideoBufferedProgressBar extends ConsumerWidget {
   }
 }
 
-/// Кнопки −15 / play / +15.
 class VideoTransportControls extends ConsumerWidget {
   const VideoTransportControls({
     super.key,
@@ -135,7 +133,6 @@ class VideoTransportControls extends ConsumerWidget {
   }
 }
 
-/// Двойной тап: −15 / +15. Одиночный — колбэк (показать панель и т.п.).
 class VideoDoubleTapSeekLayer extends ConsumerWidget {
   const VideoDoubleTapSeekLayer({
     super.key,
@@ -175,7 +172,6 @@ class VideoDoubleTapSeekLayer extends ConsumerWidget {
   }
 }
 
-/// Центральный лоадер поверх видео.
 class VideoLoadingOverlay extends StatelessWidget {
   const VideoLoadingOverlay({super.key});
 

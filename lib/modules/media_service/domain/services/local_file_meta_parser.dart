@@ -1,6 +1,5 @@
 import 'dart:io';
 
-/// Парсинг sidecar `.meta.json` для локальных файлов.
 class LocalFileMetaParser {
   const LocalFileMetaParser();
 

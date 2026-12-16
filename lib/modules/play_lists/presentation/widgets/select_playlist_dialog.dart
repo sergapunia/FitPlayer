@@ -12,10 +12,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class SelectPlaylistDialog extends ConsumerStatefulWidget {
-  /// Скачать с Диска и добавить в выбранные плейлисты.
+
   const SelectPlaylistDialog({super.key, required this.resourse}) : track = null;
 
-  /// Уже скачанный трек — только членство в плейлистах.
+
   const SelectPlaylistDialog.forLocalTrack({
     super.key,
     required this.track,
@@ -70,7 +70,7 @@ class _SelectPlaylistDialogState extends ConsumerState<SelectPlaylistDialog> {
 
     Navigator.pop(context);
 
-    // Скачивание в фоне — прогресс сверху, как у видео.
+
     Future<void>(() async {
       final result = await downloadNotifier.startDownloadYandex(resource);
       if (result.outcome == DownloadYandexOutcome.success) {
@@ -96,7 +96,7 @@ class _SelectPlaylistDialogState extends ConsumerState<SelectPlaylistDialog> {
       Navigator.pop(context);
       await playlistNotifier.syncTrackInPlaylists(track, ids);
     } catch (_) {
-      // уже закрыли диалог
+
     }
   }
 

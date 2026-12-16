@@ -1,7 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fitplayer_flutter/modules/payment/domain/models/premium_item.dart';
 
-/// Firestore-каталог тарифов и список админов.
 class SubscriptionCatalogRepo {
   final FirebaseFirestore _firestore;
 

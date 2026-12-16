@@ -1,4 +1,4 @@
-/// Переключатель Яндекс / Mail / Авто: локальный debug или админ приложения.
+
 class CloudSourceSwitchAccess {
   const CloudSourceSwitchAccess();
 

@@ -3,7 +3,6 @@ import 'package:fitplayer_flutter/core/ui_kit/app_spacing.dart';
 import 'package:fitplayer_flutter/core/ui_kit/app_typography.dart';
 import 'package:flutter/material.dart';
 
-/// Template header: leading | centered title | trailing.
 class AppHeaderBar extends StatelessWidget {
   const AppHeaderBar({
     super.key,

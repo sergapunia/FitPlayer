@@ -1,7 +1,6 @@
 import 'package:fitplayer_flutter/core/ui_kit/ui_kit.dart';
 import 'package:flutter/material.dart';
 
-/// Маленький бейдж в правом верхнем углу карточки («Новое»).
 class FolderCornerBadge extends StatelessWidget {
   const FolderCornerBadge({
     super.key,

@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:io';
 
-/// Повтор сетевых запросов к облакам при 429/5xx/таймауте.
 class CloudRequestRetry {
   static const int defaultAttempts = 4;
   static const Duration defaultDelay = Duration(milliseconds: 400);

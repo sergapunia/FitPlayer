@@ -9,8 +9,6 @@ import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
-/// Достаёт встроенную обложку из метаданных аудио.
-/// Remote — ограниченный параллелизм, кэш на диск, шаринг внутри папки.
 class EmbeddedCoverService {
   EmbeddedCoverService._();
   static final EmbeddedCoverService instance = EmbeddedCoverService._();
@@ -20,7 +18,7 @@ class EmbeddedCoverService {
 
   final Map<String, Uint8List?> _memory = {};
   final Map<String, Future<Uint8List?>> _inFlight = {};
-  /// Одна обложка альбома на папку (у LM часто одинаковая во всех треках).
+
   final Map<String, Uint8List> _artByFolder = {};
   int _remoteActive = 0;
   final List<Completer<void>> _remoteWaiters = [];
@@ -82,7 +80,7 @@ class EmbeddedCoverService {
     if (!next.isCompleted) next.complete();
   }
 
-  /// После появления обложки папки будим ВСЕХ — иначе часть зависает в очереди.
+
   void _wakeAllWaiters() {
     if (_remoteWaiters.isEmpty) return;
     final list = List<Completer<void>>.from(_remoteWaiters);
@@ -100,7 +98,7 @@ class EmbeddedCoverService {
     }
   }
 
-  /// Уже известная обложка папки (после загрузки любого трека из неё).
+
   Uint8List? peekFolderArt(String folderPath) {
     final key = folderPath.endsWith('/')
         ? folderPath.substring(0, folderPath.length - 1)
@@ -132,7 +130,7 @@ class EmbeddedCoverService {
     if (_memory.containsKey(key)) {
       final cached = _memory[key];
       if (cached != null) return Future.value(cached);
-      // null в памяти — всё равно пробуем шаринг папки.
+
       if (key.startsWith('disk:')) {
         final shared = _artByFolder[_folderOf(key)];
         if (shared != null) {
@@ -164,7 +162,7 @@ class EmbeddedCoverService {
             return bytes;
           }
         }
-        // Ещё раз шаринг — сосед мог успеть, пока читали диск.
+
         if (key.startsWith('disk:')) {
           final shared = _artByFolder[_folderOf(key)];
           if (shared != null) {
@@ -178,7 +176,7 @@ class EmbeddedCoverService {
           _memory[key] = bytes;
           await disk.writeAsBytes(bytes, flush: true);
         }
-        // null для disk: не кэшируем в памяти — иначе вечный «нет обложки».
+
         return bytes;
       } catch (e, st) {
         log(

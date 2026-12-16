@@ -8,7 +8,7 @@ class UserModel {
   final String email;
   final Timestamp? createDate;
   final SubscriptionUserModel? subscription;
-  /// Ник Telegram в формате `@username`, пусто если не указан.
+
   final String? telegramNick;
 
   UserModel({
@@ -23,7 +23,7 @@ class UserModel {
     return t.isNotEmpty && t != '@';
   }
 
-  /// Нормализация ввода: пусто или `@username`.
+
   static String normalizeTelegramNick(String raw) {
     var t = raw.trim();
     if (t.isEmpty) return '';

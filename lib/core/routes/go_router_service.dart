@@ -36,7 +36,7 @@ final GoRouter router = GoRouter(
     if (!isAuthScreen && isUser == null) {
       return "/auth";
     } else if (isAuthScreen && isUser != null) {
-      // После регистрации ждём confirm на /auth — не редиректим в приложение.
+
       final awaitingVerify =
           container.read(authProvider).awaitingEmailVerification;
       if (!awaitingVerify) {
@@ -93,7 +93,7 @@ StatefulShellBranch playlistBranch = StatefulShellBranch(
       builder: (context, state) => OnlyPlaylistscreen(),
     ),
 
-    // payStatus
+
   ],
 );
 StatefulShellBranch localBranch = StatefulShellBranch(

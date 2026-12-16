@@ -15,7 +15,7 @@ class CustomBottomBar extends ConsumerStatefulWidget {
     this.flattenTop = false,
   });
   final StatefulNavigationShell shell;
-  /// Когда поверх виден mini-player — без верхних скруглений.
+
   final bool flattenTop;
   @override
   ConsumerState<ConsumerStatefulWidget> createState() =>

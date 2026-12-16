@@ -321,8 +321,8 @@ class CloudStorageRepository {
       return [_providerOf(forced)];
     }
 
-    // Auto: всегда Яндекс, затем Mail. 404 на одном диске — не повод
-    // уходить в Mail-first: иначе пропадают превью и структура.
+
+
     final primaryReady = await _primary.isAvailable();
     final fallbackReady = await _fallback.isAvailable();
     final list = <CloudStorageProvider>[];

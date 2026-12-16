@@ -60,7 +60,7 @@ class _MainTabScreenState extends ConsumerState<MainTabScreen> {
     return false;
   }
 
-  /// Системная «Назад»: плеер → маршрут → папка; иначе свернуть приложение.
+
   void _onSystemBack() {
     final player = ref.read(audioPlayerProvider);
     if (player.isExpanded) {
@@ -86,10 +86,10 @@ class _MainTabScreenState extends ConsumerState<MainTabScreen> {
   @override
   Widget build(BuildContext context) {
     final premium = ref.watch(premiumProvider);
-    // Полный режим (не «сырой» isRu): учитывает is_examination.
+
     final isFullAccess = ref.watch(isVisiblePremiumProvider);
     final player = ref.watch(audioPlayerProvider);
-    // Следим за стеками папок, чтобы canPop обновлялся.
+
     ref.watch(yandexDiscState);
     ref.watch(localFilesProvider);
     GoRouterState.of(context).matchedLocation;
@@ -146,13 +146,13 @@ class _MainTabScreenState extends ConsumerState<MainTabScreen> {
     required bool isActive,
     required bool isLoading,
   }) {
-    // Лоадер только при самом первом определении подписки,
-    // чтобы resume/синк не размонтировали уже открытый контент.
+
+
     if (isFullAccess && isLoading && !isActive) {
       return const Expanded(child: Center(child: CircularProgressIndicator()));
     }
-    // Review (не РФ + проверка вкл): контент без подписки.
-    // Полный режим: нужен активный premium/demo.
+
+
     return isActive || !isFullAccess
         ? Expanded(
           child: Stack(

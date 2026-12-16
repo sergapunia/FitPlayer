@@ -45,7 +45,7 @@ class MultiDownloadNotifier
   final Set<String> _cancelled = {};
   final Map<String, Future<DownloadYandexResult>> _inFlight = {};
 
-  /// Ключ — путь на Я.Диске. Повторный вызов ждёт тот же Future.
+
   Future<DownloadYandexResult> startDownloadYandex(
     DiskResource file, {
     bool refreshLocalList = true,
@@ -134,7 +134,7 @@ class MultiDownloadNotifier
     return result;
   }
 
-  /// Отмена активной загрузки по пути Я.Диска или имени файла.
+
   void cancelDownload(String keyOrName) {
     String? key;
     if (state.containsKey(keyOrName)) {

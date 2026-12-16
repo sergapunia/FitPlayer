@@ -12,7 +12,6 @@ from payments.domain.repository.ssl_trust import ssl_verify_path
 
 logger = logging.getLogger(__name__)
 
-
 class TinkoffRepository:
     """Прямые вызовы Tinkoff Acquiring API. Терминал выбирается per-request через is_debug."""
 

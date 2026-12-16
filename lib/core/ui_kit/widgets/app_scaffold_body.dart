@@ -2,7 +2,6 @@ import 'package:fitplayer_flutter/core/ui_kit/app_colors.dart';
 import 'package:fitplayer_flutter/core/ui_kit/app_spacing.dart';
 import 'package:flutter/material.dart';
 
-/// Soft background scaffold content wrapper.
 class AppScaffoldBody extends StatelessWidget {
   const AppScaffoldBody({
     super.key,

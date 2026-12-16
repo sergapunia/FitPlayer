@@ -1,4 +1,4 @@
-/// Готовый файл: есть байты и (если известен) совпал ожидаемый размер.
+
 class DownloadCompletion {
   const DownloadCompletion();
 
@@ -22,7 +22,7 @@ class DownloadCompletion {
     return true;
   }
 
-  /// 206: Content-Length — остаток; полный размер = уже скачанное + остаток.
+
   int totalKnown({
     required bool isPartial,
     required int resumeFrom,

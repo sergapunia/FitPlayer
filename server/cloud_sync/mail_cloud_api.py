@@ -9,7 +9,6 @@ import httpx
 from cloud_sync.config import CloudSyncConfig
 from cloud_sync.sync_logger import SyncLogger
 
-
 class MailCloudApiClient:
     """Upload через Cloud API v2 (нужен обычный пароль аккаунта, не app-password)."""
 
@@ -40,7 +39,7 @@ class MailCloudApiClient:
         )
         if r.status_code >= 400:
             raise RuntimeError(f"Mail auth HTTP {r.status_code}")
-        # csrf
+
         csrf = self._client.get("https://cloud.mail.ru/api/v2/tokens/csrf")
         if csrf.status_code != 200:
             raise RuntimeError(f"csrf HTTP {csrf.status_code}: {csrf.text[:200]}")
@@ -48,7 +47,7 @@ class MailCloudApiClient:
         token = (body.get("body") or {}).get("token") if isinstance(body.get("body"), dict) else None
         token = token or body.get("token")
         if not token:
-            # иногда token прямо в html страницы
+
             page = self._client.get("https://cloud.mail.ru/")
             m = re.search(r'"csrf"|"token"\s*:\s*"([^"]+)"', page.text)
             if not m:
@@ -73,7 +72,7 @@ class MailCloudApiClient:
         self.ensure_session()
         assert self._upload_url and self._csrf
         size = local_file.stat().st_size
-        # Mail hash: sha1 of file (rclone uses special hash; API upload returns hash)
+
         with local_file.open("rb") as fh:
             put = self._client.put(
                 self._upload_url,
@@ -87,7 +86,7 @@ class MailCloudApiClient:
             )
         file_hash = put.text.strip().strip('"')
         if not file_hash or len(file_hash) < 20:
-            # fallback local sha1 — иногда API ждёт его
+
             file_hash = hashlib.sha1(local_file.read_bytes()).hexdigest()
         home = "/" + relative_path.strip("/")
         add = self._client.post(

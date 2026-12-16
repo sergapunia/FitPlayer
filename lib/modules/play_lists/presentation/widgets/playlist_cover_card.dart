@@ -6,7 +6,6 @@ import 'package:fitplayer_flutter/modules/play_lists/domain/models/playlist_mode
 import 'package:fitplayer_flutter/modules/play_lists/domain/services/playlist_program_cover_service.dart';
 import 'package:flutter/material.dart';
 
-/// Превью плейлиста: название и иконки лежат на картинке.
 class PlaylistCoverCard extends StatelessWidget {
   const PlaylistCoverCard({
     super.key,

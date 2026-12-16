@@ -14,7 +14,7 @@ class PlaylistModel {
   final int updatedAtMs;
   final bool likedByMe;
   final bool savedByMe;
-  /// Id публичного оригинала, если плейлист импортирован из публичных.
+
   final String? sourcePublicId;
 
   PlaylistModel({
@@ -75,7 +75,7 @@ class PlaylistModel {
     };
   }
 
-  /// Документ Firestore `PublicPlaylists/{id}`.
+
   Map<String, dynamic> toFirestorePublic({
     required String ownerId,
     required String ownerName,

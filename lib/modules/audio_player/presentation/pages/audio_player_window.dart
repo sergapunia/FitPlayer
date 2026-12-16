@@ -7,7 +7,6 @@ import 'package:fitplayer_flutter/modules/media_service/presentation/widgets/yan
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Компактная нижняя панель плеера (full-width, только верхние скругления).
 class AudioPlayerWindow extends ConsumerStatefulWidget {
   const AudioPlayerWindow({super.key});
 
@@ -21,7 +20,7 @@ class _AudioPlayerWindowState extends ConsumerState<AudioPlayerWindow> {
   Widget build(BuildContext context) {
     final state = ref.watch(audioPlayerProvider);
     final controller = ref.read(audioPlayerProvider.notifier);
-    // Зависимость от темы — мгновенный rebuild палитры панели.
+
     Theme.of(context).brightness;
 
     if ((!state.isTrackView && !state.isLoad) || state.isExpanded) {

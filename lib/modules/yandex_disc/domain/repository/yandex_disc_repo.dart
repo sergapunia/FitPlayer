@@ -2,7 +2,6 @@ import 'package:fitplayer_flutter/core/domain/models/disk_info.dart';
 import 'package:fitplayer_flutter/core/domain/models/disk_resource.dart';
 import 'package:fitplayer_flutter/modules/yandex_disc/domain/repository/yandex_disk_api.dart';
 
-/// Обёртка над [YandexDiskAPI] для слоя repository.
 class YandexDiscRepository {
   final YandexDiskAPI _api;
 

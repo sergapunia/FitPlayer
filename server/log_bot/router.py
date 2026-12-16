@@ -15,7 +15,6 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/support", tags=["support"])
 
-
 @router.post("/report")
 async def report_problem(
     request: Request,
@@ -40,7 +39,7 @@ async def report_problem(
         )
     try:
         log_text = raw.decode("utf-8", errors="replace")
-    except Exception:  # noqa: BLE001
+    except Exception:
         log_text = ""
 
     client_ip = request.client.host if request.client else ""
@@ -129,13 +128,12 @@ async def report_problem(
         }
     except HTTPException:
         raise
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         logger.exception("report_problem failed")
         raise HTTPException(
             status_code=500,
             detail={"errorCode": "INTERNAL_ERROR", "message": str(exc)},
         ) from exc
-
 
 @router.get("/bot/chats", dependencies=[Depends(require_app_key)])
 async def list_bot_chats() -> dict:

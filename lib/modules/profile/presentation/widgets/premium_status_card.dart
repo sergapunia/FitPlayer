@@ -8,7 +8,6 @@ import 'package:fitplayer_flutter/modules/payment/riverpod/premium_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Карточка статуса подписки в профиле.
 class PremiumStatusCard extends ConsumerWidget {
   const PremiumStatusCard({super.key});
 
@@ -110,7 +109,7 @@ class PremiumStatusCard extends ConsumerWidget {
       );
     }
 
-    // Demo
+
     final demo = state.demoDuration!;
     return _card(
       onTap: () => toPremiumPay(context),

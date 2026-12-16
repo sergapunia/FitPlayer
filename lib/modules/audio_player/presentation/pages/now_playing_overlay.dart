@@ -8,7 +8,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:just_audio/just_audio.dart';
 
-/// Полноэкранный Now Playing поверх всего (включая bottom bar).
 class NowPlayingOverlay extends ConsumerStatefulWidget {
   const NowPlayingOverlay({super.key});
 

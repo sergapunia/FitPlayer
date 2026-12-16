@@ -32,7 +32,6 @@ _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 _DATE_RE = re.compile(r"^(\d{1,2})\.(\d{1,2})\.(\d{4})$")
 _MSK = ZoneInfo("Europe/Moscow")
 
-
 class TelegramBotService:
     def __init__(
         self,
@@ -47,7 +46,7 @@ class TelegramBotService:
         self._offset = 0
         self._poll_task: asyncio.Task | None = None
         self._stop = asyncio.Event()
-        # chat_id -> {state, user_id?, email?, plans?}
+
         self._dialogs: dict[int, dict[str, Any]] = {}
 
     @property
@@ -81,7 +80,7 @@ class TelegramBotService:
                     await self._handle_update(update)
             except asyncio.CancelledError:
                 raise
-            except Exception:  # noqa: BLE001
+            except Exception:
                 logger.exception("Telegram polling error")
                 await asyncio.sleep(3)
 
@@ -235,7 +234,7 @@ class TelegramBotService:
 
         try:
             found = self._firebase.find_user_by_email(email)
-        except Exception:  # noqa: BLE001
+        except Exception:
             logger.exception("find_user_by_email failed")
             await self.send_message(
                 chat_id=chat_id,
@@ -257,7 +256,7 @@ class TelegramBotService:
         user_id, user_data = found
         try:
             plans = self._firebase.list_subscription_plans()
-        except Exception:  # noqa: BLE001
+        except Exception:
             logger.exception("list_subscription_plans failed")
             await self.send_message(
                 chat_id=chat_id,
@@ -305,7 +304,7 @@ class TelegramBotService:
 
         try:
             found = self._firebase.find_user_by_email(email)
-        except Exception:  # noqa: BLE001
+        except Exception:
             logger.exception("find_user_by_email failed")
             await self.send_message(
                 chat_id=chat_id,
@@ -389,7 +388,7 @@ class TelegramBotService:
                 date_end_ms=parsed,
                 user_data=user_data if isinstance(user_data, dict) else None,
             )
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             logger.exception("set_subscription_end_date failed")
             await self.send_message(
                 chat_id=chat_id,
@@ -479,7 +478,7 @@ class TelegramBotService:
 
         try:
             sub = self._firebase.grant_manual_subscription(user_id=user_id, plan=plan)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             logger.exception("grant_manual_subscription failed")
             await self._answer_callback(callback_id, text="Ошибка записи")
             await self.send_message(
@@ -508,7 +507,7 @@ class TelegramBotService:
     async def _set_examination(self, chat_id: int, *, enabled: bool) -> None:
         try:
             data = self._remote_config.set_is_examination(enabled)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             logger.exception("set_is_examination failed")
             await self.send_message(
                 chat_id=chat_id,
@@ -531,7 +530,7 @@ class TelegramBotService:
     async def _send_remote_config_status(self, chat_id: int) -> None:
         try:
             data = self._remote_config.get()
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             logger.exception("get remote_config failed")
             await self.send_message(
                 chat_id=chat_id,
@@ -686,7 +685,7 @@ class TelegramBotService:
                 else:
                     failed += 1
                     errors.append(f"chat={chat_id} msg={msg} doc={doc}")
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:
                 failed += 1
                 errors.append(f"chat={chat_id} error={exc}")
                 logger.exception("broadcast to %s failed", chat_id)
@@ -704,9 +703,7 @@ class TelegramBotService:
             ),
         }
 
-
 _bot_service: TelegramBotService | None = None
-
 
 def get_bot_service() -> TelegramBotService:
     global _bot_service

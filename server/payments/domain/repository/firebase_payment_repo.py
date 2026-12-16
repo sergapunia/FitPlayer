@@ -20,7 +20,6 @@ USERS = "Users"
 SUBSCRIPTIONS = "Subscriptions"
 PENDING_PAYMENTS = "PendingPayments"
 
-
 class FirebasePaymentRepository:
     def user_exists(self, user_id: str) -> bool:
         return get_firestore().collection(USERS).document(user_id).get().exists
@@ -32,7 +31,7 @@ class FirebasePaymentRepository:
             data = doc.to_dict() or {}
             data.setdefault("id", subscription_id)
             return data
-        # Без полного stream коллекции — только точечный get.
+
         return None
 
     def list_subscription_plans(self) -> list[dict[str, Any]]:
@@ -217,7 +216,7 @@ class FirebasePaymentRepository:
 
         try:
             return bool(_acquire(db.transaction()))
-        except Exception:  # noqa: BLE001
+        except Exception:
             logger.exception("Failed to acquire renew lock user=%s", user_id)
             return False
 
@@ -299,7 +298,7 @@ class FirebasePaymentRepository:
         else:
             is_active = bool(is_active)
 
-        # Legacy без autoRenew: считаем автопродление включённым, если есть/будет rebill
+
         auto_renew = sub.get("autoRenew")
         if auto_renew is None:
             auto_renew = True

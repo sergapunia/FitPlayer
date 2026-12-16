@@ -7,7 +7,6 @@ import 'package:fitplayer_flutter/modules/profile/domain/services/telegram_nick_
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Поле ника Telegram с авто-`@` и debounce-сохранением в Firebase.
 class TelegramNickField extends ConsumerStatefulWidget {
   const TelegramNickField({super.key, this.onSaved});
 

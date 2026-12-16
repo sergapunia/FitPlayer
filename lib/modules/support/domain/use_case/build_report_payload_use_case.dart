@@ -27,7 +27,6 @@ class SupportReportPayload {
   });
 }
 
-/// Сборка полей отчёта о проблеме (без HTTP и UI).
 class BuildReportPayloadUseCase {
   const BuildReportPayloadUseCase();
 

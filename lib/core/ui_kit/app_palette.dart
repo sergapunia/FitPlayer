@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// Палитра Soft UI (светлая / тёмная).
 @immutable
 class AppPalette extends ThemeExtension<AppPalette> {
   const AppPalette({
@@ -35,7 +34,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
   final Color waveformActive;
   final Color waveformIdle;
   final Color shadow;
-  /// Фон свёрнутого плеера (серо-синий Soft UI).
+
   final Color miniPlayer;
   final Color onMiniPlayer;
   final Color onMiniPlayerMuted;

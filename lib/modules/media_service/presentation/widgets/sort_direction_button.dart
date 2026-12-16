@@ -1,7 +1,6 @@
 import 'package:fitplayer_flutter/core/ui_kit/ui_kit.dart';
 import 'package:flutter/material.dart';
 
-/// Компактная кнопка фильтра: иконка фильтра + стрелка направления сортировки.
 class SortDirectionButton extends StatelessWidget {
   const SortDirectionButton({
     super.key,

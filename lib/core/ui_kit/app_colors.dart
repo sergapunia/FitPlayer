@@ -1,8 +1,6 @@
 import 'package:fitplayer_flutter/core/ui_kit/app_palette.dart';
 import 'package:flutter/material.dart';
 
-/// Активная палитра Soft UI. Значения зависят от текущей темы
-/// (обновляются через [apply]).
 abstract final class AppColors {
   static AppPalette _active = AppPalette.light;
 

@@ -6,7 +6,6 @@ import 'package:fitplayer_flutter/core/domain/services/session_log_service.dart'
 import 'package:fitplayer_flutter/modules/support/domain/repository/support_api_repo.dart';
 import 'package:fitplayer_flutter/modules/support/domain/use_case/build_report_payload_use_case.dart';
 
-/// Автоотправка session-логов в TG при критических ошибках (без действий юзера).
 class CriticalLogReporter {
   CriticalLogReporter._();
   static final CriticalLogReporter instance = CriticalLogReporter._();
@@ -14,7 +13,7 @@ class CriticalLogReporter {
   static const Duration _cooldown = Duration(minutes: 5);
   static const Duration _debounce = Duration(seconds: 3);
 
-  /// Сетевой/медиа шум: в session-лог пишется, в TG не шлём.
+
   static final List<RegExp> _noisePatterns = [
     RegExp(r'VideoError|MediaCodecVideoRenderer|Failed to load video', caseSensitive: false),
     RegExp(r'video/avc|ExoPlaybackException|MediaCodec', caseSensitive: false),

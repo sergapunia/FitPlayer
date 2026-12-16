@@ -2,13 +2,11 @@ from __future__ import annotations
 
 from fastapi import HTTPException, Request
 
-
 def extract_bearer_token(request: Request) -> str:
     header = (request.headers.get("Authorization") or "").strip()
     if header.lower().startswith("bearer "):
         return header[7:].strip()
     return ""
-
 
 def verify_firebase_uid(id_token: str) -> str:
     from firebase_admin import auth as firebase_auth
@@ -18,7 +16,6 @@ def verify_firebase_uid(id_token: str) -> str:
     if not uid:
         raise ValueError("empty uid")
     return uid
-
 
 async def require_firebase_uid(request: Request) -> str:
     token = extract_bearer_token(request)
@@ -32,7 +29,7 @@ async def require_firebase_uid(request: Request) -> str:
         )
     try:
         return verify_firebase_uid(token)
-    except Exception:  # noqa: BLE001
+    except Exception:
         raise HTTPException(
             status_code=401,
             detail={
@@ -40,7 +37,6 @@ async def require_firebase_uid(request: Request) -> str:
                 "message": "Неверный Firebase ID token",
             },
         ) from None
-
 
 def require_matching_uid(path_user_id: str, token_uid: str) -> None:
     if path_user_id != token_uid:

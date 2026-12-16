@@ -26,7 +26,6 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/payments", tags=["payments"])
 _service = PaymentService()
 
-
 def _error_detail(
     *,
     code: str,
@@ -44,7 +43,6 @@ def _error_detail(
         "details": details or {},
     }
 
-
 def _http_from_payment_error(exc: PaymentError) -> HTTPException:
     entry = TraceLogEntry(
         level="error",
@@ -57,7 +55,6 @@ def _http_from_payment_error(exc: PaymentError) -> HTTPException:
         status_code=exc.status_code,
         detail=_error_detail(code=exc.code, message=exc.message, logs=[entry]),
     )
-
 
 @router.post("/notification")
 async def tinkoff_notification(request: Request) -> dict:
@@ -75,11 +72,11 @@ async def tinkoff_notification(request: Request) -> dict:
         else:
             form = await request.form()
             payload = {str(k): form.get(k) for k in form.keys()}
-    except Exception:  # noqa: BLE001
+    except Exception:
         logger.exception("tinkoff_notification parse failed")
         return {"Success": True}
 
-    # form values may be UploadFile-like; stringify
+
     normalized: dict = {}
     for key, value in payload.items():
         if hasattr(value, "read"):
@@ -93,10 +90,9 @@ async def tinkoff_notification(request: Request) -> dict:
     )
     try:
         return await _service.handle_tinkoff_notification(normalized)
-    except Exception:  # noqa: BLE001
+    except Exception:
         logger.exception("tinkoff_notification handler failed")
         return {"Success": True}
-
 
 @router.post(
     "/init",
@@ -115,7 +111,7 @@ async def init_payment(body: InitPaymentRequest) -> InitPaymentResponse:
         )
     except PaymentError as exc:
         raise _http_from_payment_error(exc) from exc
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         logger.exception("init_payment unexpected error")
         entry = TraceLogEntry(
             level="error",
@@ -132,7 +128,6 @@ async def init_payment(body: InitPaymentRequest) -> InitPaymentResponse:
             ),
         ) from exc
 
-
 @router.post(
     "/confirm",
     response_model=PaymentStatusResponse,
@@ -147,7 +142,7 @@ async def confirm_payment(body: ConfirmPaymentRequest) -> PaymentStatusResponse:
         )
     except PaymentError as exc:
         raise _http_from_payment_error(exc) from exc
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         logger.exception("confirm_payment unexpected error")
         entry = TraceLogEntry(
             level="error",
@@ -163,7 +158,6 @@ async def confirm_payment(body: ConfirmPaymentRequest) -> PaymentStatusResponse:
                 logs=[entry],
             ),
         ) from exc
-
 
 @router.get(
     "/status/{payment_id}",
@@ -183,7 +177,7 @@ async def payment_status(
         )
     except PaymentError as exc:
         raise _http_from_payment_error(exc) from exc
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         logger.exception("payment_status unexpected error")
         entry = TraceLogEntry(
             level="error",
@@ -200,7 +194,6 @@ async def payment_status(
             ),
         ) from exc
 
-
 @router.post(
     "/cancel",
     response_model=CancelSubscriptionResponse,
@@ -214,7 +207,7 @@ async def cancel_subscription(body: CancelSubscriptionRequest) -> CancelSubscrip
         )
     except PaymentError as exc:
         raise _http_from_payment_error(exc) from exc
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         logger.exception("cancel_subscription unexpected error")
         entry = TraceLogEntry(
             level="error",
@@ -231,7 +224,6 @@ async def cancel_subscription(body: CancelSubscriptionRequest) -> CancelSubscrip
             ),
         ) from exc
 
-
 @router.get(
     "/plans",
     response_model=SubscriptionPlansResponse,
@@ -240,7 +232,7 @@ async def cancel_subscription(body: CancelSubscriptionRequest) -> CancelSubscrip
 async def list_plans() -> SubscriptionPlansResponse:
     try:
         return _service.list_plans()
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         logger.exception("list_plans unexpected error")
         entry = TraceLogEntry(
             level="error",
@@ -256,7 +248,6 @@ async def list_plans() -> SubscriptionPlansResponse:
                 logs=[entry],
             ),
         ) from exc
-
 
 @router.get(
     "/subscription/{user_id}",
@@ -274,7 +265,7 @@ async def subscription_status(
         return await _service.sync_subscription(user_id, is_debug=is_debug)
     except PaymentError as exc:
         raise _http_from_payment_error(exc) from exc
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         logger.exception("subscription_status unexpected error")
         entry = TraceLogEntry(
             level="error",

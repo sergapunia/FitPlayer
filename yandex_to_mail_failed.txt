@@ -1,0 +1,51 @@
+
+Успешно перенесено: 5626
+Не перенесено: 8
+
+1. LM/Тренирвки/IMG_8179 (1).mov
+   Яндекс: disk:/LM1/Тренирвки/IMG_8179 (1).mov
+   Mail:   /LM/Тренирвки/IMG_8179 (1).mov
+   Размер: 1645084523 bytes
+   Mail: файла нет
+
+2. LM/Тренирвки/IMG_8233.mov
+   Яндекс: disk:/LM1/Тренирвки/IMG_8233.mov
+   Mail:   /LM/Тренирвки/IMG_8233.mov
+   Размер: 1420229969 bytes
+   Mail: файла нет
+
+3. LM2/BODYBALANCE/BODYBALANCE 90/BODYBALANCE 90.wmv
+   Яндекс: disk:/LM2/BODYBALANCE/BODYBALANCE 90/BODYBALANCE 90.wmv
+   Mail:   /LM2/BODYBALANCE/BODYBALANCE 90/BODYBALANCE 90.wmv
+   Размер: 1516941129 bytes
+   Mail: файла нет
+
+4. LM2/BODYBALANCE/BODYBALANCE 93/BB93.mp4
+   Яндекс: disk:/LM2/BODYBALANCE/BODYBALANCE 93/BB93.mp4
+   Mail:   /LM2/BODYBALANCE/BODYBALANCE 93/BB93.mp4
+   Размер: 1679560444 bytes
+   Mail: файла нет
+
+5. LM2/BODYCOMBAT/BODYCOMBAT 71/BodyCombat 71.mp4
+   Яндекс: disk:/LM2/BODYCOMBAT/BODYCOMBAT 71/BodyCombat 71.mp4
+   Mail:   /LM2/BODYCOMBAT/BODYCOMBAT 71/BodyCombat 71.mp4
+   Размер: 1931283024 bytes
+   Mail: файла нет
+
+6. LM2/BODYCOMBAT/BODYCOMBAT 76/BODYCOMBAT_76_(Source).mpg
+   Яндекс: disk:/LM2/BODYCOMBAT/BODYCOMBAT 76/BODYCOMBAT_76_(Source).mpg
+   Mail:   /LM2/BODYCOMBAT/BODYCOMBAT 76/BODYCOMBAT_76_(Source).mpg
+   Размер: 1737486336 bytes
+   Mail: файла нет
+
+7. LM2/BODYPUMP/BODYPUMP 119/BODYPUMP 119.wmv
+   Яндекс: disk:/LM2/BODYPUMP/BODYPUMP 119/BODYPUMP 119.wmv
+   Mail:   /LM2/BODYPUMP/BODYPUMP 119/BODYPUMP 119.wmv
+   Размер: 1793557597 bytes
+   Mail: файла нет
+
+8. LM2/RPM/RPM 90/RPM 90.wmv
+   Яндекс: disk:/LM2/RPM/RPM 90/RPM 90.wmv
+   Mail:   /LM2/RPM/RPM 90/RPM 90.wmv
+   Размер: 1725918381 bytes
+   Mail: файла нет

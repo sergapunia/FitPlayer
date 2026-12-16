@@ -121,7 +121,7 @@ class CoverArtCache {
     _byFolder.removeWhere((_, url) => url == null);
   }
 
-  /// Сброс памяти и диска обложек папок — для тестов «как новое устройство».
+
   Future<void> clearAll() async {
     _byFolder.clear();
     _folderInFlight.clear();

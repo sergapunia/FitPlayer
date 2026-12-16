@@ -10,7 +10,6 @@ logger = logging.getLogger(__name__)
 DATA_DIR = Path(__file__).resolve().parent / "data"
 CHATS_FILE = DATA_DIR / "chats.json"
 
-
 class ChatsStore:
     """Хранит chat_id пользователей, которые написали боту /start."""
 
@@ -23,7 +22,7 @@ class ChatsStore:
     def _read(self) -> dict[str, Any]:
         try:
             return json.loads(self._path.read_text(encoding="utf-8"))
-        except Exception:  # noqa: BLE001
+        except Exception:
             return {"chats": []}
 
     def _write(self, data: dict[str, Any]) -> None:

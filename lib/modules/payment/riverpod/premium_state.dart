@@ -13,6 +13,7 @@ import 'package:fitplayer_flutter/modules/auth/riverpod/uid_state.dart';
 import 'package:fitplayer_flutter/modules/auth/riverpod/user_info_provider.dart';
 import 'package:fitplayer_flutter/modules/payment/domain/models/premium_item.dart';
 import 'package:fitplayer_flutter/modules/payment/domain/models/subscription_user_model.dart';
+import 'package:fitplayer_flutter/core/di/app_container.dart';
 import 'package:fitplayer_flutter/modules/payment/domain/repository/payment_api_repo.dart';
 import 'package:fitplayer_flutter/modules/payment/domain/repository/subscription_catalog_repo.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -21,12 +22,15 @@ import 'package:fitplayer_flutter/modules/payment/domain/services/premium_plan_p
 import 'package:fitplayer_flutter/modules/payment/domain/services/subscription_status_service.dart';
 
 final premiumProvider = StateNotifierProvider<PremiumNotifier, PremiumState>(
-  (ref) => PremiumNotifier(ref: ref),
+  (ref) => PremiumNotifier(
+    ref: ref,
+    api: ref.watch(paymentApiRepoProvider),
+  ),
 );
 
 class PremiumNotifier extends StateNotifier<PremiumState> {
   Ref ref;
-  final PaymentApiRepo _api = PaymentApiRepo();
+  final PaymentApiRepo? _apiOverride;
   final SubscriptionCatalogRepo _catalog = SubscriptionCatalogRepo();
   final SubscriptionStatusService _status = const SubscriptionStatusService();
   int _serverRefundAmount = 0;
@@ -34,8 +38,11 @@ class PremiumNotifier extends StateNotifier<PremiumState> {
   Future<void>? _inFlight;
   Timer? _expiryTicker;
 
-  PremiumNotifier({required this.ref})
-    : super(
+  late final PaymentApiRepo _api = _apiOverride ?? PaymentApiRepo();
+
+  PremiumNotifier({required this.ref, PaymentApiRepo? api})
+    : _apiOverride = api,
+      super(
         PremiumState(
           isAdmin: false,
           premiumItems: [],
@@ -47,7 +54,7 @@ class PremiumNotifier extends StateNotifier<PremiumState> {
         ),
       );
 
-  /// Повторные вызовы (resume и т.п.) не гасят UI лоадером.
+
   Future<void> init() {
     return _inFlight ??= _initBody().whenComplete(() => _inFlight = null);
   }
@@ -88,15 +95,15 @@ class PremiumNotifier extends StateNotifier<PremiumState> {
     log('DEBUG: forcePremium — контент разблокирован');
   }
 
-  /// Сервер проверяет срок и при необходимости очищает подписку в Firebase.
+
   Future<void> _syncSubscriptionWithServer() async {
     final userId = ref.read(uidUserFirebase);
     if (userId == null) return;
     try {
       final sync = await _api.syncSubscription(userId: userId);
       if (sync == null) return;
-      // Новый пользователь: документ Users мог появиться на клиенте позже,
-      // чем первый sync — не считаем это фатальной ошибкой сессии.
+
+
       if (sync.errorCode == 'USER_NOT_FOUND') {
         log('syncSubscription: USER_NOT_FOUND (user not ready yet)');
         return;
@@ -118,7 +125,7 @@ class PremiumNotifier extends StateNotifier<PremiumState> {
           isPremium: true,
         );
       } else {
-        // Истекла, но сервер оставил запись для повтора auto-renew.
+
         state = state.copyWith(
           premiumDuration: null,
           isPremium: false,
@@ -129,7 +136,7 @@ class PremiumNotifier extends StateNotifier<PremiumState> {
     }
   }
 
-  /// Firebase Users может отставать или не распарситься — берём объект с API.
+
   Future<void> _applySyncedUser({
     required String userId,
     required SubscriptionUserModel? subscription,
@@ -197,8 +204,8 @@ class PremiumNotifier extends StateNotifier<PremiumState> {
       return;
     }
 
-    // Сервер уже подтвердил подписку (ручная выдача / sync),
-    // а Users.subscription ещё пустой — не закрываем контент.
+
+
     final kept = _status.resolvePremiumRemaining(
       localRemaining: null,
       alreadyConfirmed: state.premiumDuration,
@@ -332,7 +339,7 @@ class PremiumState {
     this.isLoading = false,
   });
 
-  /// Sentinel: отличить «не передали» от явного `null` (сброс поля).
+
   static const Object _unset = Object();
 
   PremiumState copyWith({

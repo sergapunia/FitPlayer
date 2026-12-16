@@ -80,7 +80,7 @@ class DownloaderRepository {
     return file;
   }
 
-  /// Файл уже записан стримом — только meta + File.
+
   Future<File> finalizeDownloadedFile(
     String absolutePath, {
     String? programTitle,
@@ -160,8 +160,8 @@ class DownloaderRepository {
     await pruneEmptyParents(fullDirPath);
   }
 
-  /// Удаляет пустые папки вверх от [deletedPath] до корня downloads.
-  /// Папка «пустая», если внутри нет файлов (кроме .meta.json / .partial).
+
+
   Future<void> pruneEmptyParents(String deletedPath) async {
     final baseDir = await downloadsDir();
     final baseNorm = p.normalize(baseDir.path);

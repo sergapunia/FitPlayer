@@ -11,7 +11,7 @@ class MailCloudRepository {
   final MailCloudWebDavApi _api;
   final MailCloudBrowseService _browse;
 
-  /// Только склейка параллельных запросов. Список файлов не кэшируем.
+
   final Map<String, Future<List<DiskResource>>> _listInFlight = {};
 
   MailCloudRepository._({

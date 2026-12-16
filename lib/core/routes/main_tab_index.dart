@@ -1,4 +1,4 @@
-/// Индексы StatefulShell: Дом / Загрузки / Плейлист / Профиль.
+
 class MainTabIndex {
   const MainTabIndex._();
 

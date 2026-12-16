@@ -10,9 +10,8 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from security.app_auth import keys_match, require_app_key  # noqa: E402
-from security.rate_limit import RateLimiter, rate_limit_middleware  # noqa: E402
-
+from security.app_auth import keys_match, require_app_key
+from security.rate_limit import RateLimiter, rate_limit_middleware
 
 class KeysMatchTests(unittest.TestCase):
     def test_accepts_same_key(self):
@@ -23,7 +22,6 @@ class KeysMatchTests(unittest.TestCase):
         self.assertFalse(keys_match("secret", ""))
         self.assertFalse(keys_match("aaa", "bbb"))
         self.assertFalse(keys_match("short", "longer-key"))
-
 
 def _protected_app() -> FastAPI:
     app = FastAPI()
@@ -49,7 +47,6 @@ def _protected_app() -> FastAPI:
         return {"userId": user_id}
 
     return app
-
 
 class AppKeyRouteTests(unittest.TestCase):
     def setUp(self):
@@ -107,7 +104,6 @@ class AppKeyRouteTests(unittest.TestCase):
         )
         self.assertEqual(ok_sub.status_code, 200)
 
-
 class RateLimiterTests(unittest.TestCase):
     def test_blocks_after_max_hits(self):
         limiter = RateLimiter(window_sec=60, max_hits=2)
@@ -115,7 +111,6 @@ class RateLimiterTests(unittest.TestCase):
         self.assertTrue(limiter.allow("ip"))
         self.assertFalse(limiter.allow("ip"))
         self.assertTrue(limiter.allow("other"))
-
 
 if __name__ == "__main__":
     unittest.main()

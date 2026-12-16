@@ -2,7 +2,6 @@ from typing import Any, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
-
 class TraceLogEntry(BaseModel):
     model_config = ConfigDict(populate_by_name=True, serialize_by_alias=True)
 
@@ -12,7 +11,6 @@ class TraceLogEntry(BaseModel):
     timestamp_ms: int = Field(..., alias="timestampMs")
     data: Optional[dict[str, Any]] = None
 
-
 class InitPaymentRequest(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
@@ -21,9 +19,8 @@ class InitPaymentRequest(BaseModel):
     email: Optional[str] = None
     phone: Optional[str] = None
     is_debug: bool = Field(False, alias="isDebug")
-    # Переопределение длительности для тестов (мс). null = из тарифа (обычно месяц).
-    duration_ms: Optional[int] = Field(None, alias="durationMs", ge=1)
 
+    duration_ms: Optional[int] = Field(None, alias="durationMs", ge=1)
 
 class InitPaymentResponse(BaseModel):
     model_config = ConfigDict(populate_by_name=True, serialize_by_alias=True)
@@ -39,14 +36,12 @@ class InitPaymentResponse(BaseModel):
     logs: list[TraceLogEntry] = Field(default_factory=list)
     details: dict[str, Any] = Field(default_factory=dict)
 
-
 class ConfirmPaymentRequest(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
     user_id: str = Field(..., alias="userId", min_length=1)
     payment_id: str = Field(..., alias="paymentId", min_length=1)
     is_debug: bool = Field(False, alias="isDebug")
-
 
 class SubscriptionData(BaseModel):
     """Каноническая модель подписки в Users/{uid}.subscription."""
@@ -70,9 +65,8 @@ class SubscriptionData(BaseModel):
     last_charge_status: str = Field("", alias="lastChargeStatus")
     renew_attempts: int = Field(0, alias="renewAttempts")
     is_debug: bool = Field(False, alias="isDebug")
-    # Если > 0 — фактический период подписки/продления в мс (тест: 1 минута).
-    duration_ms: int = Field(0, alias="durationMs")
 
+    duration_ms: int = Field(0, alias="durationMs")
 
 class PaymentStatusResponse(BaseModel):
     model_config = ConfigDict(populate_by_name=True, serialize_by_alias=True)
@@ -89,13 +83,11 @@ class PaymentStatusResponse(BaseModel):
     logs: list[TraceLogEntry] = Field(default_factory=list)
     details: dict[str, Any] = Field(default_factory=dict)
 
-
 class CancelSubscriptionRequest(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
     user_id: str = Field(..., alias="userId", min_length=1)
     is_debug: bool = Field(False, alias="isDebug")
-
 
 class CancelSubscriptionResponse(BaseModel):
     model_config = ConfigDict(populate_by_name=True, serialize_by_alias=True)
@@ -107,7 +99,6 @@ class CancelSubscriptionResponse(BaseModel):
     logs: list[TraceLogEntry] = Field(default_factory=list)
     details: dict[str, Any] = Field(default_factory=dict)
 
-
 class SubscriptionPlanItem(BaseModel):
     model_config = ConfigDict(populate_by_name=True, serialize_by_alias=True)
 
@@ -116,12 +107,10 @@ class SubscriptionPlanItem(BaseModel):
     amount: int
     duration_days: int = Field(..., alias="durationDays")
 
-
 class SubscriptionPlansResponse(BaseModel):
     model_config = ConfigDict(populate_by_name=True, serialize_by_alias=True)
 
     items: list[SubscriptionPlanItem] = Field(default_factory=list)
-
 
 class SubscriptionStatusResponse(BaseModel):
     model_config = ConfigDict(populate_by_name=True, serialize_by_alias=True)
@@ -138,7 +127,6 @@ class SubscriptionStatusResponse(BaseModel):
     logs: list[TraceLogEntry] = Field(default_factory=list)
     details: dict[str, Any] = Field(default_factory=dict)
 
-
 class BootstrapResult(BaseModel):
     model_config = ConfigDict(populate_by_name=True, serialize_by_alias=True)
 
@@ -151,7 +139,6 @@ class BootstrapResult(BaseModel):
     logs: list[TraceLogEntry] = Field(default_factory=list)
     details: dict[str, Any] = Field(default_factory=dict)
 
-
 class RenewCycleResult(BaseModel):
     model_config = ConfigDict(populate_by_name=True, serialize_by_alias=True)
 
@@ -162,7 +149,6 @@ class RenewCycleResult(BaseModel):
     skipped: int = 0
     logs: list[TraceLogEntry] = Field(default_factory=list)
     details: dict[str, Any] = Field(default_factory=dict)
-
 
 class PendingPayment(BaseModel):
     payment_id: str

@@ -24,7 +24,6 @@ class ConfirmPaymentOutcome {
   });
 }
 
-/// Один шаг / полный цикл polling подтверждения платежа.
 class ConfirmPaymentUseCase {
   final PaymentApiRepo _api;
   static const int maxAttempts = 30;
@@ -54,7 +53,7 @@ class ConfirmPaymentUseCase {
     );
   }
 
-  /// Один запрос confirm + решение: pending / finished / timeout.
+
   Future<ConfirmPaymentOutcome> step({
     required String userId,
     required PaymentDataModel payData,
@@ -102,7 +101,7 @@ class ConfirmPaymentUseCase {
     );
   }
 
-  /// Полный polling до финального статуса (как раньше в notifier).
+
   Future<ConfirmPaymentOutcome> pollUntilDone({
     required String userId,
     required PaymentDataModel payData,

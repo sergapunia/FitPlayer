@@ -2,7 +2,6 @@ import 'package:fitplayer_flutter/core/domain/models/disk_resource.dart';
 import 'package:fitplayer_flutter/main.dart';
 import 'package:fitplayer_flutter/modules/play_lists/domain/models/track_in_playlist.dart';
 
-/// Связка плейлист ↔ Яндекс.Диск по относительному path + name файла.
 class PlaylistYandexPath {
   static String toDiskPath(TrackInPlaylist track) {
     final folder = track.path.trim();

@@ -13,7 +13,6 @@ from cloud_sync.state_store import StateStore
 from cloud_sync.sync_logger import SyncLogger
 from cloud_sync.yandex_client import YandexClient, YandexNode
 
-
 @dataclass
 class SyncStats:
     scanned: int = 0
@@ -23,7 +22,6 @@ class SyncStats:
     failed: int = 0
     bytes_uploaded: int = 0
     errors: list[str] = field(default_factory=list)
-
 
 class SyncService:
     """Зеркалирует disk:/LM1|LM2 → Mail WebDAV /LM|/LM2."""
@@ -79,7 +77,7 @@ class SyncService:
             disk_path = f"disk:/{yandex_rel}"
             try:
                 node = self._yandex.get_file_meta(disk_path)
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:
                 self.stats.scanned += 1
                 self._fail(mail_path, f"Yandex meta failed: {exc}")
                 continue
@@ -89,7 +87,7 @@ class SyncService:
                 continue
             prepared.append((int(node.size), mail_path, node))
 
-        # Сначала мелкие — успевают до nginx timeout WebDAV.
+
         prepared.sort(key=lambda x: x[0])
         self._log.info(
             f"retry_order sizes: "
@@ -139,7 +137,7 @@ class SyncService:
         try:
             if not self._cfg.dry_run:
                 self._mail.ensure_dir(sanitize_mail_path(mail_root))
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             self._log.error(f"Не удалось создать корень Mail /{mail_root}: {exc}")
             self.stats.failed += 1
             self.stats.errors.append(f"root {mail_root}: {exc}")
@@ -159,7 +157,7 @@ class SyncService:
         mail_path = sanitize_mail_path(relative)
         if mail_path != relative:
             self._log.warning(f"Sanitize path: {relative!r} → {mail_path!r}")
-            # Старый ключ failed с «грязным» путём больше не актуален.
+
             self._state.clear_failed(relative)
 
         label = f"{mail_path} ({size} bytes)"
@@ -176,7 +174,7 @@ class SyncService:
                 self.stats.skipped_mail += 1
                 self._log.info(f"SKIP mail exists: {label}")
                 return
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             self._log.warning(f"Mail exists check failed {mail_path}: {exc}")
 
         if self._cfg.dry_run:
@@ -209,7 +207,7 @@ class SyncService:
                     self._log.info(f"OK uploaded: {label}")
                     ok = True
                     break
-                except Exception as exc:  # noqa: BLE001
+                except Exception as exc:
                     last_error = str(exc)
                     self._log.error(f"FAIL attempt {attempt} {mail_path}: {exc}")
                     sleep_for = self._cfg.retry_sleep_sec * attempt
@@ -269,14 +267,14 @@ class SyncService:
         size: int,
         local: Path,
     ) -> None:
-        # Не качаем повторно, если temp уже полный.
+
         if local.exists() and local.stat().st_size == size:
             self._log.info(f"TEMP reuse {local.name} ({size} bytes)")
         else:
             self._log.info(f"TEMP download → {local.name}")
             self._yandex.download_to_file(yandex_path, local, size)
         actual = local.stat().st_size
-        # Крупные файлы: Cloud API (если есть пароль), иначе WebDAV.
+
         prefer_api = (
             self._mail_api.available
             and actual >= self._cfg.webdav_soft_limit_bytes
@@ -286,14 +284,14 @@ class SyncService:
             try:
                 self._mail_api.upload_file(mail_path, local)
                 return
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:
                 self._log.warning(f"Cloud API failed, fallback WebDAV: {exc}")
 
         self._log.info(f"TEMP upload via WebDAV {actual} bytes → Mail")
         try:
             self._mail.upload_file(mail_path, local)
         except Exception as exc:
-            # Для «средних» тоже пробуем API после фейла WebDAV.
+
             if self._mail_api.available:
                 self._log.warning(f"WebDAV failed, try Cloud API: {exc}")
                 self._mail_api.upload_file(mail_path, local)

@@ -4,8 +4,6 @@ import 'package:fitplayer_flutter/modules/remote_config/domain/services/feature_
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 
-/// `true` = полный режим (премиум/оплата/загрузки/подписка обязательна).
-/// `false` = review для не РФ при включённой проверке.
 final isVisiblePremiumProvider =
     StateNotifierProvider<VisiblePremNotiier, bool>(
       (ref) => VisiblePremNotiier(ref: ref),

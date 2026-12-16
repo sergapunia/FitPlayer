@@ -5,7 +5,6 @@ import 'package:fitplayer_flutter/modules/cloud_storage/domain/repository/cloud_
 import 'package:http/http.dart' as http;
 import 'package:just_audio/just_audio.dart';
 
-/// Href Яндекса берётся в момент чтения, а не заранее на всю очередь.
 class CloudStreamAudioSource extends StreamAudioSource {
   CloudStreamAudioSource({
     required this.canonicalPath,

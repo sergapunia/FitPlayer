@@ -1,7 +1,6 @@
 import 'package:fitplayer_flutter/main.dart';
 import 'package:path/path.dart' as p;
 
-/// Локальный файл из downloads → канонический disk-путь для обложек.
 class LocalCoverPathService {
   const LocalCoverPathService();
 

@@ -4,7 +4,6 @@ import json
 from pathlib import Path
 from typing import Any
 
-
 class StateStore:
     """Resume: уже успешно залитые файлы (path → size)."""
 

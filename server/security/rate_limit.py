@@ -6,7 +6,6 @@ from dataclasses import dataclass, field
 from fastapi import Request
 from starlette.responses import JSONResponse
 
-
 @dataclass
 class RateLimiter:
     window_sec: int = 600
@@ -23,14 +22,11 @@ class RateLimiter:
         self._hits[key] = bucket
         return True
 
-
 @dataclass
 class PathLimiter:
     prefixes: tuple[str, ...]
     limiter: RateLimiter
 
-
-# Отдельные окна на дорогие/опасные роуты + общий потолок на IP.
 _PATH_LIMITERS = (
     PathLimiter(("/payments/init",), RateLimiter(window_sec=600, max_hits=8)),
     PathLimiter(("/payments/cancel",), RateLimiter(window_sec=600, max_hits=5)),
@@ -48,12 +44,10 @@ _GLOBAL = RateLimiter(window_sec=60, max_hits=90)
 _SKIP = frozenset({"/health", "/", "/favicon.ico"})
 _MAX_BUCKETS = 8000
 
-
 def _client_ip(request: Request) -> str:
     if request.client and request.client.host:
         return request.client.host
     return "unknown"
-
 
 def _gc_if_needed(limiter: RateLimiter) -> None:
     if len(limiter._hits) <= _MAX_BUCKETS:
@@ -65,13 +59,11 @@ def _gc_if_needed(limiter: RateLimiter) -> None:
         if hits and now - hits[-1] < limiter.window_sec
     }
 
-
 def _limiter_for(path: str) -> RateLimiter | None:
     for item in _PATH_LIMITERS:
         if any(path.startswith(prefix) for prefix in item.prefixes):
             return item.limiter
     return None
-
 
 def _too_many() -> JSONResponse:
     return JSONResponse(
@@ -83,7 +75,6 @@ def _too_many() -> JSONResponse:
             }
         },
     )
-
 
 async def rate_limit_middleware(request: Request, call_next):
     path = request.url.path

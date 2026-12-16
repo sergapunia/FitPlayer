@@ -14,7 +14,7 @@ class DefaultFirebaseOptions {
       );
     }
 
-    // Android
+
     return const FirebaseOptions(
       apiKey: 'AIzaSyBIzmrM1RAaB0nEZk1-SnrgU0QVwZMeYUo',
       appId: '1:735764717369:android:e2ec625957faa6a55852e8',

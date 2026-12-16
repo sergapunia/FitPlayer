@@ -1,6 +1,5 @@
 import 'package:flutter/services.dart';
 
-/// Портрет по умолчанию; landscape только на полноэкранном видео.
 class OrientationService {
   OrientationService._();
 

@@ -4,8 +4,6 @@ import 'package:fitplayer_flutter/modules/profile/domain/services/telegram_nick_
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Диалог обязательного ника Telegram перед публикацией плейлиста.
-/// Возвращает `true`, если ник сохранён; `false` если закрыли без сохранения.
 Future<bool> showRequireTelegramDialog(BuildContext context) async {
   final result = await showDialog<bool>(
     context: context,

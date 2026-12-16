@@ -1,4 +1,4 @@
-/// Безопасный разбор Firestore / JSON значений.
+
 class MapValueParser {
   const MapValueParser._();
 
@@ -26,7 +26,7 @@ class MapValueParser {
     return value.toString().toLowerCase() != 'false';
   }
 
-  /// Timestamp / DateTime / epoch ms → миллисекунды.
+
   static int? toEpochMs(dynamic value) {
     if (value == null) return null;
     if (value is int) return value;

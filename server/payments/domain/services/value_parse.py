@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from typing import Any
 
-
 def as_int(value: Any, default: int = 0) -> int:
     if value is None:
         return default
@@ -14,19 +13,17 @@ def as_int(value: Any, default: int = 0) -> int:
     if callable(timestamp):
         try:
             return int(timestamp() * 1000)
-        except Exception:  # noqa: BLE001
+        except Exception:
             pass
     try:
         return int(value)
     except (TypeError, ValueError):
         return default
 
-
 def as_str(value: Any, default: str = "") -> str:
     if value is None:
         return default
     return str(value)
-
 
 def as_bool(value: Any, default: bool = False) -> bool:
     if value is None:
@@ -36,7 +33,6 @@ def as_bool(value: Any, default: bool = False) -> bool:
     if isinstance(value, str):
         return value.strip().lower() in {"1", "true", "yes", "y"}
     return bool(value)
-
 
 def payable_plans(raw: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Оставляет только тарифы, которые можно показать и оплатить."""

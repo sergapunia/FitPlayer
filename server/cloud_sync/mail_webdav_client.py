@@ -23,7 +23,6 @@ _PROPFIND_BODY = (
     "</d:propfind>"
 )
 
-
 class MailWebDavClient:
     def __init__(self, config: CloudSyncConfig, log: SyncLogger) -> None:
         self._cfg = config
@@ -75,7 +74,7 @@ class MailWebDavClient:
                 },
                 content=_PROPFIND_BODY,
             )
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             self._log.warning(f"Mail PROPFIND failed {relative_path}: {exc}")
             return None
 
@@ -106,7 +105,7 @@ class MailWebDavClient:
                 self._log.warning(
                     f"Mail DELETE {relative_path}: HTTP {response.status_code}"
                 )
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             self._log.warning(f"Mail DELETE failed {relative_path}: {exc}")
 
     def move(self, src: str, dst: str) -> None:
@@ -171,23 +170,23 @@ class MailWebDavClient:
             self.delete(relative_path)
             time.sleep(1.0)
 
-        # 1) прямой PUT через httpx
+
         try:
             self._put_httpx(relative_path, local_file, size)
             self._verify_size(relative_path, size)
             return
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             self._log.warning(f"httpx PUT failed, try curl: {exc}")
 
-        # 2) curl HTTP/1.1 — часто стабильнее на больших файлах
+
         try:
             self._put_curl(relative_path, local_file)
             self._verify_size(relative_path, size)
             return
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             self._log.warning(f"curl PUT failed, try temp+MOVE: {exc}")
 
-        # 3) заливаем во временное имя, потом MOVE
+
         tmp_name = relative_path + ".__uploading"
         self.delete(tmp_name)
         self._put_curl(tmp_name, local_file)
