@@ -70,6 +70,8 @@ class SubscriptionGrantTests(unittest.TestCase):
         )
         self.assertEqual(sub.date_end, NOW + 15 * DAY_MS)
         self.assertEqual(sub.date_start, existing.date_start)
+        self.assertEqual(sub.duration_days, 90)
+        self.assertEqual(sub.duration_ms, 0)
         self.assertTrue(sub.auto_renew)
         self.assertEqual(sub.rebill_id, "rebill")
         self.assertEqual(sub.payment_id, "pay-1")

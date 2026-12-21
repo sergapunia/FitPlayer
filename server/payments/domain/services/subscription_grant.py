@@ -25,14 +25,11 @@ def build_extended_subscription(
     """
     extra_ms = max(int(extra_days), 1) * DAY_MS
     if existing is not None and existing.date_end > now_ms:
-        new_end = existing.date_end + extra_ms
-        duration_days = existing.duration_days
-        if existing.date_start > 0 and new_end > existing.date_start:
-            duration_days = max((new_end - existing.date_start) // DAY_MS, 1)
+        # durationDays / amount / rebill оставляем: автопродление и возврат
+        # считают период по исходному тарифу, а не по сумме с промо-днями.
         return existing.model_copy(
             update={
-                "date_end": new_end,
-                "duration_days": duration_days,
+                "date_end": existing.date_end + extra_ms,
                 "is_active": True,
                 "updated_at_ms": now_ms,
                 "last_charge_status": last_charge_status,

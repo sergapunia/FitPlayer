@@ -63,13 +63,10 @@ class FirestorePromoRepository:
             return
         db = get_firestore()
         promo_ref = db.collection(PROMO_CODES).document(key)
-        activations = list(promo_ref.collection(ACTIVATIONS).stream())
-        batch = db.batch()
-        for snap in activations:
-            batch.delete(snap.reference)
-        batch.delete(promo_ref)
-        batch.commit()
-        logger.info("Promo deleted code=%s activations=%s", key, len(activations))
+        refs = [snap.reference for snap in promo_ref.collection(ACTIVATIONS).stream()]
+        refs.append(promo_ref)
+        _delete_refs(db, refs)
+        logger.info("Promo deleted code=%s activations=%s", key, len(refs) - 1)
 
     def has_activation(self, code: str, user_id: str) -> bool:
         ref = self._activation_ref(code, user_id)
@@ -173,3 +170,13 @@ class MemoryPromoRepository:
 
 def _doc_id(code: str) -> str:
     return (code or "").strip().upper()
+
+
+def _delete_refs(db, refs: list) -> None:
+    """Firestore batch принимает не больше 500 операций."""
+    step = 400
+    for offset in range(0, len(refs), step):
+        batch = db.batch()
+        for ref in refs[offset : offset + step]:
+            batch.delete(ref)
+        batch.commit()

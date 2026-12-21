@@ -208,20 +208,9 @@ class PromoService:
                 days=promo.bonus_days,
                 name=f"Промокод {code}",
                 payment_id=f"manual_promo_{code}_{now}",
-                user_data=user_data,
                 last_charge_status="PROMO_GRANT",
                 now_ms=now,
             )
-            activation.date_end_after = subscription.date_end
-            self._repo.save_activation(activation)
-            self._firebase.link_telegram_account(
-                user_id,
-                chat_id=telegram_chat_id,
-                username=telegram_username,
-                telegram_user_id=telegram_user_id,
-                user_data=user_data,
-            )
-            self._repo.increment_activations(code)
         except Exception:
             logger.exception("promo grant failed code=%s user=%s", code, user_id)
             self._repo.delete_activation(code, user_id)
@@ -229,6 +218,16 @@ class PromoService:
                 "GRANT_FAILED",
                 "Не удалось начислить дни подписки. Попробуйте позже.",
             )
+
+        activation.date_end_after = subscription.date_end
+        self._finish_activation(
+            activation,
+            user_id=user_id,
+            user_data=user_data,
+            telegram_chat_id=telegram_chat_id,
+            telegram_username=telegram_username,
+            telegram_user_id=telegram_user_id,
+        )
 
         return PromoResult.success(
             "Промокод активирован.",
@@ -241,6 +240,36 @@ class PromoService:
                 "bonusDays": promo.bonus_days,
             },
         )
+
+    def _finish_activation(
+        self,
+        activation: PromoActivation,
+        *,
+        user_id: str,
+        user_data: dict,
+        telegram_chat_id: int,
+        telegram_username: str,
+        telegram_user_id: int,
+    ) -> None:
+        """Дни уже начислены. Сбой учёта не откатывает подписку и не снимает активацию."""
+        try:
+            self._repo.save_activation(activation)
+        except Exception:
+            logger.exception("promo activation update failed code=%s", activation.code)
+        try:
+            self._firebase.link_telegram_account(
+                user_id,
+                chat_id=telegram_chat_id,
+                username=telegram_username,
+                telegram_user_id=telegram_user_id,
+                user_data=user_data,
+            )
+        except Exception:
+            logger.exception("promo telegram link failed user=%s", user_id)
+        try:
+            self._repo.increment_activations(activation.code)
+        except Exception:
+            logger.exception("promo counter increment failed code=%s", activation.code)
 
     def peek(self, raw_code: str) -> Optional[PromoCode]:
         return self._repo.get(normalize_promo_code(raw_code))

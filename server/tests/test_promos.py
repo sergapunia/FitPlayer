@@ -17,6 +17,22 @@ from promos.domain.services.promo_service import (
 from tests.promo_fakes import NOW, FakeFirebase
 
 
+class _GrantFails(FakeFirebase):
+    def __init__(self) -> None:
+        super().__init__()
+        self.fail_grant = True
+
+    def grant_or_extend_days(self, **kwargs):
+        if self.fail_grant:
+            raise RuntimeError("firestore down")
+        return super().grant_or_extend_days(**kwargs)
+
+
+class _LinkFails(FakeFirebase):
+    def link_telegram_account(self, *args, **kwargs):
+        raise RuntimeError("telegram link down")
+
+
 def _service(firebase: FakeFirebase, repo: MemoryPromoRepository | None = None) -> PromoService:
     return PromoService(
         repo=repo or MemoryPromoRepository(),
@@ -170,6 +186,8 @@ class PromoActivateTests(unittest.TestCase):
         user = firebase.users["uid-paid"]
         self.assertEqual(user["subscriptionDateEnd"], NOW + remaining + 10 * DAY_MS)
         self.assertEqual(user["subscription"]["paymentId"], "tinkoff-1")
+        self.assertEqual(user["subscription"]["durationDays"], 90)
+        self.assertEqual(user["subscription"]["amount"], 79900)
         self.assertTrue(user["subscription"]["autoRenew"])
         self.assertEqual(user["subscription"]["rebillId"], "rebill-1")
 
@@ -263,6 +281,33 @@ class PromoActivateTests(unittest.TestCase):
         )
         self.assertEqual(firebase.users["uid-1"]["telegramNick"], "@already")
         self.assertEqual(firebase.users["uid-1"]["telegramChatId"], 5)
+
+    def test_grant_failure_rolls_back_and_can_retry(self):
+        firebase = _GrantFails()
+        firebase.add_user("uid-1", email="a@mail.test")
+        repo = MemoryPromoRepository()
+        svc = _service(firebase, repo)
+        svc.create_promo("RETRY", active_days=3, bonus_days=4)
+        failed = svc.activate(email="a@mail.test", raw_code="RETRY")
+        self.assertEqual(failed.code, "GRANT_FAILED")
+        self.assertFalse(repo.has_activation("RETRY", "uid-1"))
+        self.assertIsNone(firebase.users["uid-1"].get("subscription"))
+
+        firebase.fail_grant = False
+        retried = svc.activate(email="a@mail.test", raw_code="RETRY")
+        self.assertTrue(retried.ok)
+        self.assertEqual(firebase.users["uid-1"]["subscriptionDateEnd"], NOW + 4 * DAY_MS)
+
+    def test_side_effect_failure_does_not_grant_twice(self):
+        firebase = _LinkFails()
+        firebase.add_user("uid-1", email="a@mail.test")
+        svc = _service(firebase)
+        svc.create_promo("ONCE2", active_days=3, bonus_days=5)
+        first = svc.activate(email="a@mail.test", raw_code="ONCE2", telegram_username="u")
+        second = svc.activate(email="a@mail.test", raw_code="ONCE2")
+        self.assertTrue(first.ok)
+        self.assertEqual(second.code, "ALREADY_ACTIVATED")
+        self.assertEqual(firebase.users["uid-1"]["subscriptionDateEnd"], NOW + 5 * DAY_MS)
 
 
 if __name__ == "__main__":
