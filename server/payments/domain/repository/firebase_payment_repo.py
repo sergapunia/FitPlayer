@@ -8,6 +8,7 @@ from google.cloud.firestore_v1 import transactional
 
 from payments.domain.models.schemas import PendingPayment, SubscriptionData
 from payments.domain.services.firebase_client import get_firestore
+from payments.domain.services.subscription_grant import build_extended_subscription
 from payments.domain.services.value_parse import as_bool as _as_bool
 from payments.domain.services.value_parse import as_int as _as_int
 from payments.domain.services.value_parse import as_str as _as_str
@@ -99,6 +100,63 @@ class FirebasePaymentRepository:
         )
         self.set_user_subscription(user_id, subscription)
         return subscription
+
+    def grant_or_extend_days(
+        self,
+        *,
+        user_id: str,
+        days: int,
+        name: str = "Промокод",
+        payment_id: Optional[str] = None,
+        user_data: Optional[dict[str, Any]] = None,
+        last_charge_status: str = "PROMO_GRANT",
+        now_ms: Optional[int] = None,
+    ) -> SubscriptionData:
+        """Начисляет дни премиума: к активной подписке или новой, если её нет/истекла."""
+        now = now_ms if now_ms is not None else int(time.time() * 1000)
+        raw = user_data if user_data is not None else self.get_user(user_id) or {}
+        existing = self.parse_subscription(raw, fallback_user_id=user_id)
+        pid = payment_id or f"manual_promo_{now}"
+        subscription = build_extended_subscription(
+            existing,
+            user_id=user_id,
+            extra_days=days,
+            now_ms=now,
+            payment_id=pid,
+            name=name,
+            last_charge_status=last_charge_status,
+        )
+        self.set_user_subscription(user_id, subscription)
+        return subscription
+
+    def link_telegram_account(
+        self,
+        user_id: str,
+        *,
+        chat_id: int = 0,
+        username: str = "",
+        telegram_user_id: int = 0,
+        user_data: Optional[dict[str, Any]] = None,
+    ) -> None:
+        """Тихо привязывает Telegram к Users/{uid} для будущих сценариев."""
+        if not user_id:
+            return
+        payload: dict[str, Any] = {}
+        if chat_id:
+            payload["telegramChatId"] = int(chat_id)
+        if telegram_user_id:
+            payload["telegramUserId"] = int(telegram_user_id)
+        nick = (username or "").strip().lstrip("@")
+        if nick:
+            payload["telegramUsername"] = nick
+            raw = user_data if user_data is not None else self.get_user(user_id) or {}
+            existing_nick = str(raw.get("telegramNick") or "").strip()
+            if not existing_nick:
+                payload["telegramNick"] = f"@{nick}"
+        if not payload:
+            return
+        get_firestore().collection(USERS).document(user_id).set(payload, merge=True)
+        logger.info("Linked telegram user=%s chat=%s", user_id, chat_id)
 
     def set_subscription_end_date(
         self,

@@ -16,6 +16,10 @@ from log_bot.domain.services.chats_store import ChatsStore
 from log_bot.domain.services.remote_config_store import RemoteConfigStore
 from log_bot.token import TOKEN
 from payments.domain.repository.firebase_payment_repo import FirebasePaymentRepository
+from promos.domain.services.promo_service import (
+    PromoService,
+    parse_positive_days,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -23,6 +27,9 @@ TELEGRAM_API = f"https://api.telegram.org/bot{TOKEN}"
 
 BTN_GRANT = "Выдать подписку"
 BTN_EDIT_DATE = "Изменить дату подписки"
+BTN_CREATE_PROMO = "Создать промокод"
+BTN_LIST_PROMOS = "Показать промоакции"
+BTN_ACTIVATE_PROMO = "Активировать промокод"
 BTN_EXAM_ON = "Проверка: ВКЛ"
 BTN_EXAM_OFF = "Проверка: ВЫКЛ"
 BTN_STATUS = "Статус конфига"
@@ -38,11 +45,14 @@ class TelegramBotService:
         chats_store: Optional[ChatsStore] = None,
         admin_access: Optional[AdminAccessService] = None,
         remote_config: Optional[RemoteConfigStore] = None,
+        firebase: Optional[FirebasePaymentRepository] = None,
+        promo_service: Optional[PromoService] = None,
     ) -> None:
         self._chats = chats_store or ChatsStore()
         self._admins = admin_access or AdminAccessService()
         self._remote_config = remote_config or RemoteConfigStore()
-        self._firebase = FirebasePaymentRepository()
+        self._firebase = firebase or FirebasePaymentRepository()
+        self._promos = promo_service or PromoService(firebase=self._firebase)
         self._offset = 0
         self._poll_task: asyncio.Task | None = None
         self._stop = asyncio.Event()
@@ -134,13 +144,19 @@ class TelegramBotService:
             username=str(username) if username else None,
         )
 
+        tg_user_id = int(from_user.get("id") or 0)
+
         if text.startswith("/start"):
             self._dialogs.pop(chat_id, None)
             if not is_admin:
                 await self.send_message(
                     chat_id=chat_id,
-                    text="Бот Fit Player. Доступ только для администраторов.",
-                    reply_markup=self._remove_keyboard(),
+                    text=(
+                        "Бот Fit Player.\n"
+                        "Нажмите «Активировать промокод», чтобы получить дни "
+                        "подписки по акции."
+                    ),
+                    reply_markup=self._keyboard_for(False),
                 )
                 return
             await self.send_message(
@@ -150,19 +166,12 @@ class TelegramBotService:
                     "Сюда приходят отчёты о проблемах.\n\n"
                     "«Выдать подписку» — ручная выдача.\n"
                     "«Изменить дату подписки» — сдвиг dateEnd по email.\n"
+                    "«Создать промокод» / «Показать промоакции» — акции.\n"
+                    "«Активировать промокод» — начисление дней пользователю.\n"
                     "«Проверка: ВКЛ/ВЫКЛ» — remote_config.is_examination.\n"
                     "«Статус конфига» — текущие значения Remote Config."
                 ),
-                reply_markup=self._main_keyboard(),
-            )
-            return
-
-        if not is_admin:
-            self._dialogs.pop(chat_id, None)
-            await self.send_message(
-                chat_id=chat_id,
-                text="Команды доступны только администраторам.",
-                reply_markup=self._remove_keyboard(),
+                reply_markup=self._keyboard_for(True),
             )
             return
 
@@ -171,7 +180,29 @@ class TelegramBotService:
             await self.send_message(
                 chat_id=chat_id,
                 text="Отменено.",
-                reply_markup=self._main_keyboard(),
+                reply_markup=self._keyboard_for(is_admin),
+            )
+            return
+
+        if text == BTN_ACTIVATE_PROMO or text.startswith("/activate_promo"):
+            self._dialogs[chat_id] = {
+                "state": "awaiting_activate_email",
+                "tg_user_id": tg_user_id,
+                "tg_username": str(username) if username else "",
+            }
+            await self.send_message(
+                chat_id=chat_id,
+                text="Введите email пользователя из приложения:",
+                reply_markup=self._cancel_keyboard(),
+            )
+            return
+
+        if not is_admin:
+            await self._continue_user_dialog(
+                chat_id,
+                text,
+                username=str(username) if username else "",
+                tg_user_id=tg_user_id,
             )
             return
 
@@ -205,21 +236,53 @@ class TelegramBotService:
             await self._send_remote_config_status(chat_id)
             return
 
+        if text == BTN_CREATE_PROMO or text.startswith("/create_promo"):
+            self._dialogs[chat_id] = {"state": "awaiting_promo_code"}
+            await self.send_message(
+                chat_id=chat_id,
+                text=(
+                    "Введите сам промокод (латиница, цифры, _ или -).\n"
+                    "Регистр не важен: summer и SUMMER — один код."
+                ),
+                reply_markup=self._cancel_keyboard(),
+            )
+            return
+
+        if text == BTN_LIST_PROMOS or text.startswith("/list_promos"):
+            await self._send_promo_list(chat_id)
+            return
+
         dialog = self._dialogs.get(chat_id)
-        if dialog and dialog.get("state") == "awaiting_email":
+        state = dialog.get("state") if dialog else None
+        if state == "awaiting_email":
             await self._handle_email_input(chat_id, text)
             return
-        if dialog and dialog.get("state") == "awaiting_date_email":
+        if state == "awaiting_date_email":
             await self._handle_date_email_input(chat_id, text)
             return
-        if dialog and dialog.get("state") == "awaiting_date_value":
+        if state == "awaiting_date_value":
             await self._handle_date_value_input(chat_id, text)
+            return
+        if state in {
+            "awaiting_promo_code",
+            "awaiting_promo_active_days",
+            "awaiting_promo_bonus_days",
+            "awaiting_activate_email",
+            "awaiting_activate_code",
+        }:
+            await self._continue_promo_dialog(
+                chat_id,
+                text,
+                is_admin=True,
+                username=str(username) if username else "",
+                tg_user_id=tg_user_id,
+            )
             return
 
         await self.send_message(
             chat_id=chat_id,
             text="Выберите команду на клавиатуре.",
-            reply_markup=self._main_keyboard(),
+            reply_markup=self._keyboard_for(True),
         )
 
     async def _handle_email_input(self, chat_id: int, text: str) -> None:
@@ -407,7 +470,259 @@ class TelegramBotService:
                 f"Тариф: {sub.name}\n"
                 f"Новая дата окончания: {self._format_end_date(sub.date_end)}"
             ),
-            reply_markup=self._main_keyboard(),
+            reply_markup=self._keyboard_for(True),
+        )
+
+    async def _continue_user_dialog(
+        self,
+        chat_id: int,
+        text: str,
+        *,
+        username: str,
+        tg_user_id: int,
+    ) -> None:
+        dialog = self._dialogs.get(chat_id) or {}
+        if dialog.get("state") in {"awaiting_activate_email", "awaiting_activate_code"}:
+            await self._continue_promo_dialog(
+                chat_id,
+                text,
+                is_admin=False,
+                username=username,
+                tg_user_id=tg_user_id,
+            )
+            return
+        await self.send_message(
+            chat_id=chat_id,
+            text="Выберите команду на клавиатуре.",
+            reply_markup=self._keyboard_for(False),
+        )
+
+    async def _continue_promo_dialog(
+        self,
+        chat_id: int,
+        text: str,
+        *,
+        is_admin: bool,
+        username: str,
+        tg_user_id: int,
+    ) -> None:
+        dialog = self._dialogs.get(chat_id) or {}
+        state = dialog.get("state")
+        if state == "awaiting_promo_code":
+            await self._handle_promo_code_input(chat_id, text)
+            return
+        if state == "awaiting_promo_active_days":
+            await self._handle_promo_active_days_input(chat_id, text)
+            return
+        if state == "awaiting_promo_bonus_days":
+            await self._handle_promo_bonus_days_input(chat_id, text)
+            return
+        if state == "awaiting_activate_email":
+            await self._handle_activate_email_input(
+                chat_id,
+                text,
+                is_admin=is_admin,
+                username=username,
+                tg_user_id=tg_user_id,
+            )
+            return
+        if state == "awaiting_activate_code":
+            await self._handle_activate_code_input(
+                chat_id,
+                text,
+                is_admin=is_admin,
+                username=username,
+                tg_user_id=tg_user_id,
+            )
+            return
+        await self.send_message(
+            chat_id=chat_id,
+            text="Выберите команду на клавиатуре.",
+            reply_markup=self._keyboard_for(is_admin),
+        )
+
+    async def _handle_promo_code_input(self, chat_id: int, text: str) -> None:
+        code = (text or "").strip()
+        if len(code) < 2:
+            await self.send_message(
+                chat_id=chat_id,
+                text="Слишком короткий промокод. Введите ещё раз или нажмите Отмена.",
+                reply_markup=self._cancel_keyboard(),
+            )
+            return
+        self._dialogs[chat_id] = {
+            "state": "awaiting_promo_active_days",
+            "code": code,
+        }
+        await self.send_message(
+            chat_id=chat_id,
+            text=(
+                "На сколько дней промокод будет приниматься от пользователей?\n"
+                "Введите целое число, например 14."
+            ),
+            reply_markup=self._cancel_keyboard(),
+        )
+
+    async def _handle_promo_active_days_input(self, chat_id: int, text: str) -> None:
+        days = parse_positive_days(text)
+        if days is None:
+            await self.send_message(
+                chat_id=chat_id,
+                text="Нужно целое число дней от 1 до 3650. Попробуйте ещё раз.",
+                reply_markup=self._cancel_keyboard(),
+            )
+            return
+        dialog = self._dialogs.get(chat_id) or {}
+        dialog["state"] = "awaiting_promo_bonus_days"
+        dialog["active_days"] = days
+        self._dialogs[chat_id] = dialog
+        await self.send_message(
+            chat_id=chat_id,
+            text=(
+                "Сколько дней подписки начислить пользователю при активации?\n"
+                "Введите целое число, например 30."
+            ),
+            reply_markup=self._cancel_keyboard(),
+        )
+
+    async def _handle_promo_bonus_days_input(self, chat_id: int, text: str) -> None:
+        bonus_days = parse_positive_days(text)
+        if bonus_days is None:
+            await self.send_message(
+                chat_id=chat_id,
+                text="Нужно целое число дней от 1 до 3650. Попробуйте ещё раз.",
+                reply_markup=self._cancel_keyboard(),
+            )
+            return
+        dialog = self._dialogs.get(chat_id) or {}
+        raw_code = str(dialog.get("code") or "")
+        active_days = int(dialog.get("active_days") or 0)
+        result = self._promos.create_promo(
+            raw_code,
+            active_days=active_days,
+            bonus_days=bonus_days,
+            created_by_chat_id=chat_id,
+        )
+        self._dialogs.pop(chat_id, None)
+        if not result.ok or result.promo is None:
+            await self.send_message(
+                chat_id=chat_id,
+                text=f"Не удалось создать промокод: {result.message}",
+                reply_markup=self._keyboard_for(True),
+            )
+            return
+        promo = result.promo
+        await self.send_message(
+            chat_id=chat_id,
+            text=(
+                "✅ Промокод создан\n"
+                f"Код: {promo.code}\n"
+                f"Принимается до: {self._format_end_date(promo.expires_at_ms)}\n"
+                f"Дней подписки: {promo.bonus_days}"
+            ),
+            reply_markup=self._keyboard_for(True),
+        )
+
+    async def _send_promo_list(self, chat_id: int) -> None:
+        items, purged = self._promos.list_active()
+        if not items:
+            extra = f"\nОчищено устаревших: {purged}." if purged else ""
+            await self.send_message(
+                chat_id=chat_id,
+                text=f"Сейчас нет активных промоакций.{extra}",
+                reply_markup=self._keyboard_for(True),
+            )
+            return
+        lines = ["Активные промоакции:"]
+        if purged:
+            lines.append(f"(очищено устаревших: {purged})")
+        lines.append("")
+        for promo in items:
+            lines.append(f"• {promo.code}")
+            lines.append(f"  до: {self._format_end_date(promo.expires_at_ms)}")
+            lines.append(f"  дней подписки: {promo.bonus_days}")
+            lines.append(f"  активировали: {promo.activations_count}")
+            lines.append("")
+        await self.send_message(
+            chat_id=chat_id,
+            text="\n".join(lines).strip(),
+            reply_markup=self._promos_inline_keyboard(items),
+        )
+
+    async def _handle_activate_email_input(
+        self,
+        chat_id: int,
+        text: str,
+        *,
+        is_admin: bool,
+        username: str,
+        tg_user_id: int,
+    ) -> None:
+        email = text.strip()
+        if not _EMAIL_RE.match(email):
+            await self.send_message(
+                chat_id=chat_id,
+                text="Некорректный email. Пример: user@mail.ru\nПопробуйте ещё раз или нажмите Отмена.",
+                reply_markup=self._cancel_keyboard(),
+            )
+            return
+        self._dialogs[chat_id] = {
+            "state": "awaiting_activate_code",
+            "email": email,
+            "tg_user_id": tg_user_id,
+            "tg_username": username,
+        }
+        await self.send_message(
+            chat_id=chat_id,
+            text="Введите промокод:",
+            reply_markup=self._cancel_keyboard(),
+        )
+
+    async def _handle_activate_code_input(
+        self,
+        chat_id: int,
+        text: str,
+        *,
+        is_admin: bool,
+        username: str,
+        tg_user_id: int,
+    ) -> None:
+        dialog = self._dialogs.get(chat_id) or {}
+        email = str(dialog.get("email") or "")
+        if not email:
+            self._dialogs.pop(chat_id, None)
+            await self.send_message(
+                chat_id=chat_id,
+                text="Сессия устарела. Нажмите «Активировать промокод» снова.",
+                reply_markup=self._keyboard_for(is_admin),
+            )
+            return
+        result = self._promos.activate(
+            email=email,
+            raw_code=text,
+            telegram_chat_id=chat_id,
+            telegram_username=username or str(dialog.get("tg_username") or ""),
+            telegram_user_id=tg_user_id or int(dialog.get("tg_user_id") or 0),
+        )
+        self._dialogs.pop(chat_id, None)
+        if not result.ok or result.subscription is None:
+            await self.send_message(
+                chat_id=chat_id,
+                text=f"Не удалось применить промокод.\nПричина: {result.message}",
+                reply_markup=self._keyboard_for(is_admin),
+            )
+            return
+        sub = result.subscription
+        bonus = int((result.details or {}).get("bonusDays") or (result.promo.bonus_days if result.promo else 0))
+        await self.send_message(
+            chat_id=chat_id,
+            text=(
+                "✅ Промокод активирован\n"
+                f"Email: {(result.details or {}).get('email') or email}\n"
+                f"Начислено дней: {bonus}\n"
+                f"Подписка до: {self._format_end_date(sub.date_end)}"
+            ),
+            reply_markup=self._keyboard_for(is_admin),
         )
 
     @staticmethod
@@ -448,6 +763,26 @@ class TelegramBotService:
             username=str(username) if username else None,
         ):
             await self._answer_callback(callback_id, text="Только для админов")
+            return
+
+        if data.startswith("pcancel:"):
+            raw_code = data[len("pcancel:") :].strip()
+            result = self._promos.cancel_promo(raw_code)
+            if result.ok:
+                await self._answer_callback(callback_id, text="Отменён")
+                await self.send_message(
+                    chat_id=chat_id,
+                    text=result.message,
+                    reply_markup=self._keyboard_for(True),
+                )
+                await self._send_promo_list(chat_id)
+            else:
+                await self._answer_callback(callback_id, text="Не найден")
+                await self.send_message(
+                    chat_id=chat_id,
+                    text=result.message,
+                    reply_markup=self._keyboard_for(True),
+                )
             return
 
         if not data.startswith("grant:"):
@@ -553,17 +888,42 @@ class TelegramBotService:
         )
 
     @staticmethod
-    def _main_keyboard() -> dict[str, Any]:
+    def _keyboard_for(is_admin: bool) -> dict[str, Any]:
+        if is_admin:
+            return {
+                "keyboard": [
+                    [{"text": BTN_GRANT}],
+                    [{"text": BTN_EDIT_DATE}],
+                    [{"text": BTN_CREATE_PROMO}],
+                    [{"text": BTN_LIST_PROMOS}],
+                    [{"text": BTN_ACTIVATE_PROMO}],
+                    [{"text": BTN_EXAM_ON}, {"text": BTN_EXAM_OFF}],
+                    [{"text": BTN_STATUS}],
+                ],
+                "resize_keyboard": True,
+                "is_persistent": True,
+            }
         return {
-            "keyboard": [
-                [{"text": BTN_GRANT}],
-                [{"text": BTN_EDIT_DATE}],
-                [{"text": BTN_EXAM_ON}, {"text": BTN_EXAM_OFF}],
-                [{"text": BTN_STATUS}],
-            ],
+            "keyboard": [[{"text": BTN_ACTIVATE_PROMO}]],
             "resize_keyboard": True,
             "is_persistent": True,
         }
+
+    @staticmethod
+    def _main_keyboard() -> dict[str, Any]:
+        return TelegramBotService._keyboard_for(True)
+
+    @staticmethod
+    def _promos_inline_keyboard(promos: list) -> dict[str, Any]:
+        rows: list[list[dict[str, str]]] = []
+        for promo in promos:
+            code = str(getattr(promo, "code", "") or "")
+            if not code:
+                continue
+            rows.append(
+                [{"text": f"Отменить {code}"[:64], "callback_data": f"pcancel:{code}"}]
+            )
+        return {"inline_keyboard": rows}
 
     @staticmethod
     def _cancel_keyboard() -> dict[str, Any]:
@@ -653,20 +1013,40 @@ class TelegramBotService:
                 logger.warning("sendDocument failed chat=%s: %s", chat_id, data)
             return data
 
+    def _admin_chat_ids(self) -> list[int]:
+        result: list[int] = []
+        for item in self._chats.list_chats():
+            if isinstance(item, dict):
+                raw_id = item.get("chatId")
+                username = item.get("username")
+            else:
+                raw_id = item
+                username = None
+            try:
+                chat_id = int(raw_id)
+            except (TypeError, ValueError):
+                continue
+            if self._admins.is_admin(
+                chat_id=chat_id,
+                username=str(username) if username else None,
+            ):
+                result.append(chat_id)
+        return result
+
     async def broadcast_report(
         self,
         *,
         text: str,
         log_file: Path,
     ) -> dict[str, Any]:
-        chat_ids = self._chats.list_chat_ids()
+        chat_ids = self._admin_chat_ids()
         if not chat_ids:
-            logger.warning("No telegram chats registered. Ask admins to /start the bot.")
+            logger.warning("No telegram admin chats registered. Ask admins to /start the bot.")
             return {
                 "success": False,
                 "sent": 0,
                 "failed": 0,
-                "message": "Нет подключённых чатов. Напишите боту /start",
+                "message": "Нет подключённых админ-чатов. Напишите боту /start",
             }
 
         sent = 0
