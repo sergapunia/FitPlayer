@@ -117,24 +117,29 @@ class PaymentTinkNotif extends StateNotifier<PaymentTinkofState> {
   Future<bool> resumePendingPaymentIfNeeded() async {
     await _waitConfirmIdle();
 
-    var payData = state.payData;
-    payData ??= PendingPaymentStore.read();
-    if (payData == null || payData.paymentId.isEmpty) {
+    final pending = PendingPaymentStore.readAll();
+    if (pending.isEmpty) {
       return _resultDialogPending;
     }
 
-    final status = state.currentPayStatus?.status;
-    if (status == 'CONFIRMED') {
-      await PendingPaymentStore.clear();
+    if (state.currentPayStatus?.status == 'CONFIRMED') {
+      final confirmedId = state.payData?.paymentId;
+      if (confirmedId != null && confirmedId.isNotEmpty) {
+        await PendingPaymentStore.remove(confirmedId);
+      }
       return _resultDialogPending;
     }
 
-    if (state.payData == null) {
-      state = state.copyWith(payData: payData);
+    for (final payData in pending) {
+      if (payData.paymentId.isEmpty) continue;
+      state = state.copyWith(payData: payData, currentPayStatus: null);
+      log('Resume pending payment confirm: ${payData.paymentId}');
+      await chekCurrentPayment(maxAttempts: 2);
+      if (state.currentPayStatus?.status == 'CONFIRMED') {
+        return true;
+      }
     }
-    log('Resume pending payment confirm: ${payData.paymentId}');
-    await chekCurrentPayment();
-    return state.currentPayStatus?.status == 'CONFIRMED';
+    return _resultDialogPending;
   }
 
   Future<void> _waitConfirmIdle() async {
@@ -147,7 +152,10 @@ class PaymentTinkNotif extends StateNotifier<PaymentTinkofState> {
     }
   }
 
-  Future<void> chekCurrentPayment({int attempt = 0}) async {
+  Future<void> chekCurrentPayment({
+    int attempt = 0,
+    int maxAttempts = ConfirmPaymentUseCase.maxAttempts,
+  }) async {
     final userId = ref.read(uidUserFirebase);
     var payData = state.payData ?? PendingPaymentStore.read();
     if (payData == null || userId == null) return;
@@ -167,12 +175,16 @@ class PaymentTinkNotif extends StateNotifier<PaymentTinkofState> {
         userId: userId,
         payData: payData,
         attempt: attempt,
+        maxAttempts: maxAttempts,
       );
 
       switch (outcome.phase) {
         case ConfirmPaymentPhase.pending:
           await Future.delayed(ConfirmPaymentUseCase.retryDelay);
-          await chekCurrentPayment(attempt: outcome.nextAttempt);
+          await chekCurrentPayment(
+            attempt: outcome.nextAttempt,
+            maxAttempts: maxAttempts,
+          );
           return;
         case ConfirmPaymentPhase.timeout:
           state = state.copyWith(
@@ -185,11 +197,16 @@ class PaymentTinkNotif extends StateNotifier<PaymentTinkofState> {
           final result = outcome.result;
           final wasConfirmed = state.currentPayStatus?.status == 'CONFIRMED';
           state = state.copyWith(currentPayStatus: status, isLoad: false);
-          if (status?.status == 'CONFIRMED') {
-            await PendingPaymentStore.clear();
+          final statusName = status?.status ?? '';
+          if (statusName == 'CONFIRMED') {
+            await PendingPaymentStore.remove(payData.paymentId);
             if (!wasConfirmed) {
               _resultDialogPending = true;
             }
+          } else if (statusName.isNotEmpty &&
+              !ConfirmPaymentUseCase.isPendingStatus(statusName) &&
+              statusName != 'FAILED') {
+            await PendingPaymentStore.remove(payData.paymentId);
           }
           if (status?.status == 'CONFIRMED' &&
               result != null &&

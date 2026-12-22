@@ -358,12 +358,20 @@ class PaymentApiRepo {
 
   Future<SubscriptionSyncResult?> syncSubscription({
     required String userId,
+    List<String> pendingPaymentIds = const [],
   }) async {
     try {
       return await _withRetry(() async {
+        final ids = pendingPaymentIds
+            .map((id) => id.trim())
+            .where((id) => id.isNotEmpty)
+            .toList();
         final response = await _dio.get<dynamic>(
           '/payments/subscription/$userId',
-          queryParameters: _debugQuery(),
+          queryParameters: {
+            ..._debugQuery(),
+            if (ids.isNotEmpty) 'pendingPaymentIds': ids.join(','),
+          },
           options: Options(headers: _headers()),
         );
         appLog('syncSubscription HTTP ${_status(response)}', name: 'payments.client');

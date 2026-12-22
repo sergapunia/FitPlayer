@@ -58,6 +58,7 @@ class ConfirmPaymentUseCase {
     required String userId,
     required PaymentDataModel payData,
     required int attempt,
+    int maxAttempts = ConfirmPaymentUseCase.maxAttempts,
   }) async {
     final result = await _api.confirmPayment(
       userId: userId,

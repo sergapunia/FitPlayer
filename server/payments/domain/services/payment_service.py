@@ -63,28 +63,41 @@ class PaymentService:
         user_id: str,
         *,
         trace: Optional[OperationTrace] = None,
-        limit: int = 5,
+        extra_payment_ids: Optional[list[str]] = None,
+        limit: int = 8,
     ) -> Optional[SubscriptionData]:
         """Дожимает pending-платежи (T-Pay и т.п., когда SuccessURL не дошёл)."""
         pendings = self._firebase.list_pending_payments_for_user(user_id)
-        if not pendings:
+        payment_ids: list[str] = []
+        seen: set[str] = set()
+        for pending in pendings:
+            pid = str(pending.payment_id or "").strip()
+            if not pid or pid in seen:
+                continue
+            age_ms = int(time.time() * 1000) - int(pending.created_at_ms or 0)
+            if age_ms > 7 * DAY_MS:
+                continue
+            payment_ids.append(pid)
+            seen.add(pid)
+        for raw in extra_payment_ids or []:
+            pid = str(raw or "").strip()
+            if not pid or pid in seen:
+                continue
+            payment_ids.append(pid)
+            seen.add(pid)
+        if not payment_ids:
             return None
         if trace:
             trace.info(
                 "pending_scan",
                 "Найдены pending-платежи",
-                count=len(pendings),
+                count=len(payment_ids),
             )
         applied: Optional[SubscriptionData] = None
-        for pending in pendings[:limit]:
-
-            age_ms = int(time.time() * 1000) - int(pending.created_at_ms or 0)
-            if age_ms > 7 * DAY_MS:
-                continue
+        for payment_id in payment_ids[:limit]:
             result = await self.confirm_payment(
                 user_id=user_id,
-                payment_id=pending.payment_id,
-                is_debug=pending.is_debug,
+                payment_id=payment_id,
             )
             if result.subscription_applied and result.subscription is not None:
                 applied = result.subscription
@@ -92,7 +105,7 @@ class PaymentService:
                     trace.info(
                         "pending_confirmed",
                         "Pending платёж подтверждён и подписка применена",
-                        paymentId=pending.payment_id,
+                        paymentId=payment_id,
                         status=result.status,
                     )
                 break
@@ -100,7 +113,7 @@ class PaymentService:
                 trace.info(
                     "pending_not_ready",
                     "Pending ещё не CONFIRMED",
-                    paymentId=pending.payment_id,
+                    paymentId=payment_id,
                     status=result.status,
                 )
         return applied
@@ -835,6 +848,7 @@ class PaymentService:
         user_id: str,
         *,
         is_debug: bool = False,
+        extra_payment_ids: Optional[list[str]] = None,
     ) -> SubscriptionStatusResponse:
         trace = OperationTrace("sync_subscription", userId=user_id)
         user = self._firebase.get_user(user_id)
@@ -854,9 +868,11 @@ class PaymentService:
 
 
         needs_pending = subscription is None or subscription.date_end <= now_ms
-        if needs_pending:
+        if needs_pending or extra_payment_ids:
             pending_applied = await self._finalize_pending_for_user(
-                user_id, trace=trace
+                user_id,
+                trace=trace,
+                extra_payment_ids=extra_payment_ids,
             )
             if pending_applied is not None:
                 user = self._firebase.get_user(user_id) or user

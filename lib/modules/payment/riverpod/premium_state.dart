@@ -19,6 +19,7 @@ import 'package:fitplayer_flutter/modules/payment/domain/repository/subscription
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:fitplayer_flutter/modules/payment/domain/services/admin_email_matcher.dart';
 import 'package:fitplayer_flutter/modules/payment/domain/services/premium_plan_pricing.dart';
+import 'package:fitplayer_flutter/modules/payment/domain/services/pending_payment_store.dart';
 import 'package:fitplayer_flutter/modules/payment/domain/services/subscription_status_service.dart';
 
 final premiumProvider = StateNotifierProvider<PremiumNotifier, PremiumState>(
@@ -100,7 +101,10 @@ class PremiumNotifier extends StateNotifier<PremiumState> {
     final userId = ref.read(uidUserFirebase);
     if (userId == null) return;
     try {
-      final sync = await _api.syncSubscription(userId: userId);
+      final sync = await _api.syncSubscription(
+        userId: userId,
+        pendingPaymentIds: PendingPaymentStore.readIds(),
+      );
       if (sync == null) return;
 
 

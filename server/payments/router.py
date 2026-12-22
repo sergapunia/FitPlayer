@@ -258,11 +258,21 @@ async def subscription_status(
     user_id: str,
     request: Request,
     is_debug: bool = Query(False, alias="isDebug"),
+    pending_payment_ids: str = Query("", alias="pendingPaymentIds"),
 ) -> SubscriptionStatusResponse:
     token_uid = await require_firebase_uid(request)
     require_matching_uid(user_id, token_uid)
+    extra_ids = [
+        part.strip()
+        for part in pending_payment_ids.split(",")
+        if part.strip()
+    ]
     try:
-        return await _service.sync_subscription(user_id, is_debug=is_debug)
+        return await _service.sync_subscription(
+            user_id,
+            is_debug=is_debug,
+            extra_payment_ids=extra_ids or None,
+        )
     except PaymentError as exc:
         raise _http_from_payment_error(exc) from exc
     except Exception as exc:
