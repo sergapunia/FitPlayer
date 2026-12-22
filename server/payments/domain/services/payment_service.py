@@ -25,6 +25,7 @@ from payments.domain.services.operation_trace import OperationTrace
 from config.settings import settings
 
 TERMINAL_STATUSES = {"REJECTED", "CANCELED", "DEADLINE_EXPIRED", "AUTH_FAIL", "REVERSED"}
+HARD_TERMINAL_STATUSES = {"REJECTED", "CANCELED", "DEADLINE_EXPIRED", "REVERSED"}
 PENDING_STATUSES = {
     "NEW",
     "FORM_SHOWED",
@@ -168,6 +169,8 @@ class PaymentService:
                 user_id=user_id,
                 payment_id=payment_id,
                 rebill_id=rebill_id,
+                payment_state=payload,
+                is_debug=is_debug,
                 trace=trace,
             )
             if subscription:
@@ -191,10 +194,16 @@ class PaymentService:
                         "Notification CONFIRMED, но подписка не применена",
                         message=result.message,
                     )
-        elif status in TERMINAL_STATUSES:
+        elif status in HARD_TERMINAL_STATUSES:
             if pending:
                 self._firebase.delete_pending_payment(payment_id)
                 trace.info("pending_deleted", "Pending удалён после terminal notification", status=status)
+        elif status in TERMINAL_STATUSES:
+            trace.info(
+                "soft_terminal_keep_pending",
+                "Статус терминальный, pending оставлен на случай CONFIRMED",
+                status=status,
+            )
         else:
             trace.info("ignored_status", "Notification статус без активации", status=status)
 
@@ -509,6 +518,8 @@ class PaymentService:
                 user_id=user_id,
                 payment_id=str(response.payment_id),
                 rebill_id=rebill_id,
+                payment_state=data,
+                is_debug=effective_debug,
                 trace=trace,
             )
             if subscription:
@@ -532,12 +543,19 @@ class PaymentService:
                     "Повторите confirm или обратитесь в поддержку."
                 )
                 trace.error("subscription_apply_failed", response.message)
-        elif status in TERMINAL_STATUSES:
+        elif status in HARD_TERMINAL_STATUSES:
             if pending:
                 self._firebase.delete_pending_payment(payment_id)
                 trace.info("pending_deleted", "Pending удалён после терминального статуса", status=status)
             response.message = response.message or f"Платёж завершён со статусом {status}"
             trace.warning("terminal_status", response.message, status=status)
+        elif status in TERMINAL_STATUSES:
+            response.message = response.message or f"Платёж завершён со статусом {status}"
+            trace.warning(
+                "soft_terminal_keep_pending",
+                response.message,
+                status=status,
+            )
         elif status in PENDING_STATUSES or not status:
             response.message = "Платёж ещё обрабатывается"
             trace.info("pending_status", response.message, status=status)
@@ -579,12 +597,59 @@ class PaymentService:
         if trace:
             trace.warning("rebill_missing", "RebillId не найден", paymentId=payment_id, userId=user_id)
         return ""
+
+    def _pending_from_confirmed_state(
+        self,
+        *,
+        user_id: str,
+        payment_id: str,
+        payment_state: dict[str, Any],
+        is_debug: bool = False,
+        trace: Optional[OperationTrace] = None,
+    ) -> Optional[PendingPayment]:
+        amount = int(payment_state.get("Amount", 0) or 0)
+        order_id = str(payment_state.get("OrderId", "") or "")
+        plans = payable_plans(self._firebase.list_subscription_plans())
+        matches = [plan for plan in plans if int(plan.get("amount", 0) or 0) == amount]
+        if not matches:
+            if trace:
+                trace.error(
+                    "plan_not_found_for_amount",
+                    "Нет тарифа для суммы CONFIRMED платежа",
+                    amount=amount,
+                )
+            return None
+        plan = min(matches, key=lambda item: int(item.get("durationDays") or 0) or 10**9)
+        duration_days = int(plan.get("durationDays") or 0) or 1
+        if trace:
+            trace.info(
+                "pending_recovered",
+                "Pending восстановлен из GetState и тарифа",
+                planId=plan.get("id"),
+                amount=amount,
+                durationDays=duration_days,
+            )
+        return PendingPayment(
+            payment_id=str(payment_id),
+            order_id=order_id,
+            user_id=user_id,
+            subscription_id=str(plan.get("id") or ""),
+            name=str(plan.get("name") or "Подписка"),
+            amount=amount,
+            duration_days=duration_days,
+            created_at_ms=int(time.time() * 1000),
+            recurrent=True,
+            is_debug=is_debug,
+        )
+
     async def _apply_confirmed_payment(
         self,
         *,
         user_id: str,
         payment_id: str,
         rebill_id: str = "",
+        payment_state: Optional[dict[str, Any]] = None,
+        is_debug: bool = False,
         trace: Optional[OperationTrace] = None,
     ) -> Optional[SubscriptionData]:
         pending = self._firebase.get_pending_payment(payment_id)
@@ -609,9 +674,18 @@ class PaymentService:
                     if trace:
                         trace.info("idempotent_hit", "Подписка уже была применена ранее")
                     return existing
-            if trace:
-                trace.error("apply_failed", "Нет pending и нет существующей подписки по paymentId")
-            return None
+            if payment_state:
+                pending = self._pending_from_confirmed_state(
+                    user_id=user_id,
+                    payment_id=payment_id,
+                    payment_state=payment_state,
+                    is_debug=is_debug,
+                    trace=trace,
+                )
+            if pending is None:
+                if trace:
+                    trace.error("apply_failed", "Нет pending и нет существующей подписки по paymentId")
+                return None
 
         if pending.user_id != user_id:
             if trace:
